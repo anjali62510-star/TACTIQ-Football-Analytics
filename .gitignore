@@ -1,0 +1,32 @@
+# Local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# JavaScript
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+# Local databases and datasets
+*.db
+*.sqlite
+*.sqlite3
+data/raw/
+data/processed/
+*.parquet
+# Editors and OS
+.DS_Store
+Thumbs.db
