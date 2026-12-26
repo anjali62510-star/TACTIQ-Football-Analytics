@@ -14,3 +14,5 @@ Event locations describe recorded actions. They cannot establish continuous move
 Tactical interpretations must cite computed evidence and describe hypotheses cautiously. No metrics or match examples are fabricated.
 
 See [team match metrics](team-match.md) for implemented classifications, formulas and commands.
+
+See [player match metrics](player-match.md) for player classifications, playing time and limitations.
