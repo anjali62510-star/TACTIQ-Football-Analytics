@@ -53,6 +53,7 @@ class MatchOut(BaseModel):
 
 
 class EventOut(BaseModel):
+    match_id: int
     event_id: str
     event_index: int
     period: int

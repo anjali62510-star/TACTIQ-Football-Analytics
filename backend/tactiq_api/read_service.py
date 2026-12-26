@@ -70,7 +70,8 @@ def timeline(session, match_id, limit, offset):
                 ("Shot", "Own Goal For", "Substitution", "Foul Committed", "Bad Behaviour")))
             .order_by(ev.c.event_index, ev.c.event_id))
     items = []
-    for row in session.execute(stmt).mappings():
+    total = 0
+    for row in session.execute(stmt.execution_options(yield_per=250)).mappings():
         r = dict(row)
         kind = r["event_type_name"]
         attrs = {}
@@ -87,6 +88,8 @@ def timeline(session, match_id, limit, offset):
             if card is None:
                 continue
             attrs = {"card": card}
-        items.append({k: r[k] for k in ("event_id", "period", "timestamp", "elapsed_ms", "team_id", "player_id")}
+        if offset <= total < offset + limit:
+            items.append({k: r[k] for k in ("event_id", "period", "timestamp", "elapsed_ms", "team_id", "player_id")}
                      | {"event_type": kind, "attributes": attrs})
-    return {"items": items[offset:offset + limit], "total": len(items), "limit": limit, "offset": offset}
+        total += 1
+    return {"items": items, "total": total, "limit": limit, "offset": offset}

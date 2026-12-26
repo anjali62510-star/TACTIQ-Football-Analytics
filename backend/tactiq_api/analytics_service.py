@@ -19,6 +19,8 @@ def load_snapshot(session, match_id):
                           .order_by(IngestionRun.created_at.desc()).limit(1)).mappings().first()
     source = None if run is None else {k: run[k] for k in (
         "source_revision", "input_fingerprint", "canonical_version", "normalization_version")}
+    if source is not None:
+        source["snapshot_fingerprint"] = (run["provenance"] or {}).get("snapshot_fingerprint")
     match["date"] = match["date"].isoformat() if match["date"] else None
     teams = session.execute(select(Team.__table__).where(
         Team.team_id.in_((match["home_team_id"], match["away_team_id"])))).mappings().all()
@@ -34,6 +36,11 @@ def load_snapshot(session, match_id):
             for row in rows:
                 row["from"], row["to"] = row.pop("from_time"), row.pop("to_time")
         snapshot[name] = rows
+    # Restore source event order for analytics that preserve input ordering.
+    snapshot["events"].sort(key=lambda e: (e["event_index"], e["event_id"]))
+    order = {e["event_id"]: e["event_index"] for e in snapshot["events"]}
+    for name in ("passes", "shots", "substitutions"):
+        snapshot[name].sort(key=lambda r: (order[r["event_id"]], r["event_id"]))
     return snapshot, source
 
 
