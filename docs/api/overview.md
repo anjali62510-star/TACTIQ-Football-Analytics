@@ -1,0 +1,74 @@
+# TACTIQ API
+
+## Architecture
+
+The FastAPI application lives in `backend/tactiq_api/`. The application registers versioned routes, settings and exception handlers. Routers validate HTTP parameters and delegate to read services. Pydantic schemas serialize responses. A request-scoped SQLAlchemy session reads the existing relational schema and closes after each request.
+
+Analytics services reconstruct one match's canonical-shaped records from the database and call the existing Days 8–12 analytics functions. Calculations remain in the analytics package. Source metadata identifies the stored ingestion revision when available. Metrics can contain nulls or incomplete coverage indicators. Timeline entries come from recorded events, including goals, substitutions and cards.
+
+## Local setup
+
+From the repository root in PowerShell, using the project's Python environment
+
+```powershell
+python -m pip install -r requirements-api.txt
+$env:DATABASE_URL = '<your local SQLAlchemy database URL>'
+python -m uvicorn backend.tactiq_api.app:app --reload
+```
+
+Replace the placeholder privately with the URL for your prepared database. Apply the existing migrations and load canonical snapshots using the [database workflow](../database/loading.md) and project ingestion commands before querying match data. The API does not create tables or import data.
+
+`DATABASE_URL` is required for database-backed routes. Optional `TACTIQ_SERVICE_NAME` sets the service name. Settings are read from the process environment. Health and methodology do not require a database. Health reports application availability only.
+
+Interactive documentation is available at `http://127.0.0.1:8000/docs` and the OpenAPI schema at `/openapi.json`.
+
+## Endpoints
+
+All paths below start with `/api/v1`.
+
+| GET path | Purpose |
+| --- | --- |
+| `/health` | Service status and version |
+| `/competitions` | Available competitions |
+| `/competitions/{competition_id}/seasons` | Seasons for a competition |
+| `/matches` | Match catalog |
+| `/matches/{match_id}` | Match details |
+| `/matches/{match_id}/events` | Recorded events |
+| `/matches/{match_id}/metrics` | Team, player, shot and passing analytics |
+| `/matches/{match_id}/shots` | Shot analytics and map records |
+| `/matches/{match_id}/passing-network` | Directed weighted edges and nodes |
+| `/matches/{match_id}/timeline` | Recorded goals, substitutions and cards |
+| `/methodology` | Metric definitions and limitations |
+
+## Pagination and filters
+
+Catalogs, events, timelines and network edges accept `limit` (1–200, default 50) and `offset` (zero or greater, default 0). Pages contain `items`, `total`, `limit` and `offset`.
+
+Match filters are `competition_id`, `season_id`, `team_id` and `date` (YYYY-MM-DD). Event filters are `team_id`, `player_id`, `event_type` (source name) and `period` (1–5). Match and event IDs are source IDs.
+
+```text
+GET /api/v1/health
+GET /api/v1/matches?team_id=123&limit=10
+GET /api/v1/matches/{match_id}/events?event_type=Shot&limit=20
+GET /api/v1/matches/{match_id}/passing-network?limit=20
+```
+
+Example health response
+
+```json
+{"status":"ok","service":"TACTIQ API","version":"1.0.0"}
+```
+
+## Errors
+
+Errors use an `error` object with `code`, `message` and optional `details`. Missing resources return 404, invalid parameters 422, unavailable database connections 503, and unexpected failures 500. An empty collection returns 200 with an empty page.
+
+```json
+{"error":{"code":"not_found","message":"Match not found.","details":null}}
+```
+
+## Limitations
+
+Analytics currently load the records for one match into memory per request. Network edges are paginated after calculation. Source provenance depends on an ingestion-run record. Event coordinates and pass-origin averages describe recorded actions, without continuous player tracking. Consult the [methodology](../methodology/metrics.md) for definitions and missing-data policies.
+
+API tests use isolated SQLite and a local snapshot when available. Live PostgreSQL verification remains pending. The frontend has not been started.

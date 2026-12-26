@@ -8,7 +8,7 @@ TACTIQ is a student football analytics platform designed to turn real match even
 
 ## Project status
 
-The first local StatsBomb ingestion pipeline is available. The match explorer, match center, shot maps, passing networks, profiles and deterministic insight engine are planned and are not yet implemented.
+The local StatsBomb ingestion pipeline, analytics and core FastAPI routes are available. The match explorer, match center, visual shot maps, profiles and deterministic insight engine remain planned.
 
 ## Planned stack
 
@@ -20,7 +20,7 @@ The primary source is [StatsBomb Open Data](https://github.com/hudl/open-data). 
 
 ## Setup direction
 
-Install compatible Python, Node.js and PostgreSQL or Docker when the application scaffolding is implemented. Copy .env.example to .env only when needed and supply local values privately. No application services are implemented yet.
+For the core API, install dependencies with `python -m pip install -r requirements-api.txt`, set `DATABASE_URL` privately to a prepared database, and run `python -m uvicorn backend.tactiq_api.app:app --reload`. See [API setup and endpoints](docs/api/overview.md).
 
 ## Roadmap
 
