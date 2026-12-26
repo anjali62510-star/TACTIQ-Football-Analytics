@@ -3,8 +3,11 @@ import copy
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from backend.tactiq_analytics.quality import verify_match
+from backend.tactiq_analytics.shots import calculate_shot_analytics
+from backend.tactiq_analytics.passing import calculate_passing_analytics
 from test_player_metrics import fixture
 
 
@@ -25,6 +28,23 @@ class AnalyticsVerificationTests(unittest.TestCase):
         self.assertEqual(r["checks"]["team"]["status"], "fail")
         self.assertTrue(r["checks"]["team"]["failures"])
         self.assertIn("Event goals differ from recorded match score.", r["warnings"])
+
+    def test_incorrect_rates_are_detected(self):
+        def wrong_shots(*args, **kwargs):
+            result = calculate_shot_analytics(*args, **kwargs)
+            result["match"]["metrics"]["conversion_pct"] = 999
+            return result
+
+        def wrong_passes(*args, **kwargs):
+            result = calculate_passing_analytics(*args, **kwargs)
+            result["match"]["completion_pct"] = 999
+            return result
+
+        with patch("backend.tactiq_analytics.quality.calculate_shot_analytics", side_effect=wrong_shots), \
+             patch("backend.tactiq_analytics.quality.calculate_passing_analytics", side_effect=wrong_passes):
+            checks = verify_match(fixture(), events_complete=True)["checks"]
+        self.assertEqual(checks["shot"]["status"], "fail")
+        self.assertEqual(checks["passing"]["status"], "fail")
 
     def test_incomplete_data_is_not_a_pass(self):
         r = verify_match(fixture(), events_complete=False)

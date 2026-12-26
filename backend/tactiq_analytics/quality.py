@@ -158,6 +158,45 @@ def verify_match(snapshot: dict, *, events_complete: bool) -> dict:
         else:
             compare("passing", None, None, key)
 
+    if shot["coverage_complete"]:
+        for group in [shot["match"], *shot["teams"], *shot["players"], *shot["periods"]]:
+            m = group["metrics"]
+            total_shots = m["shots"]
+            known = not m["unclassified_shots"]
+            compare("shot", total_shots, m["shots_on_target"] + m["shots_off_target"]
+                    + m["blocked_shots"] + m["unclassified_shots"], "shot categories")
+            for key, numerator in (("shot_accuracy_pct", m["shots_on_target"]),
+                                   ("conversion_pct", m["goals"])):
+                if total_shots and known:
+                    compare("shot", m[key], 100 * numerator / total_shots, key)
+                else:
+                    compare("shot", m[key] is None, True, key + " unavailable")
+            if m["xg"] is not None and known:
+                compare("shot", m["goals_minus_xg"], m["goals"] - m["xg"], "goals minus xG")
+            else:
+                compare("shot", m["goals_minus_xg"] is None, True, "goals minus xG unavailable")
+            if m["xg"] is not None and total_shots:
+                compare("shot", m["average_xg_per_shot"], m["xg"] / total_shots, "average xG")
+            else:
+                compare("shot", m["average_xg_per_shot"] is None, True, "average xG unavailable")
+            types = list(group["shot_types"].values())
+            total("shot", types, "shots", total_shots, "penalty breakdown")
+    if passing["coverage_complete"]:
+        for m in [passing["match"], *(r["metrics"] for r in passing["teams"]),
+                  *(r["metrics"] for r in passing["players"]), *(r["metrics"] for r in passing["periods"])]:
+            classified = m["completed"] + m["incomplete"]
+            compare("passing", m["attempts"], classified + m["unknown"], "pass categories")
+            if classified:
+                compare("passing", m["completion_pct"], 100 * m["completed"] / classified, "completion")
+            else:
+                compare("passing", m["completion_pct"] is None, True, "completion unavailable")
+            compare("passing", m["progressive_evaluable"] + m["progressive_unknown"], m["attempts"],
+                    "progressive coverage")
+            if m["progressive_unknown"]:
+                compare("passing", m["progressive_passes"] is None, True, "progressive total unavailable")
+            else:
+                compare("passing", m["progressive_passes"], m["progressive_identified"], "progressive total")
+
     for check in checks.values():
         check["status"] = ("fail" if check["failures"] else "unavailable" if not check["checked"]
                            else "partial" if check["unavailable"] else "pass")
