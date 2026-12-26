@@ -1,0 +1,115 @@
+"""Reconcile the HTTP API against local canonical StatsBomb snapshots."""
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+
+HAS_API = all(importlib.util.find_spec(name) for name in ("fastapi", "httpx", "sqlalchemy", "alembic"))
+ROOT = Path(__file__).resolve().parents[1] / "data" / "processed"
+MATCH_IDS = (3869519, 3869685, 8658)
+
+if HAS_API:
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine, event
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from backend.tactiq_api.app import create_app
+    from backend.tactiq_db.loader import load_match
+    from backend.tactiq_db.models import Base
+    from backend.tactiq_analytics.team import calculate_team_metrics
+    from backend.tactiq_analytics.player import calculate_player_metrics
+    from backend.tactiq_analytics.shots import calculate_shot_analytics
+    from backend.tactiq_analytics.shot_map import build_shot_map
+    from backend.tactiq_analytics.passing import calculate_passing_analytics
+    from backend.tactiq_analytics.passing_network import build_passing_network
+
+
+@unittest.skipUnless(HAS_API, "Install requirements-api.txt")
+class RealApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        paths = [ROOT / str(mid) / "canonical-v2.json" for mid in MATCH_IDS]
+        if not all(p.is_file() for p in paths):
+            raise unittest.SkipTest("All three local canonical snapshots are required")
+        cls.docs = [json.loads(p.read_text(encoding="utf-8-sig")) for p in paths]
+        cls.engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+
+        @event.listens_for(cls.engine, "connect")
+        def foreign_keys(connection, _):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        Base.metadata.create_all(cls.engine)
+        factory = sessionmaker(bind=cls.engine)
+        for doc in cls.docs:
+            load_match(factory, doc)
+        cls.client = TestClient(create_app(factory), raise_server_exceptions=False)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.client.close()
+        cls.engine.dispose()
+
+    def get(self, path):
+        response = self.client.get("/api/v1" + path)
+        self.assertEqual(response.status_code, 200, response.text[:500])
+        return response.json()
+
+    def test_catalog_and_source_events(self):
+        for doc in self.docs:
+            mid, match = doc["match"]["match_id"], doc["match"]
+            with self.subTest(match=mid):
+                self.assertEqual(self.get(f"/matches/{mid}"), match)
+                seasons = self.get(f"/competitions/{match['competition_id']}/seasons")
+                self.assertIn(match["season_id"], [s["season_id"] for s in seasons["items"]])
+                page = self.get(f"/matches/{mid}/events?limit=200")
+                self.assertEqual(page["total"], len(doc["events"]))
+                self.assertEqual(page["items"], sorted(doc["events"], key=lambda e: (e["event_index"], e["event_id"]))[:200])
+                last = self.get(f"/matches/{mid}/events?limit=1&offset={len(doc['events'])-1}")
+                self.assertEqual(last["items"][0]["event_id"], doc["events"][-1]["event_id"])
+                sample = next(e for e in doc["events"] if e["player_id"] and e["event_type_name"] == "Pass")
+                filtered = self.get(f"/matches/{mid}/events?team_id={sample['team_id']}&player_id={sample['player_id']}&period={sample['period']}&event_type=Pass")
+                expected = [e for e in doc["events"] if e["team_id"] == sample["team_id"] and
+                            e["player_id"] == sample["player_id"] and e["period"] == sample["period"] and
+                            e["event_type_name"] == "Pass"]
+                self.assertEqual(filtered["total"], len(expected))
+                self.assertEqual(self.get(f"/matches/{mid}/events?player_id=999999999")["items"], [])
+
+    def test_analytics_match_existing_calculations(self):
+        for doc in self.docs:
+            mid = doc["match"]["match_id"]
+            with self.subTest(match=mid):
+                result = self.get(f"/matches/{mid}/metrics")
+                self.assertEqual(result["source"]["snapshot_fingerprint"], doc["input_fingerprint"])
+                for key, fn in (("team", calculate_team_metrics), ("player", calculate_player_metrics),
+                                ("shots", calculate_shot_analytics), ("passing", calculate_passing_analytics)):
+                    self.assertEqual(result[key], fn(doc, events_complete=True), key)
+                shots = self.get(f"/matches/{mid}/shots")
+                self.assertEqual(shots["analytics"], result["shots"])
+                self.assertEqual(shots["map"], build_shot_map(doc, events_complete=True))
+                network = self.get(f"/matches/{mid}/passing-network?limit=200")
+                expected = build_passing_network(doc, events_complete=True)
+                self.assertEqual(network["nodes"], expected["nodes"])
+                self.assertEqual(network["teams"], expected["teams"])
+                self.assertEqual(network["edges"]["total"], len(expected["edges"]))
+                self.assertEqual(network["edges"]["items"], expected["edges"][:200])
+                tail = self.get(f"/matches/{mid}/passing-network?limit=1&offset={max(0, len(expected['edges'])-1)}")
+                self.assertEqual(tail["edges"]["items"], expected["edges"][-1:])
+                for team in expected["teams"]:
+                    edges = [e for e in expected["edges"] if e["team_id"] == team["team_id"]]
+                    self.assertEqual(sum(e["completed_passes"] for e in edges), team["network_passes"])
+                    self.assertEqual(team["completed_passes"], team["network_passes"] + sum(team["excluded"].values()))
+
+    def test_timeline_order_and_references(self):
+        for doc in self.docs:
+            mid = doc["match"]["match_id"]
+            with self.subTest(match=mid):
+                page = self.get(f"/matches/{mid}/timeline?limit=200")
+                self.assertEqual(len(page["items"]), min(page["total"], 200))
+                events = {e["event_id"]: e for e in doc["events"]}
+                indexes = [events[e["event_id"]]["event_index"] for e in page["items"]]
+                self.assertEqual(indexes, sorted(indexes))
+                for item in page["items"]:
+                    source = events[item["event_id"]]
+                    for key in ("period", "timestamp", "elapsed_ms", "team_id", "player_id"):
+                        self.assertEqual(item[key], source[key])
+                self.assertEqual(self.get(f"/matches/{mid}/timeline?offset={page['total']}&limit=1")["items"], [])

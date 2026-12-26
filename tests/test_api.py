@@ -137,3 +137,37 @@ class ApiTests(unittest.TestCase):
                 self.assertEqual(r.json()["error"]["code"], "database_unavailable")
         with patch("backend.tactiq_api.read_service.matches", side_effect=OperationalError("", {}, Exception())):
             self.assertEqual(self.client.get("/api/v1/matches").status_code, 503)
+
+    def test_page_boundaries_and_invalid_parameters(self):
+        self.seed()
+        for suffix, total, size in (("/competitions", 1, 1), ("/matches", 1, 1),
+                                    ("/matches/7/events", 3, 3), ("/matches/7/timeline", 1, 1)):
+            with self.subTest(path=suffix):
+                first = self.client.get("/api/v1" + suffix + "?limit=1").json()
+                last = self.client.get("/api/v1" + suffix + f"?limit=1&offset={total-1}").json()
+                beyond = self.client.get("/api/v1" + suffix + f"?limit=1&offset={total}").json()
+                self.assertEqual((first["total"], first["limit"], first["offset"]), (total, 1, 0))
+                self.assertEqual(len(last["items"]), 1)
+                self.assertEqual(beyond["items"], [])
+        for query in ("limit=201", "limit=-1", "offset=-1", "limit=abc", "date=2022-02-30"):
+            with self.subTest(query=query):
+                response = self.client.get("/api/v1/matches?" + query)
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(response.json()["error"]["code"], "validation_error")
+        self.assertEqual(self.client.get("/api/v1/matches?competition_id=999999").json()["total"], 0)
+        self.assertEqual(self.client.get("/api/v1/competitions/999999/seasons").status_code, 404)
+        self.assertEqual(self.client.get("/api/v1/matches/7/events?period=0").status_code, 422)
+
+    def test_missing_shot_values_and_unexpected_error(self):
+        doc = fixture()
+        doc["shots"][0]["xg"] = None
+        load_match(self.factory, doc)
+        response = self.client.get("/api/v1/matches/7/shots")
+        self.assertEqual(response.status_code, 200)
+        shot = response.json()["map"]["records"][0]
+        self.assertIsNone(shot["xg"])
+        self.assertIsNone(shot["location"])
+        with patch("backend.tactiq_api.read_service.matches", side_effect=ValueError("failure")):
+            response = self.client.get("/api/v1/matches")
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json()["error"]["code"], "internal_error")
