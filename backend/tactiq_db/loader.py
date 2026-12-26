@@ -163,6 +163,19 @@ def verify_match(session: Session, rows: dict, mid: int) -> None:
             raise LoadError(f"Database verification failed for {name}")
 
 
+def verify_run(run, doc: dict, revision: str, digest: str) -> None:
+    provenance = run["provenance"]
+    sources = provenance.get("sources", {})
+    stored_hashes = {k: v.get("sha256") for k, v in sources.items()}
+    incoming_hashes = {k: v.get("sha256") for k, v in doc["provenance"].items()}
+    if (run["source_revision"] != revision or run["input_fingerprint"] != digest
+            or stored_hashes != incoming_hashes
+            or provenance.get("snapshot_fingerprint") != doc["input_fingerprint"]
+            or run["normalization_version"] != doc["normalization_version"]
+            or run["canonical_version"] != doc["canonical_version"]):
+        raise LoadError("Conflicting source provenance or version")
+
+
 def load_match(factory, doc: dict, dry_run: bool = False) -> dict:
     rows, revision, digest = canonical_rows(doc)
     mid = doc["match"]["match_id"]
@@ -176,13 +189,7 @@ def load_match(factory, doc: dict, dry_run: bool = False) -> dict:
                        for r in existing_runs):
                     raise LoadError("Conflicting source revision or canonical fingerprint")
                 for run in existing_runs:
-                    sources = run["provenance"].get("sources", {})
-                    stored_hashes = {k: v.get("sha256") for k, v in sources.items()}
-                    incoming_hashes = {k: v.get("sha256") for k, v in doc["provenance"].items()}
-                    if (stored_hashes != incoming_hashes
-                            or run["normalization_version"] != doc["normalization_version"]
-                            or run["canonical_version"] != doc["canonical_version"]):
-                        raise LoadError("Conflicting source provenance or version")
+                    verify_run(run, doc, revision, digest)
                 verify_shared(session, rows)
                 verify_match(session, rows, mid)
                 for count in counts.values():
@@ -209,6 +216,8 @@ def load_match(factory, doc: dict, dry_run: bool = False) -> dict:
                     "created_at": datetime.now(timezone.utc),
                 })
                 verify_match(session, rows, mid)
+                stored_run = session.execute(select(runs).where(runs.c.match_id == mid)).mappings().one()
+                verify_run(stored_run, doc, revision, digest)
                 status = "imported"
             if dry_run:
                 session.rollback()

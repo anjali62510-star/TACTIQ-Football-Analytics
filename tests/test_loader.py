@@ -140,6 +140,14 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(self.count("matches"), 2)
         self.assertEqual(self.count("events"), 6)
 
+    def test_provenance_drift_detected(self):
+        load_match(self.factory, fixture())
+        runs = Base.metadata.tables["ingestion_runs"]
+        with self.engine.begin() as conn:
+            conn.execute(runs.update().values(provenance={"sources": {}, "snapshot_fingerprint": "wrong"}))
+        with self.assertRaises(LoadError):
+            load_match(self.factory, fixture())
+
     def test_existing_data_drift_detected(self):
         load_match(self.factory, fixture())
         events = Base.metadata.tables["events"]
