@@ -6,14 +6,21 @@ from collections import Counter
 from typing import Any
 
 from .pass_rules import INCOMPLETE_PASSES, classify_pass
-from .shot_rules import BLOCKED, OFF_TARGET, ON_TARGET, classify_shot
+from .shot_rules import BLOCKED, OFF_TARGET, ON_TARGET, classify_shot, label
 
 METRIC_VERSION = "team-match-1"
 PLAY_PERIODS = {1, 2, 3, 4}
 
 
-def label(value: Any) -> str | None:
-    return value.get("name") if isinstance(value, dict) else None
+def event_coverage(events, declared_complete: bool) -> bool:
+    """Reject invalid periods and mark missing required event fields incomplete."""
+    rows = list(events)
+    for event in rows:
+        period = event.get("period")
+        if period is not None and (type(period) is not int or period not in {1, 2, 3, 4, 5}):
+            raise ValueError(f"Unexpected event period: {period!r}")
+    return bool(declared_complete and rows and all(
+        e.get("period") is not None and e.get("event_type_name") is not None for e in rows))
 
 
 def index_records(records: list[dict], key: str, match_id: int) -> dict:
@@ -39,16 +46,12 @@ def calculate_team_metrics(snapshot: dict, *, events_complete: bool) -> dict:
     passes = index_records(snapshot["passes"], "event_id", mid)
     shots = index_records(snapshot["shots"], "event_id", mid)
     warnings = []
-    complete = events_complete and bool(events)
+    complete = event_coverage(events.values(), events_complete)
     if not complete:
         warnings.append("Event coverage is incomplete; event-derived metrics are unavailable.")
     for event in events.values():
         if event.get("team_id") is not None and event["team_id"] not in names:
             raise ValueError("Event team is outside the match")
-        if event.get("period") is None:
-            complete = False
-            warnings.append("Event period missing; event-derived metrics are unavailable.")
-            break
     for records, kind in ((passes, "Pass"), (shots, "Shot")):
         if any(eid not in events or events[eid].get("event_type_name") != kind
                for eid in records):
@@ -80,8 +83,14 @@ def calculate_team_metrics(snapshot: dict, *, events_complete: bool) -> dict:
             own_for[tid] += 1
         elif kind == "Own Goal Against":
             own_against[away if tid == home else home] += 1
-        elif kind == "Shot" and eid in shots and label(shots[eid].get("outcome")) == "Goal":
-            goals[tid] += 1
+        elif kind == "Shot" and eid in shots and shot_complete:
+            classification = classify_shot(shots[eid])
+            if classification is not None and classification.category == "goal":
+                goals[tid] += 1
+    own_team_missing = any(e.get("event_type_name") in ("Own Goal For", "Own Goal Against")
+                           and e.get("team_id") is None for e in play.values())
+    if own_team_missing:
+        warnings.append("Own-goal team reference missing.")
     if own_for != own_against:
         warnings.append("Own-goal For/Against records do not reconcile; only For records count.")
     event_goals = {tid: goals[tid] + own_for[tid] for tid in (home, away)}
@@ -91,9 +100,10 @@ def calculate_team_metrics(snapshot: dict, *, events_complete: bool) -> dict:
         score = {home: scores[0], away: scores[1]}
         if shot_complete and score != event_goals:
             warnings.append("Event goals differ from recorded match score.")
-    elif (shot_complete and own_for == own_against
-          and all(label(shots[eid].get("outcome")) in ON_TARGET | OFF_TARGET | BLOCKED
-                  for eid, e in play.items() if e.get("event_type_name") == "Shot")):
+    elif (shot_complete and not own_team_missing and own_for == own_against
+          and all(c is None or c.category != "unclassified"
+                  for eid, e in play.items() if e.get("event_type_name") == "Shot"
+                  for c in [classify_shot(shots[eid])])):
         score = event_goals
         warnings.append("Match score unavailable; goals derived from events.")
     else:

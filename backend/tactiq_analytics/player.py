@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 
 from .pass_rules import classify_pass, is_key_pass, key_pass_ids
 from .shot_rules import classify_shot
-from .team import PLAY_PERIODS, calculate_team_metrics, index_records, label
+from .team import PLAY_PERIODS, calculate_team_metrics, event_coverage, index_records, label
 
 METRIC_VERSION = "player-match-1"
 COUNTS = ("goals", "assists", "shots", "shots_on_target", "shots_off_target",
@@ -95,7 +95,7 @@ def calculate_player_metrics(snapshot: dict, *, events_complete: bool) -> dict:
     shots = index_records(snapshot["shots"], "event_id", mid)
     subs = index_records(snapshot["substitutions"], "event_id", mid)
     play = {eid: e for eid, e in events.items() if e.get("period") in PLAY_PERIODS}
-    complete = events_complete and bool(events) and all(e.get("period") is not None for e in events.values())
+    complete = event_coverage(events.values(), events_complete)
     pass_complete = complete and all(t["passes_attempted"] is not None for t in team_result["teams"])
     shot_complete = complete and all(t["shots"] is not None for t in team_result["teams"])
     roster = {}

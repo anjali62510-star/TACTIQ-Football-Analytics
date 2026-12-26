@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 
 from .pass_rules import (classify_pass, is_key_pass, key_pass_ids, normalize_location,
                          progressive_pass)
-from .team import PLAY_PERIODS, index_records, label
+from .team import PLAY_PERIODS, event_coverage, index_records, label
 
 METRIC_VERSION = "passing-1"
 DIRECTION = "left_to_right"
@@ -33,7 +33,7 @@ def build_pass_map(snapshot: dict, *, events_complete: bool, team_id: int | None
         roster[pid] = tid
     if any(eid not in events or events[eid].get("event_type_name") != "Pass" for eid in passes):
         raise ValueError("Invalid pass event reference")
-    complete = events_complete and bool(events) and all(e.get("period") is not None for e in events.values())
+    complete = event_coverage(events.values(), events_complete)
     warnings = []
     for e in events.values():
         if e.get("team_id") is not None and e["team_id"] not in (home, away):
