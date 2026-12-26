@@ -1,6 +1,6 @@
 # Canonical football records
 
-The canonical v2 export projects Day 4 normalized snapshots into relational-shaped JSON. It provides logical relationships for future storage. No database schema or migration exists yet.
+The canonical v2 export projects Day 4 normalized snapshots into relational-shaped JSON. It provides logical relationships for future storage. The [database schema](../database/schema-and-migrations.md) implements these relationships.
 
 ## Entities
 
@@ -48,3 +48,5 @@ python -m unittest discover -s tests -v
 ```
 
 The command reuses or creates Day 4 snapshots and writes `<storage>/processed/<match_id>/canonical-v2.json`. Repeated exports with the same fingerprint skip existing output. Use a fresh storage directory for changed inputs. Generated data stays outside Git.
+
+See [database loading](../database/loading.md) for the import workflow.

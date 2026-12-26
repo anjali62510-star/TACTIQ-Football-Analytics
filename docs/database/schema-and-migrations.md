@@ -1,6 +1,6 @@
 # Database schema and migrations
 
-TACTIQ defines a PostgreSQL schema using SQLAlchemy 2 and Alembic. Day 6 creates the schema foundation only. No snapshot loader or database deployment exists.
+TACTIQ defines a PostgreSQL schema using SQLAlchemy 2 and Alembic. Day 6 creates the schema foundation. Day 7 adds a snapshot loader. No database deployment is included.
 
 ## Entities and keys
 
@@ -66,3 +66,5 @@ No migration runs automatically on import or application startup.
 ```
 
 Tests use temporary SQLite databases with foreign keys enabled for relationship checks. Alembic upgrade/downgrade and metadata parity are tested in isolation. Offline PostgreSQL SQL generation checks UUID, JSONB and deferred constraints. A live PostgreSQL migration and PostgreSQL-specific runtime behavior remain unverified.
+
+See [database loading](loading.md) for import commands.
