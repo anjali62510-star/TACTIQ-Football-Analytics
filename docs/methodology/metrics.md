@@ -18,3 +18,5 @@ See [team match metrics](team-match.md) for implemented classifications, formula
 See [player match metrics](player-match.md) for player classifications, playing time and limitations.
 
 See [shot analytics](shot-analytics.md) for xG, shot classification and map data.
+
+See [passing analytics](passing-analytics.md) for passing classification, progression and networks.
