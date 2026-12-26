@@ -1,6 +1,6 @@
 # Architecture
 
-TACTIQ is planned as a modular monolith with a React and TypeScript client, FastAPI backend and PostgreSQL persistence. Day 4 implements a local ingestion pipeline. The API, database and frontend remain planned.
+TACTIQ is planned as a modular monolith with a React and TypeScript client, FastAPI backend and PostgreSQL persistence. Day 4 implements a local ingestion pipeline. Day 6 adds database models and migrations. API and frontend remain planned.
 
 ## Data flow
 
@@ -31,3 +31,5 @@ Identify imports by source revision and match ID, retain a source checksum and r
 ## Contracts
 
 See [event contract](../specs/event-contract.md), [API conventions](../specs/api-conventions.md) and [metric methodology](../methodology/metrics.md).
+
+See [database schema](../database/schema-and-migrations.md) for persistence boundaries and migration commands.
