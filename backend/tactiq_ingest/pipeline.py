@@ -27,7 +27,10 @@ def validate_match(documents: dict, match_id: int, competition: int, season: int
         diagnostics.error("matches", "expected exactly one matching match ID")
         return set(), diagnostics
     match = found[0]
-    if (match.get("competition") or {}).get("competition_id") != competition or (match.get("season") or {}).get("season_id") != season:
+    comp = match.get("competition")
+    season_info = match.get("season")
+    if (not isinstance(comp, dict) or comp.get("competition_id") != competition
+            or not isinstance(season_info, dict) or season_info.get("season_id") != season):
         diagnostics.error("matches", "competition/season mismatch")
     teams = set()
     for side in ("home_team", "away_team"):

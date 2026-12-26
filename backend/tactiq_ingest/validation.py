@@ -57,7 +57,7 @@ def validate_events(events: Any, team_ids: set[int]) -> Diagnostics:
             if not isinstance(obj, dict) or not integer(obj.get("id")):
                 result.error(ref, f"invalid {key} reference")
         team = event.get("team")
-        if isinstance(team, dict) and team.get("id") not in team_ids:
+        if isinstance(team, dict) and integer(team.get("id")) and team["id"] not in team_ids:
             result.error(ref, "team not in match")
         player = event.get("player")
         if player is not None and (not isinstance(player, dict) or not integer(player.get("id"))):
@@ -120,6 +120,13 @@ def validate_lineups(lineups: Any, team_ids: set[int]) -> Diagnostics:
                 for pos in positions:
                     if not isinstance(pos, dict) or not integer(pos.get("position_id")):
                         result.error(f"player {pid}", "invalid position reference")
+                        continue
+                    for key in ("from", "to"):
+                        if pos.get(key) is not None and not isinstance(pos[key], str):
+                            result.error(f"player {pid}", f"invalid position {key}")
+                    for key in ("from_period", "to_period"):
+                        if pos.get(key) is not None and not integer(pos[key]):
+                            result.error(f"player {pid}", f"invalid position {key}")
     if seen_teams != team_ids:
         result.error("lineups", "missing match team")
     return result

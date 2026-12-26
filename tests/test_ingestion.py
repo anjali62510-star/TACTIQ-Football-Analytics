@@ -91,6 +91,19 @@ class IngestionTests(unittest.TestCase):
         data[0]["lineup"][0]["positions"][0]["position_id"] = None
         self.assertTrue(validate_lineups(data, {1, 2}).errors)
 
+    def test_open_position_interval_and_invalid_period(self):
+        data = documents()["lineups"]
+        position = data[0]["lineup"][0]["positions"][0]
+        position.update(to=None, to_period=None)
+        self.assertFalse(validate_lineups(data, {1, 2}).errors)
+        position["from_period"] = "invalid"
+        self.assertTrue(validate_lineups(data, {1, 2}).errors)
+
+    def test_invalid_team_reference(self):
+        e = event()
+        e["team"] = {"id": []}
+        self.assertTrue(validate_events([e], {1, 2}).errors)
+
     def test_missing_match_reference(self):
         data = documents()
         data["matches"] = []
