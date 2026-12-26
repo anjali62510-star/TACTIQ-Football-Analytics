@@ -41,3 +41,5 @@ Validation checks match and team references, event IDs and duplicates, coordinat
 This first pipeline supports only the three selected matches. It does not ingest 360 frames, calculate analytics, derive playing minutes or persist to PostgreSQL. Event locations cannot establish continuous tracking. See [dataset exploration](specs/statsbomb-exploration.md) and [event contract](specs/event-contract.md).
 
 StatsBomb attribution and logo requirements apply to published analyses. Review the [source license](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) and [repository terms](https://github.com/hudl/open-data) before distribution.
+
+For canonical exports, see [canonical model](specs/canonical-model.md).

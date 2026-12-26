@@ -43,3 +43,5 @@ Record source repository, revision, match file path, source checksum, ingestion 
 Missing values are null or absent according to the contract. Zero is a valid value and must not substitute for missing data. Validate required IDs and event shape before accepting records. Report invalid records with source references and reasons. Optional fields may be absent without rejecting otherwise valid events. Reject duplicate event IDs within a match unless the input is an identical reimport.
 
 Import a match atomically. Repeating the same source checksum and normalization version must not duplicate records. A changed source or normalization version requires an explicit replacement workflow and invalidation of dependent metrics.
+
+See [canonical model](canonical-model.md) for the v2 projection of Day 4 snapshots.
