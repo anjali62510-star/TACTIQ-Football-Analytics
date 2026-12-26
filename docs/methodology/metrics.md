@@ -16,3 +16,5 @@ Tactical interpretations must cite computed evidence and describe hypotheses cau
 See [team match metrics](team-match.md) for implemented classifications, formulas and commands.
 
 See [player match metrics](player-match.md) for player classifications, playing time and limitations.
+
+See [shot analytics](shot-analytics.md) for xG, shot classification and map data.
