@@ -79,12 +79,14 @@ class MetricsOut(BaseModel):
 
 class ShotDataOut(BaseModel):
     match_id: int
+    source: dict[str, Any] | None
     analytics: dict[str, Any]
     map: dict[str, Any]
 
 
 class NetworkOut(BaseModel):
     match_id: int
+    source: dict[str, Any] | None
     network_version: str
     coverage_complete: bool
     coordinate_system: str

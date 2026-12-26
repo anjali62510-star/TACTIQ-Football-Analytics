@@ -1,10 +1,12 @@
 """Consistent API error responses."""
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
+from starlette.exceptions import HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DisconnectionError, InterfaceError, OperationalError
 
 from .dependencies import DatabaseUnavailable
+from .read_service import ResourceNotFound
 
 
 def error_response(status, code, message, details=None):
@@ -18,6 +20,10 @@ def register_handlers(app: FastAPI):
     async def http_error(request: Request, exc: HTTPException):
         return error_response(exc.status_code, "not_found" if exc.status_code == 404 else "request_error",
                               str(exc.detail))
+
+    @app.exception_handler(ResourceNotFound)
+    async def missing_resource(request: Request, exc: ResourceNotFound):
+        return error_response(404, "not_found", str(exc))
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):

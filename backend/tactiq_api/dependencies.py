@@ -2,6 +2,7 @@
 from functools import lru_cache
 
 from fastapi import Request
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.tactiq_db.session import make_engine, session_factory
 
@@ -14,7 +15,7 @@ class DatabaseUnavailable(Exception):
 def default_session_factory():
     try:
         return session_factory(make_engine())
-    except (RuntimeError, ValueError, ImportError) as exc:
+    except (RuntimeError, ValueError, ImportError, SQLAlchemyError) as exc:
         raise DatabaseUnavailable() from exc
 
 

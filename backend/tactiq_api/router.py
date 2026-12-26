@@ -1,0 +1,74 @@
+"""Core TACTIQ REST routes."""
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from . import analytics_service, read_service
+from .dependencies import get_session
+from .methodology import methodology
+from .schemas import (CompetitionOut, EventOut, MatchOut, MethodologyOut, MetricsOut,
+                      NetworkOut, Page, SeasonOut, ShotDataOut, TimelineEvent)
+
+router = APIRouter()
+DB = Annotated[Session, Depends(get_session)]
+Limit = Annotated[int, Query(ge=1, le=200)]
+Offset = Annotated[int, Query(ge=0)]
+IdFilter = Annotated[int | None, Query(ge=1)]
+
+
+@router.get("/competitions", response_model=Page[CompetitionOut], tags=["competitions"])
+def competitions(db: DB, limit: Limit = 50, offset: Offset = 0):
+    return read_service.competitions(db, limit, offset)
+
+
+@router.get("/competitions/{competition_id}/seasons", response_model=Page[SeasonOut], tags=["competitions"])
+def seasons(competition_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
+    return read_service.seasons(db, competition_id, limit, offset)
+
+
+@router.get("/matches", response_model=Page[MatchOut], tags=["matches"])
+def matches(db: DB, limit: Limit = 50, offset: Offset = 0, competition_id: IdFilter = None,
+            season_id: IdFilter = None, team_id: IdFilter = None,
+            match_date: Annotated[date | None, Query(alias="date")] = None):
+    return read_service.matches(db, limit, offset, competition_id=competition_id,
+                                season_id=season_id, team_id=team_id, match_date=match_date)
+
+
+@router.get("/matches/{match_id}", response_model=MatchOut, tags=["matches"])
+def match(match_id: int, db: DB):
+    return read_service.require_match(db, match_id)
+
+
+@router.get("/matches/{match_id}/events", response_model=Page[EventOut], tags=["matches"])
+def events(match_id: int, db: DB, limit: Limit = 50, offset: Offset = 0, team_id: IdFilter = None,
+           player_id: IdFilter = None, event_type: str | None = None,
+           period: Annotated[int | None, Query(ge=1, le=5)] = None):
+    return read_service.events(db, match_id, limit, offset, team_id=team_id, player_id=player_id,
+                               event_type=event_type, period=period)
+
+
+@router.get("/matches/{match_id}/metrics", response_model=MetricsOut, tags=["analytics"])
+def metrics(match_id: int, db: DB):
+    return analytics_service.metrics(db, match_id)
+
+
+@router.get("/matches/{match_id}/shots", response_model=ShotDataOut, tags=["analytics"])
+def shots(match_id: int, db: DB):
+    return analytics_service.shots(db, match_id)
+
+
+@router.get("/matches/{match_id}/passing-network", response_model=NetworkOut, tags=["analytics"])
+def network(match_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
+    return analytics_service.network(db, match_id, limit, offset)
+
+
+@router.get("/matches/{match_id}/timeline", response_model=Page[TimelineEvent], tags=["matches"])
+def timeline(match_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
+    return read_service.timeline(db, match_id, limit, offset)
+
+
+@router.get("/methodology", response_model=MethodologyOut, tags=["methodology"])
+def get_methodology():
+    return methodology()

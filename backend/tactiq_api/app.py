@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from .config import Settings
 from .errors import register_handlers
 from .schemas import Health
+from .router import router
 
 
 def create_app(session_factory=None) -> FastAPI:
@@ -16,6 +17,7 @@ def create_app(session_factory=None) -> FastAPI:
     def health():
         return Health(status="ok", service=settings.service_name, version=settings.version)
 
+    app.include_router(router, prefix=settings.api_prefix)
     return app
 
 

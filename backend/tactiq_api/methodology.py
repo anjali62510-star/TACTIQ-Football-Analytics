@@ -1,0 +1,27 @@
+"""Structured descriptions of implemented analytics."""
+def methodology():
+    return {"version": "1", "metrics": [
+        {"id": "shot_accuracy_pct", "version": "shot-analytics-1",
+         "definition": "100 × on-target shots / eligible shots; blocked shots remain in the denominator.",
+         "limitations": "Unavailable with unclassified outcomes or no shots.",
+         "document": "docs/methodology/shot-analytics.md"},
+        {"id": "xg", "version": "shot-analytics-1",
+         "definition": "Sum of supplied StatsBomb shot xG in periods 1–4.",
+         "limitations": "Unavailable if any eligible shot lacks xG. Provider estimates are descriptive.",
+         "document": "docs/methodology/shot-analytics.md"},
+        {"id": "pass_completion_pct", "version": "passing-1",
+         "definition": "100 × completed / (completed + incomplete).",
+         "limitations": "Unknown outcomes are excluded. Zero denominator is unavailable.",
+         "document": "docs/methodology/passing-analytics.md"},
+        {"id": "progressive_passes", "version": "passing-1",
+         "definition": "Completed passes meeting TACTIQ zone-based forward displacement thresholds.",
+         "limitations": "Total is unavailable when any pass is unevaluable.",
+         "document": "docs/methodology/passing-analytics.md"},
+        {"id": "playing_seconds", "version": "player-match-1",
+         "definition": "Event-clock time between starting or substitution and exit or end of play.",
+         "limitations": "Includes stoppage time. Missing boundaries can make estimates unavailable.",
+         "document": "docs/methodology/player-match.md"},
+        {"id": "passing_network", "version": "passing-network-1",
+         "definition": "Directed counts of completed passes between distinct identified players.",
+         "limitations": "Average pass origins are event locations and do not measure player positions.",
+         "document": "docs/methodology/passing-analytics.md"}]}
