@@ -5,11 +5,11 @@ import math
 from collections import Counter
 from typing import Any
 
+from .pass_rules import INCOMPLETE_PASSES, classify_pass
 from .shot_rules import BLOCKED, OFF_TARGET, ON_TARGET, classify_shot
 
 METRIC_VERSION = "team-match-1"
 PLAY_PERIODS = {1, 2, 3, 4}
-INCOMPLETE_PASSES = {"Incomplete", "Out", "Pass Offside", "Injury Clearance"}
 
 
 def label(value: Any) -> str | None:
@@ -151,14 +151,7 @@ def calculate_team_metrics(snapshot: dict, *, events_complete: bool) -> dict:
             for eid, record in passes.items():
                 if eid not in play or play[eid].get("team_id") != tid:
                     continue
-                value = record.get("outcome")
-                name = label(value)
-                if value is None:
-                    counts["complete"] += 1
-                elif name in INCOMPLETE_PASSES:
-                    counts["incomplete"] += 1
-                else:
-                    counts["unknown"] += 1
+                counts[classify_pass(record)] += 1
             classified = counts["complete"] + counts["incomplete"]
             result.update(passes_attempted=classified + counts["unknown"],
                           completed_passes=counts["complete"], incomplete_passes=counts["incomplete"],

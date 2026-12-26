@@ -4,8 +4,9 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 
+from .pass_rules import classify_pass, is_key_pass, key_pass_ids
 from .shot_rules import classify_shot
-from .team import (INCOMPLETE_PASSES, PLAY_PERIODS, calculate_team_metrics, index_records, label)
+from .team import PLAY_PERIODS, calculate_team_metrics, index_records, label
 
 METRIC_VERSION = "player-match-1"
 COUNTS = ("goals", "assists", "shots", "shots_on_target", "shots_off_target",
@@ -146,12 +147,7 @@ def calculate_player_metrics(snapshot: dict, *, events_complete: bool) -> dict:
     buckets = defaultdict(list)
     for eid, e in play.items():
         buckets[(e.get("team_id"), e.get("player_id"))].append((eid, e))
-    key_passes = set()
-    for link in snapshot["event_links"]:
-        if link.get("kind") == "key_pass":
-            key_passes.add(link.get("target_event_id"))
-        elif link.get("kind") == "assisted_shot":
-            key_passes.add(link.get("event_id"))
+    key_passes = key_pass_ids(snapshot["event_links"])
 
     def metrics(rows):
         c = _empty()
@@ -184,13 +180,12 @@ def calculate_player_metrics(snapshot: dict, *, events_complete: bool) -> dict:
             elif kind == "Pass" and eid in passes:
                 p = passes[eid]
                 pa = p.get("attributes") or {}
-                outcome = p.get("outcome")
                 c["passes_attempted"] += 1
-                category = ("completed_passes" if outcome is None else "incomplete_passes"
-                            if label(outcome) in INCOMPLETE_PASSES else "unclassified_passes")
+                category = {"complete": "completed_passes", "incomplete": "incomplete_passes",
+                            "unknown": "unclassified_passes"}[classify_pass(p)]
                 c[category] += 1
                 c["assists"] += pa.get("goal_assist") is True
-                c["key_passes"] += (pa.get("shot_assist") is True or eid in key_passes)
+                c["key_passes"] += is_key_pass(eid, p, key_passes)
             elif kind == "Duel" and label((attrs.get("duel") or {}).get("type")) == "Tackle":
                 c["tackles"] += 1
             elif kind in DEFENSIVE:
