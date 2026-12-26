@@ -4,8 +4,8 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 
-from .team import (BLOCKED, INCOMPLETE_PASSES, OFF_TARGET, ON_TARGET,
-                   PLAY_PERIODS, calculate_team_metrics, index_records, label)
+from .shot_rules import classify_shot
+from .team import (INCOMPLETE_PASSES, PLAY_PERIODS, calculate_team_metrics, index_records, label)
 
 METRIC_VERSION = "player-match-1"
 COUNTS = ("goals", "assists", "shots", "shots_on_target", "shots_off_target",
@@ -162,23 +162,22 @@ def calculate_player_metrics(snapshot: dict, *, events_complete: bool) -> dict:
             attrs = e.get("attributes") or {}
             if kind == "Shot" and eid in shots:
                 s = shots[eid]
-                outcome = label(s.get("outcome"))
-                typ = label((s.get("attributes") or {}).get("type"))
-                if outcome == "Own Goal" or typ == "Own Goal":
+                classification = classify_shot(s)
+                if classification is None:
                     continue
                 c["shots"] += 1
-                c["goals"] += outcome == "Goal"
-                category = ("shots_on_target" if outcome in ON_TARGET else
-                            "shots_off_target" if outcome in OFF_TARGET else
-                            "blocked_shots" if outcome in BLOCKED else "unclassified_shots")
+                c["goals"] += classification.category == "goal"
+                category = ({"goal": "shots_on_target", "saved": "shots_on_target",
+                             "off_target": "shots_off_target", "blocked": "blocked_shots"}
+                            .get(classification.category, "unclassified_shots"))
                 c[category] += 1
-                xg = s.get("xg")
+                xg = classification.xg
                 if xg is None:
                     missing_xg = True
                 else:
                     xgs.append(xg)
-                if typ != "Penalty":
-                    if typ is None or xg is None:
+                if classification.penalty is not True:
+                    if classification.penalty is None or xg is None:
                         missing_npxg = True
                     else:
                         npxgs.append(xg)
