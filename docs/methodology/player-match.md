@@ -40,7 +40,7 @@ Tackles count Duel events with type Tackle, regardless of outcome. Interceptions
 
 ## Coordinates and limitations
 
-Source coordinates are retained by canonical normalization. Progressive passes are intentionally unavailable in this version because a verified directional definition and threshold have not been adopted. Event locations and event-specific 360 snapshots cannot establish continuous tracking or off-ball movement. Missing source attribution may prevent player totals alone from matching team totals. Add unattributed counts when reconciling. Team scores can include own goals, which must be added separately when comparing player goals with team scores.
+Source coordinates are retained by canonical normalization. The separate [passing analytics](passing-analytics.md) module defines project-specific progressive passes and reports incomplete classification. Event locations and event-specific 360 snapshots cannot establish continuous tracking or off-ball movement. Missing source attribution may prevent player totals alone from matching team totals. Add unattributed counts when reconciling. Team scores can include own goals, which must be added separately when comparing player goals with team scores.
 
 ## Run
 
