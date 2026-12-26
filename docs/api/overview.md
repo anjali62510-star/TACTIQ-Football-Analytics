@@ -72,3 +72,5 @@ Errors use an `error` object with `code`, `message` and optional `details`. Miss
 Analytics currently load the records for one match into memory per request. Network edges are paginated after calculation. Source provenance depends on an ingestion-run record. Event coordinates and pass-origin averages describe recorded actions, without continuous player tracking. Consult the [methodology](../methodology/metrics.md) for definitions and missing-data policies.
 
 API tests use isolated SQLite and a local snapshot when available. Live PostgreSQL verification remains pending. The frontend has not been started.
+
+See [integration validation](integration-validation.md) for real-match checks, performance observations and frontend consumption guidance.
