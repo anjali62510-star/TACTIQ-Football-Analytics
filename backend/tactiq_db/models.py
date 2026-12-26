@@ -15,7 +15,7 @@ class Base(DeclarativeBase):
     pass
 
 
-JSON_DATA = JSON().with_variant(JSONB(), "postgresql")
+JSON_DATA = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
 SOURCE_UUID = Uuid(as_uuid=False)
 
 
