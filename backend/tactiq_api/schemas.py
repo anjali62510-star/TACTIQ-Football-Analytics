@@ -1,0 +1,110 @@
+"""Public API response schemas."""
+from datetime import date
+from typing import Any, Generic, TypeVar
+
+from pydantic import BaseModel
+
+T = TypeVar("T")
+
+
+class Page(BaseModel, Generic[T]):
+    items: list[T]
+    total: int
+    limit: int
+    offset: int
+
+
+class Health(BaseModel):
+    status: str
+    service: str
+    version: str
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: list[dict[str, Any]] | None = None
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+
+
+class CompetitionOut(BaseModel):
+    competition_id: int
+    name: str | None
+    country: str | None
+
+
+class SeasonOut(BaseModel):
+    season_id: int
+    name: str | None
+
+
+class MatchOut(BaseModel):
+    match_id: int
+    competition_id: int
+    season_id: int
+    home_team_id: int
+    away_team_id: int
+    date: date | None
+    home_score: int | None
+    away_score: int | None
+
+
+class EventOut(BaseModel):
+    event_id: str
+    event_index: int
+    period: int
+    timestamp: str
+    elapsed_ms: int
+    team_id: int | None
+    player_id: int | None
+    event_type_id: int
+    event_type_name: str | None
+    possession_id: int | None
+    possession_team_id: int | None
+    location: list | None
+    attributes: dict[str, Any]
+
+
+class MetricsOut(BaseModel):
+    match_id: int
+    source: dict[str, Any] | None
+    team: dict[str, Any]
+    player: dict[str, Any]
+    shots: dict[str, Any]
+    passing: dict[str, Any]
+
+
+class ShotDataOut(BaseModel):
+    match_id: int
+    analytics: dict[str, Any]
+    map: dict[str, Any]
+
+
+class NetworkOut(BaseModel):
+    match_id: int
+    network_version: str
+    coverage_complete: bool
+    coordinate_system: str
+    teams: list[dict[str, Any]]
+    nodes: list[dict[str, Any]]
+    edges: Page[dict[str, Any]]
+    warnings: list[str]
+
+
+class TimelineEvent(BaseModel):
+    event_id: str
+    period: int
+    timestamp: str
+    elapsed_ms: int
+    event_type: str
+    team_id: int | None
+    player_id: int | None
+    attributes: dict[str, Any]
+
+
+class MethodologyOut(BaseModel):
+    version: str
+    metrics: list[dict[str, Any]]

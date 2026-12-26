@@ -1,0 +1,22 @@
+"""FastAPI application entry point."""
+from fastapi import FastAPI
+
+from .config import Settings
+from .errors import register_handlers
+from .schemas import Health
+
+
+def create_app(session_factory=None) -> FastAPI:
+    settings = Settings.from_environment()
+    app = FastAPI(title=settings.service_name, version=settings.version)
+    app.state.session_factory = session_factory
+    register_handlers(app)
+
+    @app.get(settings.api_prefix + "/health", response_model=Health, tags=["health"])
+    def health():
+        return Health(status="ok", service=settings.service_name, version=settings.version)
+
+    return app
+
+
+app = create_app()
