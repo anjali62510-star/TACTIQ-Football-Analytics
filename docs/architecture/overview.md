@@ -1,6 +1,6 @@
 # Architecture
 
-TACTIQ is planned as a modular monolith with a React and TypeScript client, FastAPI backend and PostgreSQL persistence. Day 2 defines boundaries and contracts only. The application and pipeline remain unimplemented.
+TACTIQ is planned as a modular monolith with a React and TypeScript client, FastAPI backend and PostgreSQL persistence. Day 4 implements a local ingestion pipeline. The API, database and frontend remain planned.
 
 ## Data flow
 
@@ -26,7 +26,7 @@ Ingestion owns source acquisition and import coordination. Normalization accepts
 
 ## Reproducibility
 
-Identify imports by source revision and match ID, retain a source checksum and record normalization and metric versions. Run each match import transactionally. Reimporting identical input should produce the same records without duplicates. Changed input requires a recorded new revision and explicit replacement of that match's derived results.
+Identify imports by source revision and match ID, retain a source checksum and record normalization and metric versions. Write each local match snapshot atomically. Future database imports should be transactional. Reimporting identical input should produce the same records without duplicates. Changed input requires a recorded new revision and explicit replacement of that match's derived results.
 
 ## Contracts
 
