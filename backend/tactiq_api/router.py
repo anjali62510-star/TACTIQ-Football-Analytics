@@ -2,8 +2,11 @@
 from datetime import date
 from typing import Literal, Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Path as ApiPath
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+from backend.tactiq_explanations.contracts import ExplanationError, ExplanationResponse
+from backend.tactiq_explanations.service import explain
 
 from backend.tactiq_analytics.passing_network_view import NetworkFilterError
 
@@ -163,3 +166,17 @@ def insights(match_id: int, db: DB, limit: Limit = 50, offset: Offset = 0,
              category: Category | None = None, team_id: IdFilter = None, player_id: IdFilter = None,
              significance: Significance | None = None):
     return insights_service.match_insights(db, match_id, limit, offset, category, team_id, player_id, significance)
+
+
+@router.post("/matches/{match_id}/insights/{insight_id}/explanation",
+             response_model=ExplanationResponse, tags=["insights"])
+async def explain_insight(match_id: Annotated[int, ApiPath(ge=1)],
+                          insight_id: Annotated[str, ApiPath(pattern=r"^[a-f0-9]{24}$")],
+                          db: DB, request: Request):
+    if request.query_params:
+        raise ExplanationError(422, "invalid_request", "This endpoint accepts no input parameters.")
+    async for chunk in request.stream():
+        if chunk:
+            raise ExplanationError(422, "invalid_request", "This endpoint accepts no request body.")
+    snapshot, source, insight = await run_in_threadpool(insights_service.explanation_input, db, match_id, insight_id)
+    return await explain(snapshot, source, insight)

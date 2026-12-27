@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DisconnectionError, InterfaceError, OperationalError
 
+from backend.tactiq_explanations.contracts import ExplanationError
 from .dependencies import DatabaseUnavailable
 from .read_service import ResourceNotFound
 
@@ -16,6 +17,10 @@ def error_response(status, code, message, details=None):
 
 
 def register_handlers(app: FastAPI):
+    @app.exception_handler(ExplanationError)
+    async def explanation_error(request: Request, exc: ExplanationError):
+        return error_response(exc.status, exc.code, exc.message)
+
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
         return error_response(exc.status_code, "not_found" if exc.status_code == 404 else "request_error",

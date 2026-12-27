@@ -25,3 +25,12 @@ def match_insights(session, match_id, limit, offset, category=None, team_id=None
              and (player_id is None or i["player_id"] == player_id)
              and (significance is None or i["significance"] == significance)]
     return dict(result, source=source, items=items[offset:offset+limit], total=len(items), limit=limit, offset=offset)
+
+
+def explanation_input(session, match_id, insight_id):
+    snapshot, source = load_snapshot(session, match_id)
+    result = generate(snapshot, events_complete=source is not None)
+    insight = next((i for i in result["insights"] if i["insight_id"] == insight_id), None)
+    if insight is None:
+        raise ResourceNotFound("Insight not found in this match.")
+    return snapshot, source, insight
