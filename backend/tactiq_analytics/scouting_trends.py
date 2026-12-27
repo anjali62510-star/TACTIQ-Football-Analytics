@@ -28,7 +28,7 @@ def detect(team_id, rows, thresholds=None):
     def add(rule, title, eligible, matching, metric, values, note):
         if len(eligible) < t.min_matches or len(matching) < max(t.min_matches, ceil(len(eligible)*t.recurrence)):
             return
-        findings.append({"rule_id":rule, "title":title, "team_id":team_id, "sample_size":len(eligible),
+        findings.append({"kind":"recurrence", "rule_id":rule, "title":title, "team_id":team_id, "sample_size":len(eligible),
             "matching_matches":len(matching), "coverage":{"eligible":len(eligible),"selected":len(rows)},
             "evidence":[{"match_id":r["match_id"], "source_revision":r["source_revision"],
                 "snapshot_fingerprint":r["snapshot_fingerprint"], "metric":metric, "value":v,
@@ -68,7 +68,7 @@ def detect(team_id, rows, thresholds=None):
     if len(xg) >= t.min_matches:
         values = [r["metrics"]["xg"] for r in xg]
         if max(values)-min(values) >= t.xg_range:
-            findings.append({"rule_id":"xg_range", "title":"xG varied across selected matches", "team_id":team_id,
+            findings.append({"kind":"variation", "rule_id":"xg_range", "title":"xG varied across selected matches", "team_id":team_id,
                 "sample_size":len(xg), "matching_matches":len(xg), "coverage":{"eligible":len(xg),"selected":len(rows)},
                 "evidence":[{"match_id":r["match_id"],"source_revision":r["source_revision"],
                     "snapshot_fingerprint":r["snapshot_fingerprint"],"metric":"xg","value":r["metrics"]["xg"],

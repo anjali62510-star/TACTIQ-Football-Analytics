@@ -61,21 +61,23 @@ def analyze(session, team_id, *, competition_id=None, season_id=None, side=None,
             why = "Not selected"
         if why:
             exclusions.append({"match_id":row["match_id"], "reason":why})
-    snapshots = load_snapshots(session, [r["match_id"] for r in selected])
     rows = []
-    for row in selected:
-        doc, source = snapshots[row["match_id"]]
-        if team_id not in (doc["match"]["home_team_id"], doc["match"]["away_team_id"]):
-            raise ScoutingInputError("Match team does not match the requested scope.")
-        performance = team_service.performance(session, team_id, doc["match"], snapshot_source=(doc, source))
-        shots = build_shot_map(doc, events_complete=source is not None, team_id=team_id)
-        passes = build_pass_map(doc, events_complete=source is not None, team_id=team_id)
-        passing = pass_summary(passes["records"], passes["coverage_complete"])
-        metrics = dict(performance["metrics"], through_balls=passing["through_balls"], crosses=passing["crosses"])
-        rows.append(dict(row, metrics=metrics, spatial=spatial_summary(team_id, shots, passes),
-            source_revision=source.get("source_revision") if source else None,
-            snapshot_fingerprint=source.get("snapshot_fingerprint") if source else None,
-            warnings=list(dict.fromkeys(performance["warnings"] + shots["warnings"] + passes["warnings"]))))
+    for start in range(0, len(selected), 10):
+        batch = selected[start:start+10]
+        snapshots = load_snapshots(session, [r["match_id"] for r in batch])
+        for row in batch:
+            doc, source = snapshots[row["match_id"]]
+            if team_id not in (doc["match"]["home_team_id"], doc["match"]["away_team_id"]):
+                raise ScoutingInputError("Match team does not match the requested scope.")
+            performance = team_service.performance(session, team_id, doc["match"], snapshot_source=(doc, source))
+            shots = build_shot_map(doc, events_complete=source is not None, team_id=team_id)
+            passes = build_pass_map(doc, events_complete=source is not None, team_id=team_id)
+            passing = pass_summary(passes["records"], passes["coverage_complete"])
+            metrics = dict(performance["metrics"], through_balls=passing["through_balls"], crosses=passing["crosses"])
+            rows.append(dict(row, metrics=metrics, spatial=spatial_summary(team_id, shots, passes),
+                source_revision=source.get("source_revision") if source else None,
+                snapshot_fingerprint=source.get("snapshot_fingerprint") if source else None,
+                warnings=list(dict.fromkeys(performance["warnings"] + shots["warnings"] + passes["warnings"]))))
     totals = aggregate(rows)
     scopes = {}
     for row in rows:

@@ -62,6 +62,7 @@ class EvidenceRef(BaseModel):
     event_ids: list[str] = []
 
 class TrendFinding(BaseModel):
+    kind: Literal["recurrence", "variation"]
     rule_id: str
     title: str
     team_id: int
