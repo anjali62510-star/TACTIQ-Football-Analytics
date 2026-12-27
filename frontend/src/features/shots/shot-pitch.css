@@ -1,0 +1,17 @@
+.shot-pitch { display: block; width: 100%; height: auto; overflow: visible; }
+.pitch-surface { fill: #122b36; }
+.pitch-stripes { fill: #183744; }
+.pitch-lines { stroke: #91a4bc; stroke-width: .38; opacity: .8; }
+.pitch-spots { fill: #91a4bc; }
+.pitch-goal { stroke: var(--color-cyan); stroke-width: .5; }
+.shot-marker { cursor: pointer; color: var(--color-steel); outline: none; }
+.shot-marker--goal { color: var(--color-amber); }
+.shot-marker--saved { color: var(--color-cyan); }
+.shot-marker--blocked { color: var(--color-violet); }
+.shot-marker--off_target { color: var(--color-steel); }
+.shot-hit { fill: transparent; stroke: none; }
+.shot-shape { fill: currentColor; stroke: #080d19; stroke-width: .45; pointer-events: none; }
+.shot-marker--unknown .shot-shape, .shot-marker--unclassified .shot-shape { fill: none; stroke: currentColor; stroke-width: .7; }
+.shot-selection { fill: none; stroke: #edf4ff; stroke-width: .55; pointer-events: none; }
+.shot-marker:focus-visible .shot-hit { stroke: #edf4ff; stroke-width: .8; }
+.shot-marker:hover .shot-shape { stroke: #edf4ff; }
