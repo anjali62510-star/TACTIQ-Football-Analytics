@@ -27,7 +27,10 @@ test('shell has a single active navigation destination and a skip link', () => {
   assert.match(html, /Skip to content/)
   assert.match(html, /aria-label="Main navigation"/)
   assert.equal(new Set(navigation.map(item => item.id)).size, navigation.length)
-  assert.equal(navigation.length, 9)
+  assert.equal(navigation.length, 10)
+  assert.ok(navigation.some(item => item.id === 'scouting' && item.label === 'Scouting Intelligence'))
+  const scouting = renderToStaticMarkup(createElement(AppShell, { page: 'scouting' }, 'Content'))
+  assert.equal((scouting.match(/aria-current="page"/g) || []).length, 1)
 })
 
 test('shared table and feedback use semantic labels', () => {
