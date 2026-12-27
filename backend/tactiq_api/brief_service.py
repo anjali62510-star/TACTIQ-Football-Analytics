@@ -90,12 +90,15 @@ def assemble(session, match_id, sections=None):
     score = (f'{names.get(home, home)} {match["home_score"]} - {match["away_score"]} {names.get(away, away)}'
              if match["home_score"] is not None and match["away_score"] is not None else "Source score unavailable.")
     def observation_line(insight):
-        team_name = insight.get("team_name") or insight.get("player_name") or "Match"
         row = insight["evidence"][0]
+        entity = row.get("entity_id")
+        name = names.get(entity) or player_names.get(entity) or insight.get("team_name") or insight.get("player_name") or "Match"
         value = row["value"] * 100 if row["unit"] == "share" else row["value"]
-        unit = "%" if row["unit"] == "share" else row["unit"]
-        period = f", period {row['period']}" if row.get("period") else ""
-        return f'{team_name} - {insight["title"]}. {row["metric"].replace("_", " ")}{period} = {value:.2f} {unit}.'
+        unit = "%" if row["unit"] == "share" else "" if row["unit"] == "count" else " " + row["unit"]
+        metric = row["metric"].replace("_", " ")
+        period = f"Period {row['period']} " if row.get("period") else ""
+        number = f"{value:.2f}".rstrip("0").rstrip(".")
+        return f'{name} - {insight["title"]}. {period}{metric}: {number}{unit}.'
     paragraphs = {
         "summary": [score, *([observation_line(findings[0])] if findings else [])],
         "statistics": ["Goals use the source score. Event metrics exclude shootouts."],
