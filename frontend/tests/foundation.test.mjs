@@ -4,7 +4,7 @@ import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
 after(() => server.close())
 const { Foundation } = await server.ssrLoadModule('/src/pages/Foundation.tsx')
 const { AppShell } = await server.ssrLoadModule('/src/components/AppShell.tsx')
