@@ -1,0 +1,5 @@
+.pitch-surface { fill: #122b36; }
+.pitch-stripes { fill: #183744; }
+.pitch-lines { stroke: #91a4bc; stroke-width: .38; opacity: .8; }
+.pitch-spots { fill: #91a4bc; }
+.pitch-goal { stroke: var(--color-cyan); stroke-width: .5; }

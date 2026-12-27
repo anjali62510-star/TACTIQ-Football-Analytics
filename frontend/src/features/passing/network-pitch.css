@@ -1,0 +1,12 @@
+.network-pitch { display: block; width: 100%; height: auto; }
+.network-home { color: var(--color-cyan); }
+.network-away { color: var(--color-amber); }
+.network-arrow { fill: currentColor; }
+.network-link { stroke: currentColor; fill: none; opacity: .32; }
+.network-link--active { opacity: .9; }
+.network-node { cursor: pointer; outline: none; }
+.network-hit { fill: transparent; }
+.network-dot { fill: currentColor; stroke: var(--color-bg); stroke-width: .6; }
+.network-node--selected .network-dot, .network-node:focus-visible .network-dot { stroke: var(--color-white); stroke-width: .9; }
+.network-pitch .network-node:focus-visible { outline: none; }
+.network-label { fill: var(--color-white); font-size: 2.5px; font-weight: 600; paint-order: stroke; stroke: var(--color-bg); stroke-width: .65; pointer-events: none; }
