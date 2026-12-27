@@ -123,3 +123,79 @@ class TimelineEvent(BaseModel):
 class MethodologyOut(BaseModel):
     version: str
     metrics: list[dict[str, Any]]
+
+class PlayerTeam(BaseModel):
+    team_id: int
+    name: str | None
+
+
+class PlayerIdentity(BaseModel):
+    player_id: int
+    name: str | None
+    nickname: str | None
+    teams: list[PlayerTeam]
+    positions: list[str]
+    listed_matches: int
+
+
+class PlayerMetrics(BaseModel):
+    goals: int | None = None
+    assists: int | None = None
+    shots: int | None = None
+    shots_on_target: int | None = None
+    shots_off_target: int | None = None
+    blocked_shots: int | None = None
+    unclassified_shots: int | None = None
+    passes_attempted: int | None = None
+    completed_passes: int | None = None
+    incomplete_passes: int | None = None
+    unclassified_passes: int | None = None
+    key_passes: int | None = None
+    tackles: int | None = None
+    interceptions: int | None = None
+    recoveries: int | None = None
+    clearances: int | None = None
+    blocks: int | None = None
+    fouls_committed: int | None = None
+    yellow_cards: int | None = None
+    red_cards: int | None = None
+    progressive_passes: int | None = None
+    xg: float | None = None
+    non_penalty_xg: float | None = None
+    pass_completion_pct: float | None = None
+    shot_accuracy_pct: float | None = None
+
+
+class PlayerParticipation(BaseModel):
+    listed_matches: int
+    appearances: int | None
+    starts: int | None
+    substituted_on: int | None
+    substituted_off: int | None
+    playing_seconds: float | None
+
+
+class PlayerAggregate(BaseModel):
+    player_id: int
+    metric_version: str
+    participation: PlayerParticipation
+    metrics: PlayerMetrics
+    warnings: list[str]
+
+
+class PlayerPerformance(BaseModel):
+    match_id: int
+    date: date | None
+    competition_id: int
+    competition_name: str | None
+    season_id: int
+    team_id: int
+    team_name: str | None
+    opponent_id: int
+    opponent_name: str | None
+    started: bool | None
+    substituted_on: bool | None
+    substituted_off: bool | None
+    playing_seconds: float | None
+    metrics: PlayerMetrics
+    warnings: list[str]

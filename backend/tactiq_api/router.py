@@ -7,11 +7,11 @@ from sqlalchemy.orm import Session
 
 from backend.tactiq_analytics.passing_network_view import NetworkFilterError
 
-from . import analytics_service, read_service
+from . import analytics_service, read_service, player_service
 from .catalog import with_names
 from .dependencies import get_session
 from .methodology import methodology
-from .schemas import (CompetitionOut, EventOut, MatchOut, MethodologyOut, MetricsOut,
+from .schemas import (PlayerIdentity, PlayerTeam, PlayerAggregate, PlayerPerformance, CompetitionOut, EventOut, MatchOut, MethodologyOut, MetricsOut,
                       NetworkOut, Page, SeasonOut, ShotDataOut, TimelineEvent)
 
 router = APIRouter()
@@ -29,6 +29,39 @@ def competitions(db: DB, limit: Limit = 50, offset: Offset = 0):
 @router.get("/competitions/{competition_id}/seasons", response_model=Page[SeasonOut], tags=["competitions"])
 def seasons(competition_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
     return read_service.seasons(db, competition_id, limit, offset)
+
+
+
+@router.get("/players", response_model=Page[PlayerIdentity], tags=["players"])
+def players(db: DB, limit: Limit = 50, offset: Offset = 0,
+            q: Annotated[str | None, Query(max_length=100)] = None,
+            team_id: IdFilter = None, competition_id: IdFilter = None, season_id: IdFilter = None):
+    return player_service.directory(db, limit, offset, q, team_id=team_id,
+                                    competition_id=competition_id, season_id=season_id)
+
+
+@router.get("/players/teams", response_model=Page[PlayerTeam], tags=["players"])
+def player_teams(db: DB, limit: Limit = 200, offset: Offset = 0):
+    return player_service.teams(db, limit, offset)
+
+
+@router.get("/players/{player_id}", response_model=PlayerIdentity, tags=["players"])
+def player(player_id: int, db: DB):
+    return player_service.identity(db, player_id)
+
+
+@router.get("/players/{player_id}/metrics", response_model=PlayerAggregate, tags=["players"])
+def player_metrics(player_id: int, db: DB, team_id: IdFilter = None,
+                   competition_id: IdFilter = None, season_id: IdFilter = None):
+    return player_service.aggregate(db, player_id, team_id=team_id,
+                                    competition_id=competition_id, season_id=season_id)
+
+
+@router.get("/players/{player_id}/matches", response_model=Page[PlayerPerformance], tags=["players"])
+def player_matches(player_id: int, db: DB, limit: Limit = 50, offset: Offset = 0,
+                   team_id: IdFilter = None, competition_id: IdFilter = None, season_id: IdFilter = None):
+    return player_service.history(db, player_id, limit, offset, team_id=team_id,
+                                  competition_id=competition_id, season_id=season_id)
 
 
 @router.get("/matches", response_model=Page[MatchOut], tags=["matches"])
