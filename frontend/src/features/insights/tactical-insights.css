@@ -25,3 +25,9 @@
   .insight-card { padding: var(--space-4); }
   .insight-pagination { justify-content: center; }
 }
+
+.insight-grid { align-items: start; }
+.insight-distribution ul { list-style: none; padding: 0; }
+.insight-distribution li { display: grid; gap: var(--space-1); }
+.insight-distribution meter { width: 100%; accent-color: var(--color-cyan); }
+.insight-distribution small { color: var(--color-steel); }

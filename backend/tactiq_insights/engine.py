@@ -40,7 +40,7 @@ def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=
 
     def emit(rule, category, title, explanation, evidence_rows, *, team_id=None, player_id=None,
              strong=False, sample=0, sample_unit="events", context=None, version=VERSION,
-             methodology=None, coverage=None, coverage_complete=True):
+             methodology=None, coverage=None, coverage_complete=True, distribution=None):
         if any(e["value"] is None for e in evidence_rows):
             return
         identity = json.dumps([version, mid, rule, team_id, player_id, context], separators=(",", ":"))
@@ -50,8 +50,9 @@ def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=
             "significance": "strong" if strong else "notable", "rule_id": rule, "rule_version": version,
             "sample_size": sample, "sample_unit": sample_unit, "coverage_complete": coverage_complete,
             "limitations": ["Descriptive event statistics do not establish tactical intent or causation."] +
-                (["Single-match goals minus xG cannot establish finishing ability."] if rule == "goals_xg_gap" else []),
-            "methodology": methodology or "docs/methodology/tactical-insights.md", "coverage": coverage})
+                (["Single-match goals minus xG cannot establish finishing ability."] if rule in ("goals_xg_gap", "player_scoring") else []),
+            "methodology": methodology or "docs/methodology/tactical-insights.md", "coverage": coverage,
+            "distribution": distribution})
 
     def te(tid, metric, value, unit="count", dataset="team", **kw):
         return evidence(metric, value, unit, dataset, tid, **kw)

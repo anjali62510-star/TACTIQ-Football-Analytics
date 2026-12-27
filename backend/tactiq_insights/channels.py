@@ -39,6 +39,11 @@ def add_channel_insights(pass_map, team_ids, t, emit):
     eligible = {tid: s for tid, s in summaries.items()
                 if s["mapped"] >= t.channel_min_attempts and s["mapped"] / s["attempts"] >= t.channel_min_coverage}
 
+    def distribution(tid):
+        s = summaries[tid]
+        return [{"entity_id": tid, "zone": zone, "count": group["attempts"],
+                 "completed": group["completed"], "share": group["attempts"]/s["mapped"],
+                 "denominator": s["mapped"]} for zone, group in s["channels"].items()]
     def rows(tid, zone):
         s = summaries[tid]
         group = s["channels"][zone]
@@ -58,7 +63,8 @@ def add_channel_insights(pass_map, team_ids, t, emit):
             emit("pass_channel_concentration", "passing", "Passing attempts concentrate in a channel",
                  "Recorded attempts are concentrated in the indicated directed lateral channel.",
                  rows(tid, zone), team_id=tid, sample=s["mapped"], sample_unit="mapped passes",
-                 context=zone, **advanced_options({"mapped": s["mapped"], "attempts": s["attempts"]}))
+                 context=zone, distribution=distribution(tid), coverage_complete=s["mapped"] == s["attempts"],
+                 **advanced_options({"mapped": s["mapped"], "attempts": s["attempts"]}))
     if len(eligible) == 2:
         a, b = sorted(eligible)
         sa, sb = eligible[a], eligible[b]
@@ -69,4 +75,6 @@ def add_channel_insights(pass_map, team_ids, t, emit):
             emit("pass_channel_gap", "passing", "Channel distributions differ",
                  "The teams' shares of mapped attempts in the indicated channel differ.",
                  rows(a, zone) + rows(b, zone), sample=sa["mapped"]+sb["mapped"], sample_unit="mapped passes",
-                 context=zone, **advanced_options({"first_team_mapped": sa["mapped"], "second_team_mapped": sb["mapped"]}))
+                 context=zone, distribution=distribution(a)+distribution(b),
+                 coverage_complete=sa["mapped"] == sa["attempts"] and sb["mapped"] == sb["attempts"],
+                 **advanced_options({"first_team_mapped": sa["mapped"], "second_team_mapped": sb["mapped"]}))

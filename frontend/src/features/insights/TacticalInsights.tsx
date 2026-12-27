@@ -22,7 +22,7 @@ export function evidenceValue(e: Evidence) {
 }
 
 export function evidencePath(matchId: number, dataset: string) {
-  const suffix = dataset === 'shots' || dataset === 'shot_map' ? '/shots'
+  const suffix = dataset === 'pass_map' ? '/events?event_type=Pass' : dataset === 'shots' || dataset === 'shot_map' ? '/shots'
     : dataset === 'network' ? '/passing-network' : '/metrics'
   return '/matches/' + matchId + suffix
 }
@@ -37,18 +37,29 @@ export function InsightCard({ insight: i }: { insight: Insight }) {
       {i.player_id != null && <PlayerLink id={i.player_id} name={i.player_name} />}
     </div>
     <div className="insight-values">{i.evidence.map((e, index) => <div key={index}>
-      <span>{label(e.metric)}{e.entity_id != null ? ' · ID ' + e.entity_id : ''}</span>
+      <span>{label(e.metric)}{e.period != null ? ' · Half/period ' + e.period : ''}{e.zone ? ' · ' + e.zone : ''}{e.entity_id != null ? ' · ID ' + e.entity_id : ''}</span>
       <strong>{evidenceValue(e)}</strong>
     </div>)}</div>
     <details className="insight-evidence"><summary>Inspect evidence</summary>
       <p>Rule {i.rule_id} · {i.rule_version} · Sample {i.sample_size} {i.sample_unit}</p>
       <ul>{i.evidence.map((e, index) => <li key={index}>
         <strong>{label(e.metric)} · {evidenceValue(e)}</strong>
-        <span>{label(e.dataset)}{e.period != null ? ' · Period ' + e.period : ''}{e.entity_id != null ? ' · ID ' + e.entity_id : ''}</span>
+        <span>{label(e.dataset)}{e.period != null ? ' · Period ' + e.period : ''}{e.zone ? ' · ' + e.zone : ''}{e.entity_id != null ? ' · ID ' + e.entity_id : ''}</span>
         {e.formula && <span>Formula: {e.formula}</span>}
         {e.event_ids.length > 0 && <span className="insight-event-ids">Event IDs: {e.event_ids.join(', ')}</span>}
-        <a href={apiHref(evidencePath(i.match_id, e.dataset))} target="_blank" rel="noreferrer">Open source analytics</a>
+        <a href={apiHref(evidencePath(i.match_id, e.dataset))} target="_blank" rel="noreferrer">{e.dataset === "pass_map" ? "Open source events" : "Open source analytics"}</a>
       </li>)}</ul>
+      {i.distribution && i.distribution.length > 0 && <div className="insight-distribution">
+        <h4>Spatial distribution</h4>
+        <ul>{i.distribution.map(row => <li key={row.entity_id + ':' + row.zone}>
+          <span>ID {row.entity_id} · {label(row.zone)}</span>
+          <meter min={0} max={1} value={row.share} aria-label={'Share for ' + row.zone} />
+          <strong>{row.count} / {row.denominator} · {(row.share * 100).toFixed(1)}%</strong>
+          {row.completed != null && <small>{row.completed} completed</small>}
+        </li>)}</ul>
+      </div>}
+      {i.coverage && <p>Coverage · {Object.entries(i.coverage).map(([k,v]) => label(k) + ": " + v).join(" · ")}</p>}
+      {i.methodology && <p>Methodology · {i.methodology}</p>}
       {i.limitations.map(l => <p className="insight-limit" key={l}>{l}</p>)}
       <p>Coverage {i.coverage_complete ? 'complete for this rule' : 'incomplete'}</p>
     </details>

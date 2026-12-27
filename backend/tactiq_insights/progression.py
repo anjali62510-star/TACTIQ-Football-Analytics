@@ -45,7 +45,10 @@ def add_progression_insights(pass_map, team_ids, t, emit):
                       e("zone_share", len(selected)/m["progressive_passes"], "share", "pass_map", tid,
                         zone=zone, formula="zone progressive passes / team progressive passes")],
                      team_id=tid, sample=m["progressive_passes"], sample_unit="progressive passes",
-                     context=zone, **advanced_options(coverage(m)))
+                     context=zone, distribution=[{"entity_id": tid, "zone": z, "count": len(group),
+                         "completed": len(group), "share": len(group)/m["progressive_passes"],
+                         "denominator": m["progressive_passes"]} for z, group in zones.items()],
+                     **advanced_options(coverage(m)))
         halves = {p: summarize([r for r in rows if r["period"] == p]) for p in (1, 2)}
         if all(h["progressive_passes"] is not None and h["attempts"] >= t.progression_half_min_attempts
                for h in halves.values()):

@@ -16,6 +16,15 @@ class InsightEvidence(BaseModel):
     formula: str | None
     zone: str | None = None
 
+class DistributionRow(BaseModel):
+    entity_id: int
+    zone: str
+    count: int
+    completed: int | None
+    share: float
+    denominator: int
+
+
 class TacticalInsight(BaseModel):
     insight_id: str
     match_id: int
@@ -36,6 +45,7 @@ class TacticalInsight(BaseModel):
     limitations: list[str]
     methodology: str | None = None
     coverage: dict[str, int | float] | None = None
+    distribution: list[DistributionRow] | None = None
 
 class InsightPage(BaseModel):
     match_id: int
