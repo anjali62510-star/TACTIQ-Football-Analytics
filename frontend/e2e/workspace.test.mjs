@@ -17,6 +17,16 @@ function start(command, args, cwd, env = {}) {
   children.push(child)
   return child
 }
+async function verifyWidth(page) {
+  try {
+    await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, null, { timeout: 5000 })
+  } catch {
+    const overflow = await page.evaluate(() => [...document.querySelectorAll('*')]
+      .filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 15)
+      .map(e => [e.tagName, e.className.toString(), Math.round(e.getBoundingClientRect().right)]))
+    throw new Error('Horizontal overflow: ' + JSON.stringify(overflow))
+  }
+}
 async function ready(url, child) {
   for (let i = 0; i < 100; i++) {
     if (child.exitCode !== null) throw new Error('Local test service exited early.')
@@ -30,7 +40,7 @@ after(async () => {
   for (const child of children) child.kill()
 })
 
-test('real SQLite match workspace in desktop and mobile browsers', { timeout: 90000 }, async () => {
+test('real SQLite match workspace in desktop and mobile browsers', { timeout: 180000 }, async () => {
   const api = start(python, ['-m', 'uvicorn', 'backend.tactiq_api.app:app', '--host', '127.0.0.1', '--port', '18000'], root)
   await ready('http://127.0.0.1:18000/api/v1/health', api)
   const vite = start(process.execPath, [resolve(frontend, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1',
@@ -167,9 +177,9 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 90
   await emptyPanel.getByRole('button', { name: 'Goal', exact: true }).click()
   await emptyPanel.getByText('No shots match these filters').waitFor()
   await shotPage.setViewportSize({ width: 390, height: 844 })
-  assert.ok(await shotPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await shotPage.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
   await shotPage.setViewportSize({ width: 800, height: 900 })
-  assert.ok(await shotPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await shotPage.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
   let releaseShots
   const shotGate = new Promise(resolve => { releaseShots = resolve })
   await shotPage.route('**/api/v1/matches/3869685/shots*', async route => { await shotGate; await route.abort() })
@@ -182,5 +192,53 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 90
   await shotPanel.getByRole('button', { name: 'Retry' }).click()
   await shotPanel.locator('.shot-pitch').waitFor()
   await shotPage.close()
+  const networkPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  for (const [id, expected] of [[3869685, 272], [3869519, 261], [8658, 194]]) {
+    await networkPage.goto('http://127.0.0.1:14173/#match/' + id)
+    const panel = networkPage.locator('.passing-network')
+    await panel.locator('.network-pitch').waitFor({ timeout: 45000 })
+    const response = await (await fetch('http://127.0.0.1:18000/api/v1/matches/' + id + '/passing-network?limit=200')).json()
+    assert.equal(response.edges.total, expected)
+    assert.equal(await panel.locator('.network-stat strong').first().textContent(), String(response.view.metrics.attempts))
+    assert.ok(await panel.locator('.network-link').count() > 0)
+    assert.ok(await networkPage.locator('.shot-analysis .shot-pitch').count())
+    if (id === 3869685) {
+      const filtered = networkPage.waitForResponse(r => r.url().includes('team_id=779') && r.url().includes('min_volume=5') && r.ok())
+      await panel.getByRole('button', { name: 'Argentina', exact: true }).click()
+      await panel.getByLabel('Minimum passes per link').selectOption('5')
+      const result = await (await filtered).json()
+      await networkPage.waitForFunction(n => document.querySelector('.network-stat strong')?.textContent === String(n), result.view.metrics.attempts)
+      assert.ok(result.edges.items.every(e => e.completed_passes >= 5 && e.team_id === 779))
+      if (process.env.TACTIQ_SCREENSHOT_DIR)
+        await panel.screenshot({ path: resolve(process.env.TACTIQ_SCREENSHOT_DIR, 'tactiq-passing-network.png') })
+      const node = panel.locator('.network-node').first()
+      await node.focus()
+      await node.press('Enter')
+      await panel.locator('.network-info-card strong').first().waitFor({ timeout: 45000 })
+      assert.notEqual(await panel.getByLabel('Player', { exact: true }).inputValue(), '')
+      await panel.getByRole('button', { name: 'Reset network' }).click()
+      await panel.locator('.network-pitch').waitFor({ timeout: 45000 })
+      const idle = response.nodes.find(n => n.network_involvement === 0)
+      assert.ok(idle)
+      await panel.getByLabel('Player', { exact: true }).selectOption(String(idle.player_id))
+      await panel.getByText('No passing links match these filters').waitFor({ timeout: 45000 })
+      await networkPage.setViewportSize({ width: 390, height: 844 })
+      await verifyWidth(networkPage)
+      await networkPage.setViewportSize({ width: 800, height: 900 })
+      await verifyWidth(networkPage)
+    }
+  }
+  let releaseNetwork
+  const networkGate = new Promise(resolve => { releaseNetwork = resolve })
+  await networkPage.route('**/api/v1/matches/3869685/passing-network*', async route => { await networkGate; await route.abort() })
+  await networkPage.goto('http://127.0.0.1:14173/#match/3869685')
+  const networkPanel = networkPage.locator('.passing-network')
+  await networkPanel.getByRole('status', { name: 'Loading preview' }).waitFor()
+  releaseNetwork()
+  await networkPanel.getByRole('button', { name: 'Retry' }).waitFor()
+  await networkPage.unroute('**/api/v1/matches/3869685/passing-network*')
+  await networkPanel.getByRole('button', { name: 'Retry' }).click()
+  await networkPanel.locator('.network-pitch').waitFor({ timeout: 45000 })
+  await networkPage.close()
   await page.close()
 })

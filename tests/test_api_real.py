@@ -135,3 +135,30 @@ class RealApiTests(unittest.TestCase):
                     self.assertEqual(sum(t["metrics"]["shots"] for t in response["selection"]["teams"]), len(records))
         self.assertEqual(self.client.get("/api/v1/matches/8658/shots?category=invalid").status_code, 422)
         self.assertEqual(self.client.get("/api/v1/matches/8658/shots?side=invalid").status_code, 422)
+
+    def test_passing_network_views_reconcile(self):
+        for doc in self.docs:
+            mid = doc["match"]["match_id"]
+            with self.subTest(match=mid):
+                passing = calculate_passing_analytics(doc, events_complete=True)
+                base = self.get(f"/matches/{mid}/passing-network?limit=200")
+                self.assertEqual(base["view"]["metrics"], passing["match"])
+                for team in passing["teams"]:
+                    tid = team["team_id"]
+                    filtered = self.get(f"/matches/{mid}/passing-network?team_id={tid}&limit=200")
+                    self.assertEqual(filtered["view"]["metrics"], team["metrics"])
+                    self.assertTrue(all(n["team_id"] == tid for n in filtered["nodes"]))
+                    self.assertTrue(all(e["team_id"] == tid for e in filtered["edges"]["items"]))
+                    player = next(p for p in passing["players"] if p["team_id"] == tid and p["metrics"]["attempts"])
+                    pid = player["player_id"]
+                    selected = self.get(f"/matches/{mid}/passing-network?team_id={tid}&player_id={pid}&min_volume=5&limit=200")
+                    edges = selected["edges"]["items"]
+                    self.assertTrue(all(e["completed_passes"] >= 5 and pid in
+                                        (e["source_player_id"], e["recipient_player_id"]) for e in edges))
+                    self.assertEqual(selected["view"]["visible_completed"], sum(e["completed_passes"] for e in edges))
+                    self.assertEqual(selected["view"]["visible_edges"], len(edges))
+                    full = self.get(f"/matches/{mid}/passing-network?team_id={tid}&player_id={pid}")
+                    detail = next(p for p in full["view"]["players"] if p["player_id"] == pid)
+                    self.assertEqual(detail["passing"], player["metrics"])
+        for query in ("min_volume=0", "team_id=999999999", "player_id=999999999"):
+            self.assertEqual(self.client.get(f"/api/v1/matches/8658/passing-network?{query}").status_code, 422)
