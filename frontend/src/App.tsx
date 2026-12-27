@@ -10,6 +10,7 @@ import { PlayerProfile } from './pages/PlayerProfile'
 import { TeamDirectory } from './pages/TeamDirectory'
 import { TeamProfile } from './pages/TeamProfile'
 import { ComparisonStudio } from './pages/ComparisonStudio'
+import { IntelligenceBrief } from './pages/IntelligenceBrief'
 
 function route() {
   const hash = window.location.hash.slice(1)
@@ -50,7 +51,7 @@ export default function App() {
       </div>
       {location.matchId !== null && <MatchCenter key={location.matchId} id={location.matchId} />}
     </> : location.page === 'teams' ? (location.teamId !== null ? <TeamProfile key={location.teamId} id={location.teamId} /> : <TeamDirectory />) : location.page === 'players' ? (location.playerId !== null ? <PlayerProfile key={location.playerId} id={location.playerId} /> : <PlayerDirectory />) :
-      location.page === 'compare' ? <ComparisonStudio /> : location.page === 'foundation' ? <Foundation /> : <>
+      location.page === 'brief' ? <IntelligenceBrief /> : location.page === 'compare' ? <ComparisonStudio /> : location.page === 'foundation' ? <Foundation /> : <>
         <PageHeader eyebrow="Planned workspace" title={item?.label ?? 'Workspace'}
           description={item?.description ?? 'This page is planned for a later milestone.'} />
         <Panel><StateMessage kind="empty" title="Coming in a later milestone">
