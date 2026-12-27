@@ -104,6 +104,12 @@ class NetworkOut(BaseModel):
 
 
 class TimelineEvent(BaseModel):
+    event_index: int
+    category: str
+    team_name: str | None
+    player_name: str | None
+    recipient_id: int | None
+    recipient_name: str | None
     event_id: str
     period: int
     timestamp: str

@@ -99,7 +99,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(network.json()["edges"]["items"][0]["source_player_id"], 10)
         timeline = self.client.get("/api/v1/matches/7/timeline")
         self.assertEqual(timeline.status_code, 200, timeline.text)
-        self.assertEqual(timeline.json()["items"][0]["event_type"], "Substitution")
+        self.assertEqual(timeline.json()["items"][1]["event_type"], "Substitution")
 
     def test_real_snapshot_analytics_adapter(self):
         path = Path(__file__).resolve().parents[1] / "data" / "processed" / "3869685" / "canonical-v2.json"
@@ -141,7 +141,7 @@ class ApiTests(unittest.TestCase):
     def test_page_boundaries_and_invalid_parameters(self):
         self.seed()
         for suffix, total, size in (("/competitions", 1, 1), ("/matches", 1, 1),
-                                    ("/matches/7/events", 3, 3), ("/matches/7/timeline", 1, 1)):
+                                    ("/matches/7/events", 3, 3), ("/matches/7/timeline", 2, 2)):
             with self.subTest(path=suffix):
                 first = self.client.get("/api/v1" + suffix + "?limit=1").json()
                 last = self.client.get("/api/v1" + suffix + f"?limit=1&offset={total-1}").json()
