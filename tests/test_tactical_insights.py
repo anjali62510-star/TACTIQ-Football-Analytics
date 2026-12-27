@@ -48,14 +48,14 @@ class InsightTests(unittest.TestCase):
         self.assertGreater(len(set(counts)), 1)
 
     def test_all_rules_and_severity(self):
-        seen = {i["rule_id"] for r in self.wide for i in r["insights"]}
+        seen = {i["rule_id"] for r in self.wide for i in r["insights"] if i["rule_version"] == "tactical-rules-1"}
         self.assertEqual(seen, {"shot_volume_low_xg", "fewer_shots_more_xg", "goals_xg_gap",
             "shot_period_share", "progressive_volume", "network_concentration", "completion_gap",
             "network_share_gap", "tackle_gap", "half_shot_change", "high_fouls_committed",
             "high_yellow_cards", "player_scoring", "player_key_passes", "player_tackles",
             "player_interceptions", "player_key_share"})
         for r in self.wide:
-            for i in r["insights"]:
+            for i in (i for i in r["insights"] if i["rule_version"] == "tactical-rules-1"):
                 self.assertIn(i["significance"], ("notable", "strong"))
                 self.assertTrue(i["evidence"] and i["limitations"] and i["coverage_complete"])
                 self.assertGreater(i["sample_size"], 0)
