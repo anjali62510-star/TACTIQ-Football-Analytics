@@ -1,3 +1,4 @@
+import { PlayerLink } from '../players/PlayerLink'
 import { useMemo, useRef, useState } from 'react'
 import type { Match } from '../../api/client'
 import { RequestState } from '../../components/RequestState'
@@ -84,7 +85,7 @@ export function MatchTimeline({ match }: { match: Match }) {
                   const text = key === 'xg' && typeof val === 'number' ? val.toFixed(3) : sourceLabel(val)
                   return text !== null ? [[label, text]] : []
                 }),
-              ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+              ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{label === 'Player' ? <PlayerLink id={current.player_id} name={current.player_name} /> : label === 'Replacement' ? <PlayerLink id={current.recipient_id} name={current.recipient_name} /> : value}</dd></div>)}
             </dl>
             <Button variant="ghost" onClick={returnToEvent}>Return to event</Button>
           </> : <p>Select an incident to inspect its source details.</p>}

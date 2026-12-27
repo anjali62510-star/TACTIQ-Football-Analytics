@@ -1,3 +1,4 @@
+import { PlayerLink } from '../players/PlayerLink'
 import { useState } from 'react'
 import { paths } from '../../api/client'
 import type { Match } from '../../api/client'
@@ -79,7 +80,7 @@ export function ShotAnalysis({ match }: { match: Match }) {
               </option>)}
             </select>
           </div>
-          {detail ? <div aria-live="polite"><h3>{detail.player_name || 'Player unavailable'}</h3>
+          {detail ? <div aria-live="polite"><h3><PlayerLink id={detail.player_id} name={detail.player_name} /></h3>
             <dl className="shot-detail-list">
               <div><dt>Team</dt><dd>{detail.team_name || 'Unavailable'}</dd></div>
               <div><dt>Period / minute</dt><dd>{detail.period} / {periodClock(detail.timestamp) ?? 'Unavailable'} (period clock)</dd></div>

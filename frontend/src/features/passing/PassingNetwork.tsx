@@ -1,3 +1,4 @@
+import { PlayerLink } from '../players/PlayerLink'
 import { useEffect, useState } from 'react'
 import type { Match } from '../../api/client'
 import { RequestState } from '../../components/RequestState'
@@ -78,7 +79,7 @@ export function PassingNetwork({ match }: { match: Match }) {
       </StateMessage>}
       <div className="network-information">
         <div className="network-info-card"><h3>Player detail</h3>
-          {selected ? <><strong>{selected.name || 'Player ' + selected.player_id}</strong>
+          {selected ? <><strong><PlayerLink id={selected.player_id} name={selected.name} /></strong>
             <p>{selected.team_id === match.home_team_id ? home : away}</p>
             <dl>{[
               ['Passes made', number(selected.passing.attempts)], ['Completed sent', number(selected.passing.completed)],
