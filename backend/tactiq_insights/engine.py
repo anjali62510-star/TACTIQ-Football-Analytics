@@ -7,6 +7,7 @@ from .rules import Thresholds, VERSION
 from .advanced_thresholds import AdvancedThresholds, RULESET_VERSION
 from .periods import add_period_insights
 from .channels import add_channel_insights
+from .progression import add_progression_insights
 
 
 def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=None):
@@ -39,7 +40,7 @@ def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=
 
     def emit(rule, category, title, explanation, evidence_rows, *, team_id=None, player_id=None,
              strong=False, sample=0, sample_unit="events", context=None, version=VERSION,
-             methodology=None, coverage=None):
+             methodology=None, coverage=None, coverage_complete=True):
         if any(e["value"] is None for e in evidence_rows):
             return
         identity = json.dumps([version, mid, rule, team_id, player_id, context], separators=(",", ":"))
@@ -47,7 +48,7 @@ def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=
         insights.append({"insight_id": iid, "match_id": mid, "team_id": team_id, "player_id": player_id,
             "category": category, "title": title, "explanation": explanation, "evidence": evidence_rows,
             "significance": "strong" if strong else "notable", "rule_id": rule, "rule_version": version,
-            "sample_size": sample, "sample_unit": sample_unit, "coverage_complete": True,
+            "sample_size": sample, "sample_unit": sample_unit, "coverage_complete": coverage_complete,
             "limitations": ["Descriptive event statistics do not establish tactical intent or causation."] +
                 (["Single-match goals minus xG cannot establish finishing ability."] if rule == "goals_xg_gap" else []),
             "methodology": methodology or "docs/methodology/tactical-insights.md", "coverage": coverage})
@@ -235,6 +236,7 @@ def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=
                  team_id=tid, player_id=pid, sample=total, sample_unit="team key passes")
     add_period_insights(shot_map, advanced, emit)
     add_channel_insights(pass_map, sorted(teams), advanced, emit)
+    add_progression_insights(pass_map, sorted(teams), advanced, emit)
     insights.sort(key=lambda r: (r["category"], r["rule_id"], r["team_id"] or 0, r["player_id"] or 0, r["insight_id"]))
     if len({r["insight_id"] for r in insights}) != len(insights):
         raise ValueError("Duplicate insight identity")
