@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from backend.tactiq_analytics.passing_network_view import NetworkFilterError
 
-from . import analytics_service, read_service, player_service, team_service, comparison_service
+from . import analytics_service, read_service, player_service, team_service, comparison_service, insights_service
+from .insights_schema import Category, Significance, InsightPage
 from .catalog import with_names
 from .dependencies import get_session
 from .methodology import methodology
@@ -156,3 +157,9 @@ def timeline(match_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
 @router.get("/methodology", response_model=MethodologyOut, tags=["methodology"])
 def get_methodology():
     return methodology()
+
+@router.get("/matches/{match_id}/insights", response_model=InsightPage, tags=["insights"])
+def insights(match_id: int, db: DB, limit: Limit = 50, offset: Offset = 0,
+             category: Category | None = None, team_id: IdFilter = None, player_id: IdFilter = None,
+             significance: Significance | None = None):
+    return insights_service.match_insights(db, match_id, limit, offset, category, team_id, player_id, significance)
