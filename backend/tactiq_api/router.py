@@ -10,6 +10,8 @@ from backend.tactiq_explanations.service import explain
 
 from backend.tactiq_analytics.passing_network_view import NetworkFilterError
 
+from . import brief_service
+from .brief_schema import IntelligenceBrief, SectionId
 from . import analytics_service, read_service, player_service, team_service, comparison_service, insights_service
 from .insights_schema import Category, Significance, InsightPage
 from .catalog import with_names
@@ -180,3 +182,8 @@ async def explain_insight(match_id: Annotated[int, ApiPath(ge=1)],
             raise ExplanationError(422, "invalid_request", "This endpoint accepts no request body.")
     snapshot, source, insight = await run_in_threadpool(insights_service.explanation_input, db, match_id, insight_id)
     return await explain(snapshot, source, insight)
+
+@router.get("/matches/{match_id}/intelligence-brief", response_model=IntelligenceBrief, tags=["insights"])
+def intelligence_brief(match_id: Annotated[int, ApiPath(ge=1)], db: DB,
+                       section: Annotated[list[SectionId] | None, Query()] = None):
+    return brief_service.assemble(db, match_id, section)
