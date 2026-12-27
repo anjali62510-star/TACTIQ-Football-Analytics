@@ -1,3 +1,4 @@
+import { ShotAnalysis } from '../features/shots/ShotAnalysis'
 import { paths } from '../api/client'
 import type { Match, MatchMetrics, TeamMetrics } from '../api/client'
 import { useResource } from '../api/useResource'
@@ -67,6 +68,7 @@ export function MatchCenter({ id }: { id: number }) {
           </>
         })()}
       </Panel>
+      <ShotAnalysis key={id} match={match.data} />
     </>}
   </>
 }

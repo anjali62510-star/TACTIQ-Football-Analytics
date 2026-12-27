@@ -62,5 +62,6 @@ export const paths = {
   seasons: (id: number) => '/competitions/' + id + '/seasons?limit=200',
   matches: (filters: MatchFilters = {}) => queryPath('/matches', { ...filters }),
   match: (id: number) => '/matches/' + id,
+  shots: (id: number) => '/matches/' + id + '/shots',
   metrics: (id: number) => '/matches/' + id + '/metrics',
 }

@@ -1,0 +1,29 @@
+.shot-analysis { margin-top: var(--space-5); }
+.shot-filters { display: grid; gap: var(--space-3); margin: var(--space-4) 0; }
+.shot-filters fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.shot-filters legend, .shot-detail label { color: var(--color-steel); font-size: var(--text-sm); margin-bottom: var(--space-2); }
+.shot-filter-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.shot-filter-options button { background: var(--color-bg); color: var(--color-steel); border: var(--border); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+.shot-filter-options button[aria-pressed="true"] { color: var(--color-cyan); border-color: var(--color-cyan); }
+.shot-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-2); margin: var(--space-4) 0; }
+.shot-stat, .shot-team-card { border: var(--border); border-radius: var(--radius-md); padding: var(--space-3); background: var(--color-bg); }
+.shot-stat span, .shot-team-card span { display: block; color: var(--color-steel); font-size: var(--text-sm); }
+.shot-stat strong { display: block; margin-top: var(--space-1); font-size: var(--text-lg); }
+.pitch-frame { border: var(--border); background: var(--color-bg); border-radius: var(--radius-lg); padding: var(--space-2); }
+.shot-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); color: var(--color-steel); font-size: var(--text-sm); margin: var(--space-3) 0; }
+.shot-legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.shot-legend svg { width: 1.1rem; height: 1.1rem; }
+.shot-detail { display: grid; grid-template-columns: minmax(10rem, 1fr) 2fr; gap: var(--space-4); border: var(--border); border-radius: var(--radius-md); padding: var(--space-4); }
+.shot-detail label { display: block; }
+.shot-detail select { width: 100%; min-width: 0; }
+.shot-detail h3, .shot-team-comparison h3 { margin: 0 0 var(--space-2); }
+.shot-detail-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); margin: 0; }
+.shot-detail-list dt { color: var(--color-steel); font-size: var(--text-xs); }
+.shot-detail-list dd { margin: 0; font-size: var(--text-sm); }
+.shot-team-comparison { margin-top: var(--space-5); }
+.shot-team-comparison > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.shot-team-card { flex: 1; min-width: 8rem; }
+@media (max-width: 42rem) {
+  .shot-detail { grid-template-columns: minmax(0, 1fr); }
+  .pitch-frame { padding: 0; }
+}
