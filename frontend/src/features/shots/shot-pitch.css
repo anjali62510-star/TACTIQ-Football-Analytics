@@ -15,3 +15,5 @@
 .shot-selection { fill: none; stroke: #edf4ff; stroke-width: .55; pointer-events: none; }
 .shot-marker:focus-visible .shot-hit { stroke: #edf4ff; stroke-width: .8; }
 .shot-marker:hover .shot-shape { stroke: #edf4ff; }
+
+.shot-pitch .shot-marker:focus-visible { outline: none; }
