@@ -90,3 +90,7 @@ Progressive passes use the existing [passing methodology](passing-analytics.md).
 New evidence includes optional zone and period references, formulas, entity IDs and up to 12 deterministically selected source event IDs for a group. Counts use the full group. Spatial distributions include counts, denominators, shares and completed counts where known. Coverage metadata reports relevant sample counts. `coverage_complete` is false for partially mapped channel samples and bounded progression comparisons with unknown classifications.
 
 Passing channels and progression describe recorded events. They cannot establish coaching intent, player movement between events or causation. Missing coordinates and unknown outcomes can bias spatial samples. A short match sample cannot establish finishing ability. See [shot analytics](shot-analytics.md) and [passing analytics](passing-analytics.md) for source classifications.
+
+## Optional explanations
+
+[AI explanations](ai-explanations.md) add a labeled tactical hypothesis to an existing observation. The server renders numerical evidence from deterministic values and rejects unsupported references. Confidence describes evidence coverage and sample size, with no claim of statistical certainty.

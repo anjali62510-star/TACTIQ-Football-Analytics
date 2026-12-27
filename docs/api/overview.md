@@ -97,3 +97,9 @@ See [tactical insights methodology](../methodology/tactical-insights.md) and [Ma
 The existing endpoint also returns advanced rules under `tactical-advanced-1` and the `tactical-rules-2` rule set. Existing rule IDs and versions remain stable. Optional fields include `methodology`, `coverage` and `distribution` on insights and `zone` on evidence rows. Distribution rows contain `entity_id`, `zone`, `count`, `completed`, `share` and `denominator`. A null completed count indicates unknown outcomes. Coverage flags describe the required sample and can be false for explicitly bounded or mapped subsets. Filters and pagination apply to the combined deterministic result.
 
 See [advanced rule definitions](../methodology/tactical-insights.md#advanced-rules) for thresholds, coordinate boundaries and missing-data policy.
+
+## On-demand AI explanation
+
+`POST /api/v1/matches/{match_id}/insights/{insight_id}/explanation` accepts no body or query parameters. The server retrieves the deterministic insight and constructs its own evidence packet. Invalid IDs return 422 or 404. A 200 response has `status` of `generated` or `insufficient_evidence`, `explanation`, `message` and `evidence_fingerprint`. The explanation is null when evidence is insufficient.
+
+Provider configuration failures return 503, throttling and provider rate limits 429, timeouts 504, and invalid or failed provider responses 502. Errors follow the existing error envelope. No provider call occurs on ordinary insight GET requests. See [AI explanations](../methodology/ai-explanations.md) for the response fields and configuration.

@@ -16,8 +16,8 @@ Raw source documents remain reproducible inputs. Normalized records represent so
 | Validation and normalization | Validate required identifiers and event shapes, preserve optional fields and source coordinates, and report rejected records. |
 | Persistence | Store source references, normalized entities and versioned results in SQLite. Enforce relationships and transactional imports. |
 | Analytics | Compute deterministic metrics from selected normalized records with explicit filters, denominators and versions. |
-| Insights | Generate deterministic observations from metrics and link each claim to evidence. Optional future AI wording must remain grounded in that evidence. |
-| FastAPI | Expose read-oriented resources and analytical results using documented response conventions. |
+| Insights | Generate deterministic observations from metrics and link each claim to evidence. Optional AI explanations remain grounded in that evidence. |
+| FastAPI | Expose resources and analytical results using documented response conventions, including on-demand explanations. |
 | React | Render real results, filters, provenance, unavailable states and separately labeled interpretations. |
 
 ## Module boundaries
@@ -33,3 +33,7 @@ Identify imports by source revision and match ID, retain a source checksum and r
 See [event contract](../specs/event-contract.md), [API conventions](../specs/api-conventions.md) and [metric methodology](../methodology/metrics.md).
 
 See [database schema](../database/schema-and-migrations.md) for persistence boundaries and migration commands.
+
+## Optional AI explanations
+
+The [AI explanation layer](../methodology/ai-explanations.md) consumes deterministic insight evidence after analytics. A server-side provider selects an allowed interpretation and evidence order. Validation and rendering precede the response. Existing insight endpoints remain independent of provider availability.

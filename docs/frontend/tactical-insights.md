@@ -10,3 +10,7 @@ The observations are deterministic event-based descriptions. Significance is a r
 ## Advanced evidence
 
 Period and zone labels appear beside supporting values. Expand **Inspect evidence** to see coverage counts, methodology references, formulas and available event IDs. Spatial cards include a distribution with counts, shares and completed passes where known. A partial coverage label indicates missing coordinates or progression classifications. The source-event link opens recorded pass events. All observations remain deterministic and descriptive.
+
+## Explain with AI
+
+Each card offers an on-demand **Explain with AI** action. The card shows loading, unavailable, retry, insufficient-evidence and successful states. Numerical evidence, possible tactical interpretation, limitations and provenance appear in separate sections. The original observation remains visible during failures. Keyboard users can activate the action and retry with standard buttons. See [AI explanations](../methodology/ai-explanations.md).
