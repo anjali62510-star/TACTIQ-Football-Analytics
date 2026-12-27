@@ -10,6 +10,9 @@ from backend.tactiq_explanations.service import explain
 
 from backend.tactiq_analytics.passing_network_view import NetworkFilterError
 
+from backend.tactiq_analytics.scouting_trends import TrendThresholds
+from . import scouting_service
+from .scouting_schema import ScoutingReport, MatchPage
 from . import brief_service
 from .brief_schema import IntelligenceBrief, SectionId
 from . import analytics_service, read_service, player_service, team_service, comparison_service, insights_service
@@ -187,3 +190,25 @@ async def explain_insight(match_id: Annotated[int, ApiPath(ge=1)],
 def intelligence_brief(match_id: Annotated[int, ApiPath(ge=1)], db: DB,
                        section: Annotated[list[SectionId] | None, Query()] = None):
     return brief_service.assemble(db, match_id, section)
+
+@router.get("/teams/{team_id}/scouting-matches", response_model=MatchPage, tags=["scouting"])
+def scouting_matches(team_id: Annotated[int, ApiPath(ge=1)], db: DB, limit: Limit = 50, offset: Offset = 0,
+                      competition_id: IdFilter = None, season_id: IdFilter = None,
+                      side: Literal["home", "away"] | None = None):
+    return scouting_service.match_page(db, team_id, limit, offset, competition_id, season_id, side)
+
+@router.get("/teams/{team_id}/scouting", response_model=ScoutingReport, tags=["scouting"])
+def scouting(team_id: Annotated[int, ApiPath(ge=1)], db: DB, competition_id: IdFilter = None,
+             season_id: IdFilter = None, side: Literal["home", "away"] | None = None,
+             match_id: Annotated[list[int] | None, Query(max_length=100)] = None,
+             min_matches: Annotated[int, Query(ge=2, le=10)] = 2,
+             recurrence: Annotated[float, Query(gt=.5, le=1)] = .6,
+             high_shots: Annotated[int, Query(ge=2, le=100)] = 10,
+             low_shots: Annotated[int, Query(ge=1, le=99)] = 8):
+    try:
+        thresholds = TrendThresholds(min_matches=min_matches, recurrence=recurrence,
+                                     high_shots=high_shots, low_shots=low_shots)
+        return scouting_service.analyze(db, team_id, competition_id=competition_id, season_id=season_id,
+                                        side=side, match_ids=match_id, thresholds=thresholds)
+    except (scouting_service.ScoutingInputError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -35,7 +35,7 @@ def summarize(team_id, shots, passes):
         result[key] = {"total": total if (key != "progression" or complete) else None,
             "mapped": mapped if complete else None, "complete": complete,
             "bins": {k: {"count":len(ids), "event_ids":ids[:5]} for k, ids in groups.items()} if complete else {}}
-    result["progression_identified"] = {"total":len(progressive) if passes["coverage_complete"] else None, 
+    result["progression_identified"] = {"total":len(progressive) if passes["coverage_complete"] else None,
         "mapped":len(progressive) if passes["coverage_complete"] else None, "complete":passes["coverage_complete"],
         "bins":{k:{"count":len(ids),"event_ids":ids[:5]} for k,ids in bins["progression"].items()}
         if passes["coverage_complete"] else {}}
