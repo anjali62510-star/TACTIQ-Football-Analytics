@@ -40,7 +40,7 @@ after(async () => {
   for (const child of children) child.kill()
 })
 
-test('real SQLite match workspace in desktop and mobile browsers', { timeout: 180000 }, async () => {
+test('real SQLite match workspace in desktop and mobile browsers', { timeout: 240000 }, async () => {
   const api = start(python, ['-m', 'uvicorn', 'backend.tactiq_api.app:app', '--host', '127.0.0.1', '--port', '18000'], root)
   await ready('http://127.0.0.1:18000/api/v1/health', api)
   const vite = start(process.execPath, [resolve(frontend, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1',
@@ -240,5 +240,69 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 18
   await networkPanel.getByRole('button', { name: 'Retry' }).click()
   await networkPanel.locator('.network-pitch').waitFor({ timeout: 45000 })
   await networkPage.close()
+  const timelinePage = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  for (const id of [3869685, 3869519, 8658]) {
+    await timelinePage.goto('http://127.0.0.1:14173/#match/' + id)
+    const panel = timelinePage.locator('.timeline-panel')
+    await panel.locator('.timeline-event').first().waitFor({ timeout: 45000 })
+    const items = []
+    let total = Infinity
+    while (items.length < total) {
+      const page = await (await fetch('http://127.0.0.1:18000/api/v1/matches/' + id + '/timeline?limit=200&offset=' + items.length)).json()
+      total = page.total
+      assert.ok(page.items.length || items.length === total)
+      items.push(...page.items)
+    }
+    assert.equal(new Set(items.map(e => e.event_id)).size, total)
+    assert.match(await panel.locator('.timeline-count').textContent(), new RegExp(total + ' recorded incidents'))
+    await panel.getByRole('button', { name: 'Next', exact: true }).click()
+    assert.match(await panel.locator('.pagination').textContent(), /Page 2/)
+    await panel.getByRole('button', { name: 'Previous', exact: true }).click()
+    await panel.getByLabel('Event category').selectOption('goal')
+    const goals = items.filter(e => e.category === 'goal' && e.period >= 1 && e.period <= 4)
+    assert.equal(await panel.locator('.timeline-event').count(), Math.min(25, goals.length))
+    const first = panel.locator('.timeline-event').first()
+    await first.focus()
+    await first.press('Enter')
+    await panel.getByRole('region', { name: 'Event details' }).waitFor()
+    await timelinePage.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Event details')
+    if (id === 3869685 && process.env.TACTIQ_SCREENSHOT_DIR)
+      await panel.screenshot({ path: resolve(process.env.TACTIQ_SCREENSHOT_DIR, 'tactiq-match-timeline.png') })
+    await panel.getByRole('button', { name: 'Return to event' }).click()
+    await panel.getByLabel('Event team').selectOption(String(items.find(e => e.category === 'goal').team_id))
+    await panel.getByLabel('From minute').fill('1')
+    await panel.getByLabel('To minute').fill('10')
+    const expected = goals.filter(e => e.team_id === items.find(e => e.category === 'goal').team_id &&
+      e.elapsed_ms < (e.period === 1 ? 10 : 0) * 60000)
+    assert.equal(await panel.locator('.timeline-event').count(), expected.length)
+    await panel.getByRole('button', { name: 'Reset timeline' }).click()
+    if (items.some(e => e.period === 5)) {
+      await panel.getByLabel('Match period').selectOption('5')
+      assert.equal(await panel.locator('.timeline-event').count(), items.filter(e => e.period === 5).length)
+      await panel.getByRole('button', { name: 'Reset timeline' }).click()
+    }
+    await timelinePage.locator('.shot-pitch').waitFor({ timeout: 45000 })
+    await timelinePage.locator('.network-pitch').waitFor({ timeout: 45000 })
+  }
+  await timelinePage.setViewportSize({ width: 390, height: 844 })
+  await verifyWidth(timelinePage)
+  await timelinePage.setViewportSize({ width: 800, height: 900 })
+  await verifyWidth(timelinePage)
+  let releaseTimeline
+  const timelineGate = new Promise(resolve => { releaseTimeline = resolve })
+  await timelinePage.route('**/api/v1/matches/3869685/timeline*', async route => { await timelineGate; await route.abort() })
+  await timelinePage.goto('http://127.0.0.1:14173/#match/3869685')
+  const timelinePanel = timelinePage.locator('.timeline-panel')
+  await timelinePanel.getByRole('status', { name: 'Loading preview' }).waitFor()
+  releaseTimeline()
+  await timelinePanel.getByRole('button', { name: 'Retry' }).waitFor()
+  await timelinePage.unroute('**/api/v1/matches/3869685/timeline*')
+  await timelinePanel.getByRole('button', { name: 'Retry' }).click()
+  await timelinePanel.locator('.timeline-event').first().waitFor()
+  await timelinePanel.getByLabel('Event category').selectOption('red_card')
+  await timelinePanel.getByLabel('From minute').fill('999')
+  await timelinePanel.getByText('No matching events').waitFor()
+  await timelinePanel.getByRole('button', { name: 'Reset timeline' }).click()
+  await timelinePage.close()
   await page.close()
 })

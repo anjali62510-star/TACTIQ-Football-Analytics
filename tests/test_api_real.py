@@ -162,3 +162,27 @@ class RealApiTests(unittest.TestCase):
                     self.assertEqual(detail["passing"], player["metrics"])
         for query in ("min_volume=0", "team_id=999999999", "player_id=999999999"):
             self.assertEqual(self.client.get(f"/api/v1/matches/8658/passing-network?{query}").status_code, 422)
+
+    def test_timeline_reconciles_all_source_incidents(self):
+        kinds = {"Shot", "Own Goal For", "Substitution", "Foul Committed", "Bad Behaviour"}
+        for doc in self.docs:
+            mid = doc["match"]["match_id"]
+            with self.subTest(match=mid):
+                expected = sorted((e for e in doc["events"] if e["event_type_name"] in kinds),
+                                  key=lambda e: (e["period"], e["elapsed_ms"], e["event_index"], e["event_id"]))
+                items = []
+                for offset in range(0, len(expected) + 1, 71):
+                    page = self.get(f"/matches/{mid}/timeline?limit=71&offset={offset}")
+                    self.assertEqual(page["total"], len(expected))
+                    items.extend(page["items"])
+                self.assertEqual([e["event_id"] for e in items], [e["event_id"] for e in expected])
+                self.assertEqual(len({e["event_id"] for e in items}), len(items))
+                for item, source in zip(items, expected):
+                    for key in ("period", "timestamp", "elapsed_ms", "event_index", "team_id", "player_id"):
+                        self.assertEqual(item[key], source[key])
+                    if source["event_type_name"] == "Own Goal For":
+                        self.assertEqual(item["category"], "own_goal")
+                    if source["event_type_name"] == "Substitution":
+                        self.assertEqual(item["category"], "substitution")
+                categories = {e["category"] for e in items}
+                self.assertTrue({"goal", "shot", "substitution", "foul", "yellow_card"} <= categories)
