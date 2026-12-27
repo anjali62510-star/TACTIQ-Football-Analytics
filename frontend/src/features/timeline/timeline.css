@@ -1,0 +1,44 @@
+.timeline-panel { margin-top: var(--space-5); }
+.timeline-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin: var(--space-4) 0; }
+.timeline-filters .field { min-width: 0; flex: 1 1 9rem; }
+.timeline-filters select { width: 100%; min-width: 0; }
+.timeline-range { margin: 0; padding: 0; border: 0; min-width: 0; }
+.timeline-range legend, .timeline-note, .timeline-detail p { color: var(--color-steel); font-size: var(--text-sm); }
+.timeline-range > div { display: flex; align-items: center; gap: var(--space-1); }
+.timeline-range input { width: 5rem; padding: var(--space-3); background: var(--color-bg); color: var(--color-white); border: var(--border); border-radius: var(--radius-md); }
+.timeline-count { border-top: var(--border); padding: var(--space-3) 0; color: var(--color-cyan); font-size: var(--text-sm); }
+.timeline-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(13rem, 1fr); grid-template-areas: "events detail"; align-items: start; gap: var(--space-4); }
+.timeline-events { grid-area: events; min-width: 0; }
+.timeline-events ol { list-style: none; padding: 0; margin: 0; }
+.timeline-events h4 { color: var(--color-steel); text-transform: uppercase; letter-spacing: .08em; font-size: var(--text-xs); margin: var(--space-3) 0; }
+.timeline-events li + li { margin-top: var(--space-2); }
+.timeline-event { --event-color: var(--color-steel); display: flex; align-items: center; gap: var(--space-3); width: 100%; text-align: left; padding: var(--space-3); border: var(--border); border-left: 3px solid var(--team-color); border-radius: var(--radius-md); background: var(--color-bg); color: var(--color-white); }
+.timeline-home { --team-color: var(--color-cyan); } .timeline-away { --team-color: var(--color-amber); } .timeline-unknown { --team-color: var(--color-steel); }
+.event-goal, .event-own_goal { --event-color: var(--color-amber); }
+.event-substitution { --event-color: var(--color-cyan); }
+.event-yellow_card { --event-color: #ffcf5b; } .event-red_card { --event-color: #ff7885; }
+.event-foul { --event-color: var(--color-violet); }
+.timeline-event:hover, .timeline-event[aria-pressed="true"] { background: var(--color-raised); border-color: var(--team-color); }
+.timeline-minute { min-width: 3.1rem; color: var(--color-steel); font-family: var(--font-mono); font-size: var(--text-sm); }
+.timeline-symbol, .timeline-detail-title { color: var(--event-color, var(--color-steel)); }
+.timeline-symbol svg, .timeline-detail-title svg { width: 1.4rem; height: 1.4rem; }
+.timeline-event-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.timeline-event-text strong, .timeline-event-text span { display: block; }
+.timeline-event-text span, .timeline-side { color: var(--color-steel); font-size: var(--text-xs); }
+.timeline-side { color: var(--team-color); }
+.timeline-detail { grid-area: detail; position: sticky; top: var(--space-3); background: var(--color-bg); border: var(--border); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
+.timeline-detail h3 { margin: 0 0 var(--space-3); }
+.timeline-detail-title { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.timeline-detail dl { margin: 0 0 var(--space-3); }
+.timeline-detail dl > div { display: flex; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; border-top: var(--border); font-size: var(--text-sm); }
+.timeline-detail dt { color: var(--color-steel); } .timeline-detail dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 54rem) {
+  .timeline-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "detail" "events"; }
+  .timeline-detail { position: static; }
+}
+@media (max-width: 42rem) {
+  .timeline-filters .field { flex-basis: 100%; }
+  .timeline-event { gap: var(--space-2); padding: var(--space-2); }
+  .timeline-side { display: none; }
+}
