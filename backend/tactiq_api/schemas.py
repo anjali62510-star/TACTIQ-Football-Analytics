@@ -199,3 +199,88 @@ class PlayerPerformance(BaseModel):
     playing_seconds: float | None
     metrics: PlayerMetrics
     warnings: list[str]
+
+class TeamIdentity(BaseModel):
+    team_id: int
+    name: str | None
+
+
+class TeamDirectoryItem(TeamIdentity):
+    matches: int
+
+
+class TeamProfileMetrics(BaseModel):
+    goals_scored: int | None
+    goals_conceded: int | None
+    goal_difference: int | None
+    shots: int | None
+    shots_on_target: int | None
+    shots_off_target: int | None
+    blocked_shots: int | None
+    unclassified_shots: int | None
+    shots_with_xg: int | None
+    shot_goals: int | None
+    passes_attempted: int | None
+    completed_passes: int | None
+    incomplete_passes: int | None
+    unclassified_passes: int | None
+    key_passes: int | None
+    progressive_passes: int | None
+    progressive_evaluable: int | None
+    progressive_unknown: int | None
+    tackles: int | None
+    interceptions: int | None
+    recoveries: int | None
+    clearances: int | None
+    blocks: int | None
+    fouls_committed: int | None
+    yellow_cards: int | None
+    red_cards: int | None
+    xg: float | None
+    non_penalty_xg: float | None
+    pass_completion_pct: float | None
+    conversion_pct: float | None
+    goals_minus_xg: float | None
+
+class TeamRecord(BaseModel):
+    matches: int
+    home_matches: int
+    away_matches: int
+    wins: int | None
+    draws: int | None
+    losses: int | None
+    metrics: TeamProfileMetrics
+
+
+class TeamTrendPoint(BaseModel):
+    match_id: int
+    date: date | None
+    side: str
+    outcome: str | None
+    goals_scored: int | None
+    goals_conceded: int | None
+    xg: float | None
+
+
+class TeamAggregate(TeamRecord):
+    team_id: int
+    metric_version: str
+    trend: list[TeamTrendPoint]
+    by_side: dict[str, TeamRecord | None]
+    warnings: list[str]
+
+
+class TeamPerformance(BaseModel):
+    match_id: int
+    date: date | None
+    competition_id: int
+    competition_name: str | None
+    season_id: int
+    side: str
+    opponent_id: int
+    opponent_name: str | None
+    outcome: str | None
+    home_score: int | None
+    away_score: int | None
+    metrics: TeamProfileMetrics
+    warnings: list[str]
