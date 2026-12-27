@@ -8,7 +8,7 @@ TACTIQ is a student football analytics platform designed to turn real match even
 
 ## Project status
 
-The local StatsBomb ingestion pipeline, analytics and core FastAPI routes are available. The match explorer, match center, visual shot maps, profiles and deterministic insight engine remain planned.
+The local StatsBomb ingestion pipeline, analytics, core FastAPI routes and frontend design-system preview are available. The match explorer, match center, visual shot maps, profiles and deterministic insight engine remain planned.
 
 ## Planned stack
 
@@ -33,3 +33,5 @@ For the core API, install dependencies with `python -m pip install -r requiremen
 See [architecture](docs/architecture/overview.md) and [methodology](docs/methodology/metrics.md).
 
 See [ingestion workflow](docs/ingestion-workflow.md) for Windows commands and storage details.
+
+See [frontend design system](docs/frontend/design-system.md) for local setup and component guidance.
