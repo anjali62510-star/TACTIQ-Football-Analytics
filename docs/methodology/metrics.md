@@ -20,3 +20,5 @@ See [player match metrics](player-match.md) for player classifications, playing 
 See [shot analytics](shot-analytics.md) for xG, shot classification and map data.
 
 See [passing analytics](passing-analytics.md) for passing classification, progression and networks.
+
+See [tactical insights](tactical-insights.md) for evidence rules and thresholds.

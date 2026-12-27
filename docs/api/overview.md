@@ -78,3 +78,15 @@ API tests use isolated SQLite and a local snapshot when available. Persistent SQ
 See [integration validation](integration-validation.md) for real-match checks, performance observations and frontend consumption guidance.
 
 Match list and detail responses include nullable `home_team_name`, `away_team_name`, `competition_name` and `season_name` fields.
+
+## Match tactical insights
+
+`GET /api/v1/matches/{match_id}/insights` returns deterministic observations from the stored match snapshot. Optional filters are `category` (attacking, passing, defensive, match_control, player), `team_id`, `player_id` and `significance` (notable, strong). Pagination uses `limit` (1–200, default 50) and `offset` (default 0).
+
+The response includes `match_id`, `source`, `rule_version`, `thresholds`, `warnings`, `items`, `total`, `limit` and `offset`. Each item carries evidence values, units, dataset references, optional event IDs and formulas, sample information and limitations. Filters apply before pagination. A missing match or a team/player outside the match returns 404. Invalid filter values return 422. No qualifying rules returns an empty page.
+
+```text
+GET /api/v1/matches/3869685/insights?category=player&limit=10
+```
+
+See [tactical insights methodology](../methodology/tactical-insights.md) and [Match Center insights](../frontend/tactical-insights.md).
