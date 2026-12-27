@@ -52,11 +52,15 @@ def build_packet(snapshot, source, insight):
     events = {e["event_id"] for e in snapshot["events"]}
     entities = teams | players
     evidence = insight.get("evidence") or []
-    if (not source or insight["match_id"] != match["match_id"] or insight["sample_size"] < 3
+    if (not source or not source.get("snapshot_fingerprint") or insight["match_id"] != match["match_id"] or insight["sample_size"] < 3
             or not evidence or len(evidence) > 24
             or insight.get("team_id") not in teams | {None}
             or insight.get("player_id") not in players | {None}):
         return None
+    if insight.get("player_id") is not None and insight.get("team_id") is not None:
+        if not any(r["player_id"] == insight["player_id"] and r["team_id"] == insight["team_id"]
+                   for r in snapshot["lineups"]):
+            return None
     rows = []
     for index, row in enumerate(evidence):
         value = row.get("value")
@@ -131,7 +135,7 @@ def render(packet, selection, provider, model):
         limitations.append("Some required classifications or coordinates are incomplete.")
     limitations.append("Single-match event data cannot establish intent or causation.")
     return Explanation(insight_id=packet["insight_id"], summary=packet["observation"],
-        evidence_explanation="; ".join(parts) + ".",
+        evidence_explanation=". ".join(parts) + ".",
         tactical_interpretation=HYPOTHESES[selection.interpretation],
         limitations=list(dict.fromkeys(limitations)), confidence_label=confidence(packet),
         provider=provider, model=model, generated_at=datetime.now(timezone.utc).isoformat())
