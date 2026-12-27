@@ -10,3 +10,4 @@ createRoot(root).render(<StrictMode><App /></StrictMode>)
 
 import './features/players/players.css'
 import './features/teams/teams.css'
+import './features/comparison/comparison.css'

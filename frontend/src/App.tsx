@@ -9,6 +9,7 @@ import { PlayerDirectory } from './pages/PlayerDirectory'
 import { PlayerProfile } from './pages/PlayerProfile'
 import { TeamDirectory } from './pages/TeamDirectory'
 import { TeamProfile } from './pages/TeamProfile'
+import { ComparisonStudio } from './pages/ComparisonStudio'
 
 function route() {
   const hash = window.location.hash.slice(1)
@@ -21,6 +22,7 @@ function route() {
   const match = /^match\/(\d+)$/.exec(hash)
   if (match && Number.isSafeInteger(Number(match[1])) && Number(match[1]) > 0)
     return { page: 'matches', matchId: Number(match[1]), teamId: null, playerId: null, invalid: false }
+  if (hash.startsWith('compare?')) return { page: 'compare', matchId: null, teamId: null, playerId: null, invalid: false }
   return { page: navigation.some(item => item.id === hash) ? hash : 'matches', matchId: null, teamId: null, playerId: null, invalid: hash.startsWith('match/') || hash.startsWith('player/') || hash.startsWith('team/') }
 }
 
@@ -48,7 +50,7 @@ export default function App() {
       </div>
       {location.matchId !== null && <MatchCenter key={location.matchId} id={location.matchId} />}
     </> : location.page === 'teams' ? (location.teamId !== null ? <TeamProfile key={location.teamId} id={location.teamId} /> : <TeamDirectory />) : location.page === 'players' ? (location.playerId !== null ? <PlayerProfile key={location.playerId} id={location.playerId} /> : <PlayerDirectory />) :
-      location.page === 'foundation' ? <Foundation /> : <>
+      location.page === 'compare' ? <ComparisonStudio /> : location.page === 'foundation' ? <Foundation /> : <>
         <PageHeader eyebrow="Planned workspace" title={item?.label ?? 'Workspace'}
           description={item?.description ?? 'This page is planned for a later milestone.'} />
         <Panel><StateMessage kind="empty" title="Coming in a later milestone">
