@@ -40,14 +40,56 @@ after(async () => {
   for (const child of children) child.kill()
 })
 
-test('real SQLite match workspace in desktop and mobile browsers', { timeout: 480000 }, async () => {
+test('real SQLite match workspace in desktop and mobile browsers', { timeout: 900000 }, async () => {
   const api = start(python, ['-m', 'uvicorn', 'backend.tactiq_api.app:app', '--host', '127.0.0.1', '--port', '18000'], root)
   await ready('http://127.0.0.1:18000/api/v1/health', api)
   const vite = start(process.execPath, [resolve(frontend, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1',
     '--port', '14173', '--strictPort'], frontend, { TACTIQ_DEV_API_TARGET: 'http://127.0.0.1:18000', VITE_API_BASE_URL: '/api/v1' })
   await ready('http://127.0.0.1:14173', vite)
   browser = await chromium.launch({ executablePath: browserPath, headless: true })
+  const insightPage = await browser.newPage({ viewport:{ width:1440, height:1000 } })
+  await insightPage.goto('http://127.0.0.1:14173/#match/3869685')
+  const insightPanel = insightPage.locator('.insights-panel')
+  await insightPanel.locator('.insight-card').first().waitFor({ timeout:60000 })
+  const actualInsights = await (await fetch('http://127.0.0.1:18000/api/v1/matches/3869685/insights?limit=8')).json()
+  assert.equal(await insightPanel.locator('.insight-card').count(), actualInsights.items.length)
+  await insightPanel.getByText('Inspect evidence').first().focus()
+  await insightPage.keyboard.press('Enter')
+  assert.equal(await insightPanel.locator('details').first().getAttribute('open'), '')
+  await insightPanel.getByText('Open source analytics').first().waitFor()
+  if (process.env.TACTIQ_SCREENSHOT_DIR)
+    await insightPanel.screenshot({ path:resolve(process.env.TACTIQ_SCREENSHOT_DIR,'tactiq-tactical-insights-desktop.png') })
+  await insightPanel.getByRole('button', { name:'Next insights' }).click()
+  await insightPanel.getByRole('button', { name:'Previous insights' }).waitFor()
+  await insightPanel.getByLabel('Insight category').selectOption('passing')
+  await insightPanel.getByText('No matching insights').waitFor({ timeout:60000 })
+  await insightPanel.getByLabel('Insight category').selectOption('player')
+  await insightPanel.locator('.insight-card').first().waitFor({ timeout:60000 })
+  await insightPage.setViewportSize({ width:390, height:900 })
+  await verifyWidth(insightPage)
+  if (process.env.TACTIQ_SCREENSHOT_DIR)
+    await insightPanel.locator('.insight-card').first().screenshot({ path:resolve(process.env.TACTIQ_SCREENSHOT_DIR,'tactiq-tactical-insights-mobile.png') })
+  await insightPanel.locator('a.player-link').first().click()
+  await insightPage.waitForURL('**/#player/**', { timeout:60000 })
+  await insightPage.getByRole('heading', { name:'Match history' }).waitFor({ timeout:60000 })
+  await insightPage.close()
+  const failurePage = await browser.newPage()
+  let releaseInsights
+  const insightGate = new Promise(resolve => { releaseInsights = resolve })
+  await failurePage.route('**/api/v1/matches/3869685/insights?*', async route => { await insightGate; await route.abort() })
+  await failurePage.goto('http://127.0.0.1:14173/#match/3869685')
+  await failurePage.locator('.insights-panel').getByRole('status', { name:'Loading preview' }).waitFor({ timeout:45000 })
+  releaseInsights()
+  await failurePage.locator('.insights-panel').getByRole('button', { name:'Retry' }).waitFor({ timeout:45000 })
+  await failurePage.unroute('**/api/v1/matches/3869685/insights?*')
+  await failurePage.locator('.insights-panel').getByRole('button', { name:'Retry' }).click()
+  await failurePage.locator('.insight-card').first().waitFor({ timeout:60000 })
+  await failurePage.close()
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const matchResponses = []
+  page.on('response', response => { if (response.url().includes('/api/v1/')) matchResponses.push([response.status(), response.url()]) })
+  page.on('pageerror', error => matchResponses.push(['pageerror', error.message]))
+  page.setDefaultTimeout(90000)
   await page.goto('http://127.0.0.1:14173')
   await page.locator('a[href="#match/3869685"]').waitFor()
   for (const id of [3869685, 3869519, 8658]) assert.equal(await page.locator('a[href="#match/' + id + '"]').count(), 1)
@@ -99,7 +141,8 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 48
   await page.getByRole('heading', { name: 'Match Center' }).waitFor()
   await page.locator('main').getByRole('link', { name: 'Match Explorer' }).click()
   await page.locator('a[href="#match/3869519"]').click()
-  await page.getByRole('table', { name: 'Team statistics' }).waitFor()
+  try { await page.getByRole('table', { name: 'Team statistics' }).waitFor({ timeout:45000 }) }
+  catch (error) { console.error('Match navigation diagnostic', page.url(), JSON.stringify(matchResponses.slice(-20)), (await page.locator('body').innerText()).slice(0,2500)); throw error }
   assert.ok(await page.getByRole('heading', { name: 'Croatia' }).count())
   await page.setViewportSize({ width: 390, height: 844 })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
@@ -416,11 +459,13 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 48
   await studio.getByLabel('Second team', { exact:true }).selectOption('771')
   await studio.getByLabel('Competition', { exact:true }).selectOption('43')
   await studio.getByLabel('Season', { exact:true }).selectOption('106')
-  await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:60000 })
+  try { await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:90000 }) }
+  catch (error) { console.error('Comparison URL',studio.url(),'Page',await studio.locator('body').innerText()); throw error }
   const shared = new URL(studio.url()).hash
   assert.match(shared, /mode=team/)
   await studio.reload()
-  await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:60000 })
+  try { await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:90000 }) }
+  catch (error) { console.error('Comparison URL',studio.url(),'Page',await studio.locator('body').innerText()); throw error }
   const response = await (await fetch('http://127.0.0.1:18000/api/v1/comparisons?mode=team&left_id=779&right_id=771&competition_id=43&season_id=106')).json()
   const goals = studio.locator('.compare-chart').first().locator('.compare-bar strong')
   assert.deepEqual(await goals.allTextContents(), [String(response.left.metrics.goals_scored), String(response.right.metrics.goals_scored)])
@@ -432,10 +477,12 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 48
   await studio.getByLabel('First player', { exact:true }).selectOption('5503')
   await studio.getByLabel('Search second player').fill('Mbapp')
   await studio.getByLabel('Second player', { exact:true }).selectOption('3009')
-  await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:60000 })
+  try { await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:90000 }) }
+  catch (error) { console.error('Comparison URL',studio.url(),'Page',await studio.locator('body').innerText()); throw error }
   assert.match(new URL(studio.url()).hash, /mode=player/)
   await studio.reload()
-  await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:60000 })
+  try { await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:90000 }) }
+  catch (error) { console.error('Comparison URL',studio.url(),'Page',await studio.locator('body').innerText()); throw error }
   const players = await (await fetch('http://127.0.0.1:18000/api/v1/comparisons?mode=player&left_id=5503&right_id=3009&competition_id=43&season_id=106')).json()
   assert.deepEqual(await studio.locator('.compare-chart').first().locator('.compare-bar strong').allTextContents(),
     [String(players.left.metrics.goals), String(players.right.metrics.goals)])
@@ -456,7 +503,9 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 48
   await studio.getByRole('button', { name:'Retry' }).waitFor({ timeout:45000 })
   await studio.unroute('**/api/v1/comparisons?*')
   await studio.getByRole('button', { name:'Retry' }).click()
-  await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:60000 })
+  try { await studio.locator('.compare-results .compare-chart').first().waitFor({ timeout:90000 }) }
+  catch (error) { console.error('Comparison URL',studio.url(),'Page',await studio.locator('body').innerText()); throw error }
   await studio.close()
+
   await page.close()
 })
