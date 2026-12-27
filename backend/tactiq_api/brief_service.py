@@ -89,8 +89,15 @@ def assemble(session, match_id, sections=None):
          for r in contributions[:8]])
     score = (f'{names.get(home, home)} {match["home_score"]} - {match["away_score"]} {names.get(away, away)}'
              if match["home_score"] is not None and match["away_score"] is not None else "Source score unavailable.")
+    def observation_line(insight):
+        team_name = insight.get("team_name") or insight.get("player_name") or "Match"
+        row = insight["evidence"][0]
+        value = row["value"] * 100 if row["unit"] == "share" else row["value"]
+        unit = "%" if row["unit"] == "share" else row["unit"]
+        period = f", period {row['period']}" if row.get("period") else ""
+        return f'{team_name} - {insight["title"]}. {row["metric"].replace("_", " ")}{period} = {value:.2f} {unit}.'
     paragraphs = {
-        "summary": [score, *([findings[0]["title"] + ". " + findings[0]["explanation"]] if findings else [])],
+        "summary": [score, *([observation_line(findings[0])] if findings else [])],
         "statistics": ["Goals use the source score. Event metrics exclude shootouts."],
         "attacking": ["Shot outcomes follow the existing shot classification. xG is supplied by StatsBomb."],
         "passing": ["Completion uses classified passes. Progressive totals are unavailable when any classification is unknown.",
@@ -105,6 +112,11 @@ def assemble(session, match_id, sections=None):
             "Metric versions: " + ", ".join([team["metric_version"], players["metric_version"],
                 shots["metric_version"], result["rule_version"]])],
     }
+    if not findings:
+        paragraphs["findings"].append("No qualifying findings for this match.")
+        paragraphs["ai"].append("No evidence-backed explanation candidates are available.")
+    if not contributions:
+        paragraphs["players"].append("No qualifying player contributions are available.")
     warnings = list(dict.fromkeys(team["warnings"] + players["warnings"] + shots["warnings"]
                                   + passes["warnings"] + result["warnings"]))
     paragraphs["methodology"] += warnings
