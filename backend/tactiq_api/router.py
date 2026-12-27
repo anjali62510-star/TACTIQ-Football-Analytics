@@ -1,6 +1,6 @@
 """Core TACTIQ REST routes."""
 from datetime import date
-from typing import Annotated
+from typing import Literal, Annotated
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -58,8 +58,9 @@ def metrics(match_id: int, db: DB):
 
 
 @router.get("/matches/{match_id}/shots", response_model=ShotDataOut, tags=["analytics"])
-def shots(match_id: int, db: DB):
-    return analytics_service.shots(db, match_id)
+def shots(match_id: int, db: DB, side: Literal["home", "away"] | None = None,
+          category: Literal["goal", "saved", "blocked", "off_target", "unclassified"] | None = None):
+    return analytics_service.shots(db, match_id, side, category)
 
 
 @router.get("/matches/{match_id}/passing-network", response_model=NetworkOut, tags=["analytics"])

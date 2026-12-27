@@ -87,6 +87,7 @@ class ShotDataOut(BaseModel):
     source: dict[str, Any] | None
     analytics: dict[str, Any]
     map: dict[str, Any]
+    selection: dict[str, Any]
 
 
 class NetworkOut(BaseModel):

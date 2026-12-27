@@ -35,6 +35,8 @@ def build_shot_map(snapshot: dict, *, events_complete: bool, team_id: int | None
         roster[pid] = tid
     complete = all(t["shots"] is not None for t in team_result["teams"])
     warnings = list(team_result["warnings"])
+    team_names = {t["team_id"]: t.get("name") for t in snapshot["teams"]}
+    player_names = {p["player_id"]: p.get("name") for p in snapshot["players"]}
     records = []
     if complete:
         for eid, shot in shots.items():
@@ -57,6 +59,8 @@ def build_shot_map(snapshot: dict, *, events_complete: bool, team_id: int | None
                             "side": "home" if tid == home else "away", "period": event["period"],
                             "timestamp": event.get("timestamp"), "outcome": shot.get("outcome"),
                             "category": classification.category, "penalty": classification.penalty,
+                            "team_name": team_names.get(tid), "player_name": player_names.get(pid),
+                            "body_part": label((shot.get("attributes") or {}).get("body_part")),
                             "shot_type": label((shot.get("attributes") or {}).get("type")),
                             "xg": classification.xg, "source_location": source_location,
                             "location": location, "source_end_location": shot.get("end_location")})

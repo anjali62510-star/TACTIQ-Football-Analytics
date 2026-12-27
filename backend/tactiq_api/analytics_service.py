@@ -5,7 +5,7 @@ from backend.tactiq_analytics.passing import calculate_passing_analytics
 from backend.tactiq_analytics.passing_network import build_passing_network
 from backend.tactiq_analytics.player import calculate_player_metrics
 from backend.tactiq_analytics.shot_map import build_shot_map
-from backend.tactiq_analytics.shots import calculate_shot_analytics
+from backend.tactiq_analytics.shots import calculate_shot_analytics, summarize
 from backend.tactiq_analytics.team import calculate_team_metrics
 from backend.tactiq_db.models import (Event, EventLink, IngestionRun, Lineup, Pass, Player,
                                       PositionInterval, Shot, Substitution, Team)
@@ -54,10 +54,21 @@ def metrics(session, match_id):
             "passing": calculate_passing_analytics(doc, events_complete=complete)}
 
 
-def shots(session, match_id):
+def shots(session, match_id, side=None, category=None):
     doc, source = load_snapshot(session, match_id)
-    return {"match_id": match_id, "source": source, "analytics": calculate_shot_analytics(doc, events_complete=source is not None),
-            "map": build_shot_map(doc, events_complete=source is not None)}
+    complete = source is not None
+    shot_map = build_shot_map(doc, events_complete=complete)
+    analytics = calculate_shot_analytics(doc, events_complete=complete)
+    records = [r for r in shot_map["records"] if (side is None or r["side"] == side)
+               and (category is None or r["category"] == category)]
+    selection = {"side": side, "category": category,
+                 "metrics": summarize(records, complete=shot_map["coverage_complete"]),
+                 "teams": [{"team_id": t["team_id"], "team_name": t["team_name"],
+                            "metrics": summarize([r for r in records if r["team_id"] == t["team_id"]],
+                                                 complete=shot_map["coverage_complete"])}
+                           for t in analytics["teams"]]}
+    return {"match_id": match_id, "source": source, "analytics": analytics,
+            "map": shot_map, "selection": selection}
 
 
 def network(session, match_id, limit, offset):
