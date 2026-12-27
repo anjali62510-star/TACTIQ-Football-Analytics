@@ -103,12 +103,12 @@ class DatabaseTests(unittest.TestCase):
                 finally:
                     engine.dispose()
 
-    def test_postgresql_offline_sql(self):
-        env = os.environ | {"DATABASE_URL": "postgresql+psycopg://localhost/taqtic_offline"}
+    def test_sqlite_offline_sql(self):
+        env = os.environ | {"DATABASE_URL": "sqlite:///taqtic_offline.sqlite3"}
         result = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head", "--sql"],
                                 env=env, check=True, capture_output=True, text=True)
-        self.assertIn("JSONB", result.stdout)
-        self.assertIn("UUID", result.stdout)
+        self.assertIn("CREATE TABLE events", result.stdout)
+        self.assertIn("JSON", result.stdout)
         self.assertIn("DEFERRABLE INITIALLY DEFERRED", result.stdout)
 
 

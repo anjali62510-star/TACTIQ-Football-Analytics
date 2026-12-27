@@ -7,12 +7,13 @@ import sys
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.tactiq_ingest.source import MATCHES
 from .loader import LoadError, load_match
 from .models import Base
-from .session import make_engine, session_factory
+from .session import database_url, make_engine, session_factory
 
 
 def dry_run_engine():
@@ -34,14 +35,20 @@ def main() -> int:
                         help="Validate in disposable SQLite; never connect to DATABASE_URL")
     args = parser.parse_args()
     try:
-        engine = dry_run_engine() if args.dry_run else make_engine()
-    except (RuntimeError, SQLAlchemyError, ImportError):
-        print("Database configuration unavailable. Set DATABASE_URL and install database dependencies.",
+        if args.dry_run:
+            engine = dry_run_engine()
+        else:
+            url = make_url(database_url())
+            if url.get_backend_name() != "sqlite" or not url.database or not Path(url.database).is_file():
+                raise RuntimeError("Apply migrations to the intended SQLite file first")
+            engine = make_engine(url)
+    except (RuntimeError, ValueError, SQLAlchemyError, ImportError):
+        print("Database unavailable. Apply migrations to the intended SQLite file first.",
               file=sys.stderr)
         return 1
-    if not args.dry_run and engine.dialect.name != "postgresql":
+    if not args.dry_run and (engine.dialect.name != "sqlite" or not engine.url.database or engine.url.database == ":memory:"):
         engine.dispose()
-        print("DATABASE_URL must select PostgreSQL for persistent imports.", file=sys.stderr)
+        print("Persistent imports require a SQLite file URL.", file=sys.stderr)
         return 1
     failed = False
     try:

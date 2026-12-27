@@ -7,7 +7,6 @@ from uuid import uuid4
 from sqlalchemy import (BigInteger, CheckConstraint, Date, DateTime, Float, ForeignKey,
                         ForeignKeyConstraint, Index, Integer, JSON, String, Text,
                         UniqueConstraint, Uuid)
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -15,7 +14,7 @@ class Base(DeclarativeBase):
     pass
 
 
-JSON_DATA = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
+JSON_DATA = JSON(none_as_null=True)
 SOURCE_UUID = Uuid(as_uuid=False)
 
 

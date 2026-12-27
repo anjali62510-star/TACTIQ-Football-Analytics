@@ -1,20 +1,29 @@
-"""Environment-based SQLAlchemy engine and session factories."""
+"""SQLite engine and session factories for local TACTIQ storage."""
 import os
+from pathlib import Path
 
-from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import sessionmaker
+
+DEFAULT_DATABASE = Path(__file__).resolve().parents[2] / "data" / "tactiq.sqlite3"
 
 
 def database_url() -> str:
-    value = os.environ.get("DATABASE_URL")
-    if not value:
-        raise RuntimeError("Set DATABASE_URL before connecting to a database")
-    return value
+    return os.environ.get("DATABASE_URL") or "sqlite:///" + DEFAULT_DATABASE.as_posix()
 
 
 def make_engine(url: str | None = None) -> Engine:
-    return create_engine(url or database_url(), pool_pre_ping=True)
+    target = make_url(url or database_url())
+    if target.get_backend_name() != "sqlite":
+        raise ValueError("TACTIQ requires a SQLite database URL")
+    engine = create_engine(target)
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(connection, _):
+        connection.execute("PRAGMA foreign_keys=ON")
+
+    return engine
 
 
 def session_factory(engine: Engine) -> sessionmaker:

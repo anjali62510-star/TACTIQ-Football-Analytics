@@ -5,7 +5,6 @@ Revises:
 """
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 revision = "0001"
 down_revision = None
@@ -67,7 +66,7 @@ def upgrade():
     sa.Column('input_fingerprint', sa.String(length=64), nullable=False),
     sa.Column('normalization_version', sa.String(length=32), nullable=False),
     sa.Column('canonical_version', sa.String(length=32), nullable=False),
-    sa.Column('provenance', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=False),
+    sa.Column('provenance', sa.JSON(none_as_null=True), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['match_id'], ['matches.match_id'], ),
     sa.PrimaryKeyConstraint('run_id')
@@ -77,7 +76,7 @@ def upgrade():
     sa.Column('match_id', sa.BigInteger(), nullable=False),
     sa.Column('team_id', sa.Integer(), nullable=False),
     sa.Column('player_id', sa.Integer(), nullable=False),
-    sa.Column('attributes', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=False),
+    sa.Column('attributes', sa.JSON(none_as_null=True), nullable=False),
     sa.ForeignKeyConstraint(['match_id'], ['matches.match_id'], ),
     sa.ForeignKeyConstraint(['player_id'], ['players.player_id'], ),
     sa.ForeignKeyConstraint(['team_id'], ['teams.team_id'], ),
@@ -98,8 +97,8 @@ def upgrade():
     sa.Column('event_type_name', sa.String(length=100), nullable=True),
     sa.Column('possession_id', sa.Integer(), nullable=True),
     sa.Column('possession_team_id', sa.Integer(), nullable=True),
-    sa.Column('location', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=True),
-    sa.Column('attributes', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=False),
+    sa.Column('location', sa.JSON(none_as_null=True), nullable=True),
+    sa.Column('attributes', sa.JSON(none_as_null=True), nullable=False),
     sa.CheckConstraint('elapsed_ms >= 0', name='ck_event_elapsed'),
     sa.ForeignKeyConstraint(['match_id', 'team_id', 'player_id'], ['lineups.match_id', 'lineups.team_id', 'lineups.player_id'], ),
     sa.ForeignKeyConstraint(['match_id'], ['matches.match_id'], ),
@@ -121,7 +120,7 @@ def upgrade():
     sa.Column('to_time', sa.String(length=32), nullable=True),
     sa.Column('from_period', sa.Integer(), nullable=True),
     sa.Column('to_period', sa.Integer(), nullable=True),
-    sa.Column('attributes', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=False),
+    sa.Column('attributes', sa.JSON(none_as_null=True), nullable=False),
     sa.CheckConstraint('ordinal >= 0', name='ck_position_ordinal'),
     sa.ForeignKeyConstraint(['match_id', 'player_id'], ['lineups.match_id', 'lineups.player_id'], ),
     sa.PrimaryKeyConstraint('match_id', 'player_id', 'ordinal')
@@ -140,11 +139,11 @@ def upgrade():
     sa.Column('match_id', sa.BigInteger(), autoincrement=False, nullable=False),
     sa.Column('event_id', sa.Uuid(as_uuid=False), nullable=False),
     sa.Column('recipient_id', sa.Integer(), nullable=True),
-    sa.Column('outcome', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=True),
-    sa.Column('end_location', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=True),
+    sa.Column('outcome', sa.JSON(none_as_null=True), nullable=True),
+    sa.Column('end_location', sa.JSON(none_as_null=True), nullable=True),
     sa.Column('length', sa.Float(), nullable=True),
     sa.Column('angle', sa.Float(), nullable=True),
-    sa.Column('attributes', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=False),
+    sa.Column('attributes', sa.JSON(none_as_null=True), nullable=False),
     sa.ForeignKeyConstraint(['match_id', 'event_id'], ['events.match_id', 'events.event_id'], ),
     sa.ForeignKeyConstraint(['match_id', 'recipient_id'], ['lineups.match_id', 'lineups.player_id'], ),
     sa.PrimaryKeyConstraint('match_id', 'event_id')
@@ -154,9 +153,9 @@ def upgrade():
     sa.Column('match_id', sa.BigInteger(), autoincrement=False, nullable=False),
     sa.Column('event_id', sa.Uuid(as_uuid=False), nullable=False),
     sa.Column('xg', sa.Float(), nullable=True),
-    sa.Column('outcome', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=True),
-    sa.Column('end_location', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=True),
-    sa.Column('attributes', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=False),
+    sa.Column('outcome', sa.JSON(none_as_null=True), nullable=True),
+    sa.Column('end_location', sa.JSON(none_as_null=True), nullable=True),
+    sa.Column('attributes', sa.JSON(none_as_null=True), nullable=False),
     sa.CheckConstraint('xg IS NULL OR (xg >= 0 AND xg <= 1)', name='ck_shot_xg'),
     sa.ForeignKeyConstraint(['match_id', 'event_id'], ['events.match_id', 'events.event_id'], ),
     sa.PrimaryKeyConstraint('match_id', 'event_id')
@@ -166,8 +165,8 @@ def upgrade():
     sa.Column('event_id', sa.Uuid(as_uuid=False), nullable=False),
     sa.Column('outgoing_player_id', sa.Integer(), nullable=True),
     sa.Column('replacement_player_id', sa.Integer(), nullable=True),
-    sa.Column('outcome', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=True),
-    sa.Column('attributes', sa.JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql"), nullable=False),
+    sa.Column('outcome', sa.JSON(none_as_null=True), nullable=True),
+    sa.Column('attributes', sa.JSON(none_as_null=True), nullable=False),
     sa.ForeignKeyConstraint(['match_id', 'event_id'], ['events.match_id', 'events.event_id'], ),
     sa.ForeignKeyConstraint(['match_id', 'outgoing_player_id'], ['lineups.match_id', 'lineups.player_id'], ),
     sa.ForeignKeyConstraint(['match_id', 'replacement_player_id'], ['lineups.match_id', 'lineups.player_id'], ),
