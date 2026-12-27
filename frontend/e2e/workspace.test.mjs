@@ -425,7 +425,14 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 90
   await shotLink.click()
   await playersPage.locator('.player-profile').waitFor({ timeout: 60000 })
   await playersPage.goto('http://127.0.0.1:14173/#match/3869685')
-  await playersPage.locator('.passing-network').getByLabel('Player', { exact: true }).selectOption({ index: 1 })
+  const playerNavigationNetworkPanel = playersPage.locator('.passing-network')
+  try {
+    await playerNavigationNetworkPanel.getByRole('heading', { name: 'Most connected' }).waitFor({ timeout:120000 })
+    await playerNavigationNetworkPanel.getByLabel('Player', { exact: true }).selectOption({ index: 1 }, { timeout:120000 })
+  } catch (error) {
+    console.error('Passing network readiness', playersPage.url(), await playerNavigationNetworkPanel.innerText())
+    throw error
+  }
   await playersPage.locator('.network-info-card a.player-link').waitFor({ timeout: 45000 })
   await playersPage.locator('.network-info-card a.player-link').click()
   await playersPage.locator('.player-profile').waitFor({ timeout: 60000 })
