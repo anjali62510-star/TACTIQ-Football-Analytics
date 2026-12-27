@@ -13,8 +13,8 @@ class AdvancedThresholds:
     half_xg_gap: float = 0.5
     channel_min_attempts: int = 40
     channel_min_coverage: float = 0.85
-    channel_share: float = 0.45
-    channel_gap: float = 0.15
+    channel_share: float = 0.28
+    channel_gap: float = 0.10
     progression_min_attempts: int = 40
     progression_gap: int = 10
     progression_min_count: int = 10

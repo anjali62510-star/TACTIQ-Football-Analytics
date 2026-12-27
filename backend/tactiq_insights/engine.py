@@ -6,6 +6,7 @@ from collections import defaultdict
 from .rules import Thresholds, VERSION
 from .advanced_thresholds import AdvancedThresholds, RULESET_VERSION
 from .periods import add_period_insights
+from .channels import add_channel_insights
 
 
 def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=None):
@@ -233,6 +234,7 @@ def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=
                            formula="player key passes / team key passes")],
                  team_id=tid, player_id=pid, sample=total, sample_unit="team key passes")
     add_period_insights(shot_map, advanced, emit)
+    add_channel_insights(pass_map, sorted(teams), advanced, emit)
     insights.sort(key=lambda r: (r["category"], r["rule_id"], r["team_id"] or 0, r["player_id"] or 0, r["insight_id"]))
     if len({r["insight_id"] for r in insights}) != len(insights):
         raise ValueError("Duplicate insight identity")
