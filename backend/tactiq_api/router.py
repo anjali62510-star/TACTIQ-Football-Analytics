@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from . import analytics_service, read_service
+from .catalog import with_names
 from .dependencies import get_session
 from .methodology import methodology
 from .schemas import (CompetitionOut, EventOut, MatchOut, MethodologyOut, MetricsOut,
@@ -32,13 +33,15 @@ def seasons(competition_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
 def matches(db: DB, limit: Limit = 50, offset: Offset = 0, competition_id: IdFilter = None,
             season_id: IdFilter = None, team_id: IdFilter = None,
             match_date: Annotated[date | None, Query(alias="date")] = None):
-    return read_service.matches(db, limit, offset, competition_id=competition_id,
+    result = read_service.matches(db, limit, offset, competition_id=competition_id,
                                 season_id=season_id, team_id=team_id, match_date=match_date)
+    result["items"] = with_names(db, result["items"])
+    return result
 
 
 @router.get("/matches/{match_id}", response_model=MatchOut, tags=["matches"])
 def match(match_id: int, db: DB):
-    return read_service.require_match(db, match_id)
+    return with_names(db, [read_service.require_match(db, match_id)])[0]
 
 
 @router.get("/matches/{match_id}/events", response_model=Page[EventOut], tags=["matches"])

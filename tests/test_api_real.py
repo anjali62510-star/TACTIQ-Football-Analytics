@@ -58,7 +58,9 @@ class RealApiTests(unittest.TestCase):
         for doc in self.docs:
             mid, match = doc["match"]["match_id"], doc["match"]
             with self.subTest(match=mid):
-                self.assertEqual(self.get(f"/matches/{mid}"), match)
+                detail = self.get(f"/matches/{mid}")
+                self.assertEqual({k: detail[k] for k in match}, match)
+                self.assertTrue(detail["home_team_name"] and detail["away_team_name"])
                 seasons = self.get(f"/competitions/{match['competition_id']}/seasons")
                 self.assertIn(match["season_id"], [s["season_id"] for s in seasons["items"]])
                 page = self.get(f"/matches/{mid}/events?limit=200")

@@ -42,6 +42,10 @@ class SeasonOut(BaseModel):
 
 
 class MatchOut(BaseModel):
+    home_team_name: str | None
+    away_team_name: str | None
+    competition_name: str | None
+    season_name: str | None
     match_id: int
     competition_id: int
     season_id: int
