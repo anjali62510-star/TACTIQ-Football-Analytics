@@ -1,3 +1,4 @@
+import { PassingNetwork } from '../features/passing/PassingNetwork'
 import { ShotAnalysis } from '../features/shots/ShotAnalysis'
 import { paths } from '../api/client'
 import type { Match, MatchMetrics, TeamMetrics } from '../api/client'
@@ -69,6 +70,7 @@ export function MatchCenter({ id }: { id: number }) {
         })()}
       </Panel>
       <ShotAnalysis key={id} match={match.data} />
+      <PassingNetwork key={id} match={match.data} />
     </>}
   </>
 }

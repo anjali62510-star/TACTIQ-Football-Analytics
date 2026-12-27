@@ -1,0 +1,31 @@
+.passing-network { margin-top: var(--space-5); }
+.network-controls { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-4) 0; }
+.network-controls fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.network-controls legend { color: var(--color-steel); font-size: var(--text-sm); margin-bottom: var(--space-1); }
+.network-controls .field { min-width: 9rem; }
+.network-controls .field select { max-width: 100%; }
+.network-team-options { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.network-team-options button, .network-info-card button { color: var(--color-steel); background: var(--color-bg); border: var(--border); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
+.network-team-options button[aria-pressed="true"] { border-color: var(--color-cyan); color: var(--color-cyan); }
+.network-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); }
+.network-stat, .network-info-card { background: var(--color-bg); border: var(--border); border-radius: var(--radius-md); padding: var(--space-3); }
+.network-stat span, .network-scope, .network-legend, .network-info-card p { color: var(--color-steel); font-size: var(--text-sm); }
+.network-stat strong { display: block; font-size: var(--text-lg); margin-top: var(--space-1); }
+.network-scope { margin: var(--space-3) 0; }
+.network-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; }
+.network-legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.network-legend i { width: .75rem; height: .75rem; border-radius: 50%; }
+.home-dot { background: var(--color-cyan); } .away-dot { background: var(--color-amber); }
+.network-information { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-4); }
+.network-info-card h3 { margin: 0 0 var(--space-3); }
+.network-info-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-2); margin: var(--space-2) 0 0; }
+.network-info-card dt { color: var(--color-steel); font-size: var(--text-xs); }
+.network-info-card dd { margin: 0; }
+.network-info-card ol { margin: 0; padding-left: var(--space-5); }
+.network-info-card li + li { margin-top: var(--space-1); }
+.network-info-card button { width: 100%; display: flex; justify-content: space-between; gap: var(--space-2); text-align: left; }
+.network-info-card button span { font-size: var(--text-xs); }
+@media (max-width: 42rem) {
+  .network-information { grid-template-columns: 1fr; }
+  .network-controls .field { width: 100%; }
+}
