@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { getJson, queryPath } from '../../api/client'
 import type { NetworkResponse } from './types'
 
@@ -27,7 +27,7 @@ export function useNetwork(id: number, filters: NetworkFilters) {
   const [state, setState] = useState<{ key: string; data?: NetworkResponse; error?: string }>({ key: '' })
   const [attempt, setAttempt] = useState(0)
   const { team, player, min } = filters
-  useEffect(() => {
+  useLayoutEffect(() => {
     const controller = new AbortController()
     setState({ key })
     fetchNetwork(id, { team, player, min }, controller.signal).then(data => {

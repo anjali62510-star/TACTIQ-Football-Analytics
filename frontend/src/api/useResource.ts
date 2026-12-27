@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { getJson } from './client'
 
 export type Resource<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'success'; data: T }
@@ -6,7 +6,7 @@ export type Resource<T> = { status: 'loading' } | { status: 'error'; message: st
 export function useResource<T>(path: string | null) {
   const [result, setResult] = useState<{ path: string | null; resource: Resource<T> }>({ path: null, resource: { status: 'loading' } })
   const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!path) return
     const controller = new AbortController()
     setResult({ path, resource: { status: 'loading' } })
