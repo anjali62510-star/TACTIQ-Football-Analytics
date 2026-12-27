@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { paths } from '../api/client'
+import type { Page } from '../api/client'
+import { useResource } from '../api/useResource'
+import { RequestState } from '../components/RequestState'
+import { Badge, Button, DataTable, PageHeader, Panel, SectionHeader, StateMessage, StatCard } from '../components/ui'
+import { PlayerCharts } from '../features/players/PlayerCharts'
+import { appearance, playerValue, playingTime } from '../features/players/types'
+import type { PlayerAggregate, PlayerIdentity, PlayerMetrics, PlayerPerformance } from '../features/players/types'
+
+const groups: { title: string; fields: [keyof PlayerMetrics, string, number?, string?][] }[] = [
+  { title: 'Attacking', fields: [['goals','Goals'],['assists','Assists'],['shots','Shots'],['xg','Expected goals',2],['non_penalty_xg','Non-penalty xG',2]] },
+  { title: 'Passing', fields: [['passes_attempted','Pass attempts'],['completed_passes','Completed passes'],['pass_completion_pct','Completion',1,'%'],['key_passes','Key passes'],['progressive_passes','Progressive passes']] },
+  { title: 'Defensive', fields: [['tackles','Tackles'],['interceptions','Interceptions'],['recoveries','Recoveries'],['clearances','Clearances'],['blocks','Blocks']] },
+  { title: 'Discipline', fields: [['fouls_committed','Fouls committed'],['yellow_cards','Yellow cards'],['red_cards','Red cards']] },
+]
+const SIZE = 10
+
+export function PlayerProfile({ id }: { id: number }) {
+  const [offset, setOffset] = useState(0)
+  const identity = useResource<PlayerIdentity>(paths.player(id))
+  const stats = useResource<PlayerAggregate>(identity.status === 'success' ? paths.playerMetrics(id) : null)
+  const history = useResource<Page<PlayerPerformance>>(identity.status === 'success' ? paths.playerMatches(id, SIZE, offset) : null)
+  return <>
+    <a href="#players" className="back-link">← Player directory</a>
+    {identity.status === 'loading' && <Panel><RequestState status="loading" retry={identity.retry} /></Panel>}
+    {identity.status === 'error' && <Panel><RequestState status="error" message={identity.message} retry={identity.retry} /></Panel>}
+    {identity.status === 'success' && <div className="player-profile">
+      <PageHeader eyebrow={'Player profile / ' + id} title={identity.data.name || 'Player ' + id}
+        description={identity.data.teams.map(t => t.name || 'Team ' + t.team_id).join(' · ') || 'Team unavailable'} />
+      <div className="player-tags">{identity.data.positions.length ? identity.data.positions.map(p => <Badge key={p} tone="cyan">{p}</Badge>) :
+        <Badge>Position unavailable</Badge>}</div>
+      {stats.status === 'loading' && <Panel><RequestState status="loading" retry={stats.retry} /></Panel>}
+      {stats.status === 'error' && <Panel><RequestState status="error" message={stats.message} retry={stats.retry} /></Panel>}
+      {stats.status === 'success' && <>
+        <Panel><SectionHeader eyebrow="Archive participation" title="Playing record" description="Totals across all listed matches in this archive." />
+          <div className="player-stat-grid">
+            <StatCard label="Appearances" value={playerValue(stats.data.participation.appearances)} note="Starts or substitutions on" />
+            <StatCard label="Starts" value={playerValue(stats.data.participation.starts)} note="Source starting lineups" />
+            <StatCard label="Substituted on" value={playerValue(stats.data.participation.substituted_on)} note="Recorded substitutions" />
+            <StatCard label="Substituted off" value={playerValue(stats.data.participation.substituted_off)} note="Recorded substitutions" />
+            <StatCard label="Playing time" value={playingTime(stats.data.participation.playing_seconds)} note="Event-clock estimate" />
+            <StatCard label="Listed matches" value={playerValue(stats.data.participation.listed_matches)} note="Includes unused substitutes" />
+          </div>
+          <p className="player-note">Playing time uses recorded period boundaries, substitutions and dismissals. Missing boundaries or ambiguous records make estimates unavailable. It includes recorded added time.</p>
+        </Panel>
+        <div className="player-metric-grid">{groups.map(group => <Panel key={group.title}>
+          <SectionHeader title={group.title} /><dl className="player-metric-list">{group.fields.map(([key,label,digits,suffix]) =>
+            <div key={key}><dt>{label}</dt><dd>{playerValue(stats.data.metrics[key], digits, suffix)}</dd></div>)}</dl>
+        </Panel>)}</div>
+        <Panel><SectionHeader eyebrow="Visual analysis" title="Performance breakdown"
+          description="Archive totals. Bars use a separate scale within each category." />
+          <PlayerCharts metrics={stats.data.metrics} rows={history.status === 'success' ? history.data.items : []} />
+          <p className="player-note">Trend shows the current history page. Missing values remain unavailable. Metric version {stats.data.metric_version}.</p>
+          {stats.data.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}
+        </Panel>
+      </>}
+      <Panel><SectionHeader eyebrow="Source matches" title="Match history" description="Listed match records, including unused substitutes." />
+        {history.status === 'loading' && <RequestState status="loading" retry={history.retry} />}
+        {history.status === 'error' && <RequestState status="error" message={history.message} retry={history.retry} />}
+        {history.status === 'success' && <>
+          {history.data.items.length ? <DataTable caption="Player match history"
+            headings={['Match','Competition','Participation','Time','G / A','Shots / xG','Passes','Defensive actions']}
+            rows={history.data.items.map(r => [
+              <a href={'#match/' + r.match_id}>{r.date || 'Date unavailable'} · {r.opponent_name || 'Opponent unavailable'}</a>,
+              r.competition_name || 'Unavailable', appearance(r), playingTime(r.playing_seconds),
+              playerValue(r.metrics.goals) + ' / ' + playerValue(r.metrics.assists),
+              playerValue(r.metrics.shots) + ' / ' + playerValue(r.metrics.xg,2),
+              playerValue(r.metrics.completed_passes) + ' / ' + playerValue(r.metrics.passes_attempted),
+              'T ' + playerValue(r.metrics.tackles) + ' · I ' + playerValue(r.metrics.interceptions) +
+                ' · R ' + playerValue(r.metrics.recoveries) + ' · C ' + playerValue(r.metrics.clearances) + ' · B ' + playerValue(r.metrics.blocks)
+            ])} /> : <StateMessage kind="empty" title="No match history">No listed matches are available.</StateMessage>}
+          <div className="player-pagination"><Button disabled={!offset} onClick={() => setOffset(Math.max(0,offset-SIZE))}>Previous</Button>
+            <span>{history.data.total ? offset+1 : 0}–{Math.min(offset+SIZE,history.data.total)} of {history.data.total}</span>
+            <Button disabled={offset+SIZE >= history.data.total} onClick={() => setOffset(offset+SIZE)}>Next</Button></div>
+        </>}
+      </Panel>
+    </div>}
+  </>
+}

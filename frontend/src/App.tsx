@@ -5,13 +5,18 @@ import { navigation } from './navigation'
 import { Foundation } from './pages/Foundation'
 import { MatchExplorer } from './pages/MatchExplorer'
 import { MatchCenter } from './pages/MatchCenter'
+import { PlayerDirectory } from './pages/PlayerDirectory'
+import { PlayerProfile } from './pages/PlayerProfile'
 
 function route() {
   const hash = window.location.hash.slice(1)
+  const player = /^player\/(\d+)$/.exec(hash)
+  if (player && Number.isSafeInteger(Number(player[1])) && Number(player[1]) > 0)
+    return { page: 'players', playerId: Number(player[1]), matchId: null, invalid: false }
   const match = /^match\/(\d+)$/.exec(hash)
   if (match && Number.isSafeInteger(Number(match[1])) && Number(match[1]) > 0)
-    return { page: 'matches', matchId: Number(match[1]), invalid: false }
-  return { page: navigation.some(item => item.id === hash) ? hash : 'matches', matchId: null, invalid: hash.startsWith('match/') }
+    return { page: 'matches', matchId: Number(match[1]), playerId: null, invalid: false }
+  return { page: navigation.some(item => item.id === hash) ? hash : 'matches', matchId: null, playerId: null, invalid: hash.startsWith('match/') || hash.startsWith('player/') }
 }
 
 export default function App() {
@@ -37,7 +42,7 @@ export default function App() {
         <MatchExplorer selected={selected} active={location.matchId === null} />
       </div>
       {location.matchId !== null && <MatchCenter key={location.matchId} id={location.matchId} />}
-    </> :
+    </> : location.page === 'players' ? (location.playerId !== null ? <PlayerProfile key={location.playerId} id={location.playerId} /> : <PlayerDirectory />) :
       location.page === 'foundation' ? <Foundation /> : <>
         <PageHeader eyebrow="Planned workspace" title={item?.label ?? 'Workspace'}
           description={item?.description ?? 'This page is planned for a later milestone.'} />

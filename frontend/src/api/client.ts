@@ -57,7 +57,14 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
   catch { throw new ApiError('The API returned an unreadable response.', response.status) }
 }
 
+import type { PlayerFilters } from '../features/players/types'
+
 export const paths = {
+  players: (filters: PlayerFilters = {}) => queryPath('/players', { ...filters }),
+  playerTeams: () => '/players/teams?limit=200',
+  player: (id: number) => '/players/' + id,
+  playerMetrics: (id: number) => '/players/' + id + '/metrics',
+  playerMatches: (id: number, limit = 50, offset = 0) => queryPath('/players/' + id + '/matches', { limit, offset }),
   competitions: () => '/competitions?limit=200',
   seasons: (id: number) => '/competitions/' + id + '/seasons?limit=200',
   matches: (filters: MatchFilters = {}) => queryPath('/matches', { ...filters }),
