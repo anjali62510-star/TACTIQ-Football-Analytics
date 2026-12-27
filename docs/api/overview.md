@@ -90,3 +90,10 @@ GET /api/v1/matches/3869685/insights?category=player&limit=10
 ```
 
 See [tactical insights methodology](../methodology/tactical-insights.md) and [Match Center insights](../frontend/tactical-insights.md).
+
+
+### Advanced insight evidence
+
+The existing endpoint also returns advanced rules under `tactical-advanced-1` and the `tactical-rules-2` rule set. Existing rule IDs and versions remain stable. Optional fields include `methodology`, `coverage` and `distribution` on insights and `zone` on evidence rows. Distribution rows contain `entity_id`, `zone`, `count`, `completed`, `share` and `denominator`. A null completed count indicates unknown outcomes. Coverage flags describe the required sample and can be false for explicitly bounded or mapped subsets. Filters and pagination apply to the combined deterministic result.
+
+See [advanced rule definitions](../methodology/tactical-insights.md#advanced-rules) for thresholds, coordinate boundaries and missing-data policy.

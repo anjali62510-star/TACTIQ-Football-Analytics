@@ -18,7 +18,7 @@ Thresholds are configurable through the `Thresholds` dataclass passed to `genera
 | --- | --- |
 | `shot_volume_low_xg` | At least 8 team shots and xG / shots ≤ 0.08. |
 | `fewer_shots_more_xg` | At least 8 shots for the higher-xG team, strictly fewer than the opponent, and an xG advantage of at least 0.3. |
-| `goals_xg_gap` | At least 5 team shots and absolute ordinary shot goals minus xG ≥ 1.0. Own goals are excluded. |
+| `goals_xg_gap` | At least 5 team shots and absolute value of ordinary shot goals minus xG ≥ 1.0. Own goals are excluded. |
 | `shot_period_share` | At least 6 team shots and one period contains ≥ 60% of them. Share is period shots / team shots. |
 | `progressive_volume` | At least 20 completed progressive passes, using the existing coordinate definition. |
 | `completion_gap` | Each team has ≥ 30 classified passes and the absolute completion difference is ≥ 8 percentage points. Completion is 100 × completed / classified. |
@@ -59,3 +59,34 @@ for mid in (3869685, 3869519, 8658):
 ```
 
 Set `events_complete=True` only for a verified complete export. The API loads the stored snapshot and ingestion provenance. Compare the evidence to the match metrics, shots or passing-network endpoints. Period event IDs refer to records in the source snapshot. See [API conventions](../api/overview.md).
+
+
+## Advanced rules
+
+The rule set is `tactical-rules-2`. Existing rules retain their original IDs and `tactical-rules-1` version. New rules use `tactical-advanced-1`. The `AdvancedThresholds` dataclass provides configurable screening thresholds. Defaults are operational choices, not calibrated football norms.
+
+| Rule | Default trigger |
+| --- | --- |
+| `team_half_shot_change` | At least 3 shots in each half for a team and an absolute count difference of at least 4. |
+| `team_half_xg_change` | At least 3 shots in each half and an absolute supplied xG difference of at least 0.5. Any missing xG in either half suppresses the comparison. |
+| `pass_channel_concentration` | At least 40 mapped attempts, coordinate coverage of at least 85%, and the largest directed channel share at least 28%. |
+| `pass_channel_gap` | Both teams meet the channel sample and coverage requirements. The largest absolute difference in same-channel shares is at least 10 percentage points. |
+| `progressive_zone_share` | Complete progression classification, at least 10 progressive passes and at least 50% starting in one longitudinal zone. |
+| `progressive_half_change` | Both halves have complete progression classification and at least 20 attempts. The absolute progressive count difference is at least 5. |
+| `progressive_team_gap` | Each team has at least 40 attempts and at least 85% evaluable classification. The higher identified count exceeds the lower count plus its unknown count by at least 10. |
+| `player_progressive_volume` | At least 15 player attempts, complete classification and at least 5 progressive passes. |
+| `player_progressive_share` | The player meets the volume threshold, the team has at least 20 progressive passes with complete classification, and the player share is at least 25%. This replaces the volume card for that player. |
+
+All advanced rules are notable. The existing `goals_xg_gap` rule remains in use with a warning about single-match finishing inference. Shot and xG comparisons use periods 1 and 2, including stoppage time in each period. Extra time and shootouts are excluded from these half comparisons. Differences are counts and xG totals, with no time-adjusted rate claim.
+
+## Spatial definitions
+
+The StatsBomb attacking coordinate grid is 120 × 80. Both teams attack toward increasing x. Directed passing channels use the start and end lateral thirds independently. Left is y in [0, 80/3), central is [80/3, 160/3), and right is [160/3, 80]. This produces nine start-to-end channels. Both valid endpoints are required. A channel's share is its attempts divided by all mapped team attempts. Coordinate coverage is mapped attempts divided by all team attempts. Completed counts follow the existing pass outcome classification and are null for a channel containing an unknown outcome. Unmapped attempts remain in the coverage denominator.
+
+Progressive passes use the existing [passing methodology](passing-analytics.md). Their start zones use x in [0, 40), [40, 80) and [80, 120], called defensive, middle and attacking. Zone share divides progressive passes starting in the zone by the team's progressive total. Player share divides the player's progressive count by the team total. Counts include completed progressive passes only. Unknown classification prevents a total or share from being reported. The bounded team comparison explicitly reports identified and unknown counts, with the lower team's possible upper bound used in the comparison.
+
+## Evidence and limitations
+
+New evidence includes optional zone and period references, formulas, entity IDs and up to 12 deterministically selected source event IDs for a group. Counts use the full group. Spatial distributions include counts, denominators, shares and completed counts where known. Coverage metadata reports relevant sample counts. `coverage_complete` is false for partially mapped channel samples and bounded progression comparisons with unknown classifications.
+
+Passing channels and progression describe recorded events. They cannot establish coaching intent, player movement between events or causation. Missing coordinates and unknown outcomes can bias spatial samples. A short match sample cannot establish finishing ability. See [shot analytics](shot-analytics.md) and [passing analytics](passing-analytics.md) for source classifications.
