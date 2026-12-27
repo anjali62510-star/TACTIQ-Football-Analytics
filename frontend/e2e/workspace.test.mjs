@@ -53,6 +53,41 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 90
   await insightPanel.locator('.insight-card').first().waitFor({ timeout:60000 })
   const actualInsights = await (await fetch('http://127.0.0.1:18000/api/v1/matches/3869685/insights?limit=8')).json()
   assert.equal(await insightPanel.locator('.insight-card').count(), actualInsights.items.length)
+
+  // Mock only the provider-facing endpoint. The insight cards still use the real API.
+  const aiCard = insightPanel.locator('.insight-card').first()
+  let explanationCalls = 0
+  let releaseExplanation
+  const explanationGate = new Promise(resolve => { releaseExplanation = resolve })
+  await insightPage.route('**/insights/*/explanation', async route => {
+    explanationCalls++
+    assert.equal(route.request().method(), 'POST')
+    if (explanationCalls === 1) {
+      await explanationGate
+      await route.fulfill({ status:503, json:{ error:{ message:'AI explanations are not configured.' } } })
+    } else {
+      await route.fulfill({ status:200, json:{ status:'generated', evidence_fingerprint:'test',
+        explanation:{ insight_id:actualInsights.items[0].insight_id, summary:'Test observation',
+          evidence_explanation:'Recorded metric = 5', tactical_interpretation:'This may reflect variation.',
+          limitations:['Event data only'], confidence_label:'Limited', provider:'test', model:'test-model',
+          generated_at:'2026-01-01T00:00:00Z' } } })
+    }
+  })
+  assert.equal(explanationCalls, 0)
+  await aiCard.getByRole('button', { name:'Explain with AI' }).focus()
+  await insightPage.keyboard.press('Enter')
+  await aiCard.getByRole('status').getByText('Preparing explanation…').waitFor()
+  releaseExplanation()
+  await aiCard.getByRole('alert').getByText(/AI explanations unavailable/).waitFor()
+  await aiCard.getByRole('button', { name:'Retry explanation' }).click()
+  await aiCard.getByRole('heading', { name:'Numerical evidence' }).waitFor()
+  await aiCard.getByRole('heading', { name:'Possible tactical interpretation' }).waitFor()
+  await aiCard.getByText('Evidence confidence · Limited').waitFor()
+  assert.equal(explanationCalls, 2)
+  await insightPage.setViewportSize({ width:390, height:900 })
+  await verifyWidth(insightPage)
+  await insightPage.setViewportSize({ width:1440, height:1000 })
+  await insightPage.unroute('**/insights/*/explanation')
   await insightPanel.getByText('Inspect evidence').first().focus()
   await insightPage.keyboard.press('Enter')
   assert.equal(await insightPanel.locator('details').first().getAttribute('open'), '')
