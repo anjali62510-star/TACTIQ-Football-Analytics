@@ -72,10 +72,10 @@ export function MatchCenter({ id }: { id: number }) {
           </>
         })()}
       </Panel>
-      <TacticalInsights key={id} match={match.data} />
-      <MatchTimeline key={id} match={match.data} />
-      <ShotAnalysis key={id} match={match.data} />
-      <PassingNetwork key={id} match={match.data} />
+      <TacticalInsights key={'TacticalInsights:' + id} match={match.data} />
+      <MatchTimeline key={'MatchTimeline:' + id} match={match.data} />
+      <ShotAnalysis key={'ShotAnalysis:' + id} match={match.data} />
+      <PassingNetwork key={'PassingNetwork:' + id} match={match.data} />
     </>}
   </>
 }
