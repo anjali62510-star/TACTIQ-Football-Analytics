@@ -31,6 +31,8 @@ export function queryPath(path: string, params: Record<string, string | number |
   return path + (suffix ? '?' + suffix : '')
 }
 
+export function apiHref(path: string) { return base + path }
+
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) { super(message); this.name = 'ApiError' }
 }

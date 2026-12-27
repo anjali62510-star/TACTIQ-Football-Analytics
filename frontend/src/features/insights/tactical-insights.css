@@ -1,0 +1,27 @@
+.insights-panel { border-top: 2px solid var(--color-cyan); }
+.insight-filters, .insight-pagination { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: end; margin: var(--space-5) 0; }
+.insight-filters .field { flex: 1 1 12rem; }
+.insight-meta, .insight-limit { color: var(--color-steel); font-size: var(--text-sm); }
+.insight-meta { margin-bottom: var(--space-4); }
+.insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); }
+.insight-card { min-width: 0; padding: var(--space-5); border: var(--border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.insight-badges, .insight-entities { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.insight-card h3 { margin: var(--space-4) 0 var(--space-2); }
+.insight-card p { color: var(--color-steel); line-height: 1.5; }
+.insight-entities { margin: var(--space-3) 0; gap: var(--space-4); }
+.insight-values { display: grid; gap: var(--space-2); border-block: var(--border); padding: var(--space-3) 0; }
+.insight-values > div { display: flex; justify-content: space-between; gap: var(--space-3); align-items: baseline; }
+.insight-values span { color: var(--color-steel); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.insight-values strong { color: var(--color-cyan); white-space: nowrap; }
+.insight-evidence { margin: var(--space-4) 0; }
+.insight-evidence summary { cursor: pointer; color: var(--color-cyan); font-weight: 600; }
+.insight-evidence summary:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 4px; }
+.insight-evidence ul { padding-left: var(--space-5); }
+.insight-evidence li { margin: var(--space-3) 0; overflow-wrap: anywhere; }
+.insight-evidence li span, .insight-evidence li a { display: block; font-size: var(--text-sm); }
+.insight-evidence li span { color: var(--color-steel); }
+.insight-pagination { justify-content: space-between; align-items: center; }
+@media (max-width: 42rem) {
+  .insight-card { padding: var(--space-4); }
+  .insight-pagination { justify-content: center; }
+}

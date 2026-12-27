@@ -1,3 +1,4 @@
+import { TacticalInsights } from '../features/insights/TacticalInsights'
 import { TeamLink } from '../features/teams/TeamLink'
 import { MatchTimeline } from '../features/timeline/MatchTimeline'
 import { PassingNetwork } from '../features/passing/PassingNetwork'
@@ -71,6 +72,7 @@ export function MatchCenter({ id }: { id: number }) {
           </>
         })()}
       </Panel>
+      <TacticalInsights key={id} match={match.data} />
       <MatchTimeline key={id} match={match.data} />
       <ShotAnalysis key={id} match={match.data} />
       <PassingNetwork key={id} match={match.data} />
