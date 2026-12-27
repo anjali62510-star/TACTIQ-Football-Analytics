@@ -7,6 +7,7 @@ export const navigation: { id: string; label: string; icon: IconName; group: str
   { id: 'teams', label: 'Team Profiles', icon: 'team', group: 'Analysis', description: 'Explore source-backed team performance.' },
   { id: 'players', label: 'Player Profiles', icon: 'player', group: 'Analysis', description: 'Explore source-backed player performance.' },
   { id: 'compare', label: 'Comparison Studio', icon: 'compare', group: 'Analysis', description: 'Compare source-backed team and player performance.' },
+  { id: 'scouting', label: 'Scouting Intelligence', icon: 'lab', group: 'Analysis', description: 'Explore recurring team patterns across matches.' },
   { id: 'brief', label: 'Intelligence Brief', icon: 'brief', group: 'Analysis', description: 'Generate source-backed match reports.' },
   { id: 'methodology', label: 'Methodology', icon: 'book', group: 'Reference', description: 'The methodology library is planned for a later milestone.' },
   { id: 'foundation', label: 'Design System', icon: 'layers', group: 'Reference', description: 'Frontend component foundation.' },
