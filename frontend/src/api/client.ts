@@ -39,10 +39,10 @@ export class ApiError extends Error {
 
 const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
 
-export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function requestJson<T>(path: string, signal?: AbortSignal, method = 'GET'): Promise<T> {
   let response: Response
   try {
-    response = await fetch(base + path, { signal, headers: { Accept: 'application/json' } })
+    response = await fetch(base + path, { method, signal, headers: { Accept: 'application/json' } })
   } catch (error) {
     if (signal?.aborted) throw error
     throw new ApiError('Cannot reach the TACTIQ API. Check that the backend is running.', 0)
@@ -81,3 +81,6 @@ export const paths = {
   shots: (id: number) => '/matches/' + id + '/shots',
   metrics: (id: number) => '/matches/' + id + '/metrics',
 }
+
+export function getJson<T>(path: string, signal?: AbortSignal) { return requestJson<T>(path, signal) }
+export function postJson<T>(path: string, signal?: AbortSignal) { return requestJson<T>(path, signal, 'POST') }

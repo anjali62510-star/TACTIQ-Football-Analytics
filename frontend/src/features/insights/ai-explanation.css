@@ -1,0 +1,7 @@
+
+.ai-action { margin-top: var(--space-4); border-top: var(--border); padding-top: var(--space-4); }
+.ai-explanation { border-left: 2px solid var(--color-cyan); padding-left: var(--space-4); overflow-wrap: anywhere; }
+.ai-explanation h4 { color: var(--color-cyan); margin: 0 0 var(--space-3); }
+.ai-explanation h5 { margin: var(--space-4) 0 var(--space-1); font-size: var(--text-sm); }
+.ai-explanation ul { padding-left: var(--space-4); color: var(--color-steel); }
+.ai-provenance { font-size: var(--text-sm); }

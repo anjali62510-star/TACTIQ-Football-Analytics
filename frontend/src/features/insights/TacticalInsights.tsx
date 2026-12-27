@@ -9,6 +9,8 @@ import { categories } from './types'
 import type { Category, Evidence, Insight, InsightPage } from './types'
 import type { Match } from '../../api/client'
 import './tactical-insights.css'
+import { AIExplanation } from './AIExplanation'
+import './ai-explanation.css'
 
 export function label(value: string) {
   return value.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase())
@@ -63,6 +65,7 @@ export function InsightCard({ insight: i }: { insight: Insight }) {
       {i.limitations.map(l => <p className="insight-limit" key={l}>{l}</p>)}
       <p>Coverage {i.coverage_complete ? 'complete for this rule' : 'incomplete'}</p>
     </details>
+    <AIExplanation key={i.insight_id} matchId={i.match_id} insightId={i.insight_id} />
     <div className="insight-limit">Event-based observation · {i.sample_size} {i.sample_unit}</div>
   </article>
 }
