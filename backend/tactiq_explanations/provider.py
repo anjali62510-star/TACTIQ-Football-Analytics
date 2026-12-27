@@ -18,13 +18,13 @@ class AIConfig:
     @classmethod
     def from_environment(cls):
         try:
-            timeout = float(os.getenv("TACTIQ_AI_TIMEOUT", "20"))
-            rate = int(os.getenv("TACTIQ_AI_REQUESTS_PER_MINUTE", "6"))
+            timeout = float((os.getenv("TACTIQ_AI_TIMEOUT") or "20"))
+            rate = int((os.getenv("TACTIQ_AI_REQUESTS_PER_MINUTE") or "6"))
             if not 1 <= timeout <= 60 or not 1 <= rate <= 60:
                 raise ValueError()
         except ValueError:
             raise ExplanationError(503, "ai_configuration", "AI configuration is unavailable.") from None
-        return cls(os.getenv("TACTIQ_AI_PROVIDER", "openai").strip(),
+        return cls((os.getenv("TACTIQ_AI_PROVIDER") or "openai").strip(),
                    os.getenv("TACTIQ_AI_MODEL", "").strip(), timeout, rate)
 
 

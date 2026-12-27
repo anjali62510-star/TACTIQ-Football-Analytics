@@ -217,6 +217,12 @@ class ExplanationTests(unittest.TestCase):
                 self.assertEqual(err.exception.status, status)
                 self.assertNotIn("test-placeholder", str(err.exception))
 
+    def test_blank_optional_configuration_uses_defaults(self):
+        with patch.dict(os.environ, {"TACTIQ_AI_PROVIDER": "", "TACTIQ_AI_TIMEOUT": "",
+                                     "TACTIQ_AI_REQUESTS_PER_MINUTE": ""}):
+            config = AIConfig.from_environment()
+        self.assertEqual((config.provider, config.timeout, config.requests_per_minute), ("openai", 20, 6))
+
     def test_invalid_provider_output_is_not_published(self):
         class Invalid(FakeProvider):
             async def select(self, packet, allowed):
