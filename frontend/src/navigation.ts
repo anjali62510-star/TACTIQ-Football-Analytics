@@ -4,7 +4,7 @@ export const navigation: { id: string; label: string; icon: IconName; group: str
   { id: 'overview', label: 'Overview', icon: 'grid', group: 'Workspace', description: 'A central view of football intelligence will appear here.' },
   { id: 'matches', label: 'Match Explorer', icon: 'match', group: 'Workspace', description: 'Match discovery will be available in a later milestone.' },
   { id: 'lab', label: 'Tactical Lab', icon: 'lab', group: 'Workspace', description: 'Tactical exploration is planned for a later milestone.' },
-  { id: 'teams', label: 'Team Profiles', icon: 'team', group: 'Analysis', description: 'Team profiles are planned for a later milestone.' },
+  { id: 'teams', label: 'Team Profiles', icon: 'team', group: 'Analysis', description: 'Explore source-backed team performance.' },
   { id: 'players', label: 'Player Profiles', icon: 'player', group: 'Analysis', description: 'Explore source-backed player performance.' },
   { id: 'compare', label: 'Comparison Studio', icon: 'compare', group: 'Analysis', description: 'Comparison tools are planned for a later milestone.' },
   { id: 'brief', label: 'Intelligence Brief', icon: 'brief', group: 'Analysis', description: 'Evidence-linked briefs are planned for a later milestone.' },

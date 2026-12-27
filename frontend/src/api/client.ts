@@ -59,7 +59,14 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
 
 import type { PlayerFilters } from '../features/players/types'
 
+import type { TeamFilters } from '../features/teams/types'
+
 export const paths = {
+  teams: (filters: TeamFilters = {}) => queryPath('/teams', { ...filters }),
+  team: (id: number) => '/teams/' + id,
+  teamMetrics: (id: number, filters: TeamFilters = {}) => queryPath('/teams/' + id + '/metrics', { ...filters }),
+  teamMatches: (id: number, filters: TeamFilters & { side?: string; outcome?: string; sort?: string } = {}) =>
+    queryPath('/teams/' + id + '/matches', { ...filters }),
   players: (filters: PlayerFilters = {}) => queryPath('/players', { ...filters }),
   playerTeams: () => '/players/teams?limit=200',
   player: (id: number) => '/players/' + id,

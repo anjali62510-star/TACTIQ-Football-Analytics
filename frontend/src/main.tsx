@@ -9,3 +9,4 @@ if (!root) throw new Error('Application root is missing')
 createRoot(root).render(<StrictMode><App /></StrictMode>)
 
 import './features/players/players.css'
+import './features/teams/teams.css'
