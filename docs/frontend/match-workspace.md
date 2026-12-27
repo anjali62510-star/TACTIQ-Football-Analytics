@@ -48,6 +48,21 @@ Open the Vite URL. Select a match to open its Match Center. The default archive 
 
 The frontend defaults to `/api/v1`. Set `VITE_API_BASE_URL` in the frontend environment to change the API path. The Vite development and preview proxy forwards `/api` to `http://127.0.0.1:8000`. Set `TACTIQ_DEV_API_TARGET` in the frontend environment to change the target. A deployed static build needs an HTTP host that serves the API on the same origin. Cross-origin integration is not configured.
 
+
+## Discovery and navigation
+
+The explorer loads all pages of the local match archive through the existing `/api/v1/matches` endpoint. Search matches either team, competition, season or match ID. It ignores case and surrounding spaces. Search, team, result and sorting run locally without new match-list requests.
+
+Competition and season options come from the existing competition and season endpoints. Seasons depend on the selected competition. Counts describe imported matches in the archive, independent of other filters. Team options reflect the selected competition and season. A team selection is retained when valid in the new scope. Clear individual filter chips or use **Clear all filters**.
+
+Results use recorded scores for home win, draw and away win. A tied recorded score remains a draw even if a shootout decided advancement. Missing scores do not match a result filter.
+
+Sort by newest, oldest, home team, away team, competition, highest total goals or lowest total goals. Missing values sort last. Match ID breaks ties consistently. The list defaults to newest first and displays 12 matches per page.
+
+Selecting a card opens `#match/{id}`. Refresh and browser history restore the selected match. Invalid links show a fallback, and unavailable matches offer retry and a link back. Explorer filters remain in memory while navigating between the explorer and center. A full page reload resets filters.
+
+The archive is held in memory for local discovery. Large archives may require server-side search and sorting in a future milestone. No new API endpoints or query parameters were added for Day 17.
+
 ## Verification
 
 ```powershell
