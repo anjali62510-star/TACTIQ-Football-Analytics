@@ -106,6 +106,10 @@ def history(session, player_id, limit, offset, **filters):
 def aggregate(session, player_id, **filters):
     matches = performances(session, player_id, **filters)
     rows = [performance(session, player_id, m) for m in matches]
+    return combine(player_id, rows)
+
+
+def combine(player_id, rows):
     def total(values):
         return None if any(v is None for v in values) else sum(values)
     metrics = {}

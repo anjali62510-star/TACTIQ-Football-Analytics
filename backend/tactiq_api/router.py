@@ -7,11 +7,11 @@ from sqlalchemy.orm import Session
 
 from backend.tactiq_analytics.passing_network_view import NetworkFilterError
 
-from . import analytics_service, read_service, player_service, team_service
+from . import analytics_service, read_service, player_service, team_service, comparison_service
 from .catalog import with_names
 from .dependencies import get_session
 from .methodology import methodology
-from .schemas import (TeamIdentity, TeamDirectoryItem, TeamAggregate, TeamPerformance, PlayerIdentity, PlayerTeam, PlayerAggregate, PlayerPerformance, CompetitionOut, EventOut, MatchOut, MethodologyOut, MetricsOut,
+from .schemas import (ComparisonOut, TeamIdentity, TeamDirectoryItem, TeamAggregate, TeamPerformance, PlayerIdentity, PlayerTeam, PlayerAggregate, PlayerPerformance, CompetitionOut, EventOut, MatchOut, MethodologyOut, MetricsOut,
                       NetworkOut, Page, SeasonOut, ShotDataOut, TimelineEvent)
 
 router = APIRouter()
@@ -31,6 +31,19 @@ def seasons(competition_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
     return read_service.seasons(db, competition_id, limit, offset)
 
 
+
+
+
+@router.get("/comparisons", response_model=ComparisonOut, tags=["comparisons"])
+def comparison(db: DB, mode: Literal["team", "player"], left_id: Annotated[int, Query(ge=1)],
+               right_id: Annotated[int, Query(ge=1)], competition_id: IdFilter = None,
+               season_id: IdFilter = None, date_from: date | None = None, date_to: date | None = None,
+               sample_limit: Annotated[int | None, Query(ge=1, le=200)] = None):
+    try:
+        return comparison_service.compare(db, mode, left_id, right_id, competition_id=competition_id,
+            season_id=season_id, date_from=date_from, date_to=date_to, sample_limit=sample_limit)
+    except comparison_service.ComparisonFilterError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/teams", response_model=Page[TeamDirectoryItem], tags=["teams"])

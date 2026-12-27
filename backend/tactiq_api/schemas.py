@@ -1,6 +1,6 @@
 """Public API response schemas."""
 from datetime import date
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, Literal
 
 from pydantic import BaseModel
 
@@ -210,6 +210,7 @@ class TeamDirectoryItem(TeamIdentity):
 
 
 class TeamProfileMetrics(BaseModel):
+    shot_accuracy_pct: float | None = None
     goals_scored: int | None
     goals_conceded: int | None
     goal_difference: int | None
@@ -284,3 +285,45 @@ class TeamPerformance(BaseModel):
     away_score: int | None
     metrics: TeamProfileMetrics
     warnings: list[str]
+
+class ComparisonScope(BaseModel):
+    competition_id: int | None
+    season_id: int | None
+    date_from: date | None
+    date_to: date | None
+    sample_limit: int | None
+
+
+class ComparisonSource(BaseModel):
+    match_id: int
+    date: date | None
+    source_revision: str | None
+    input_fingerprint: str | None
+
+
+class ComparisonSample(BaseModel):
+    matches: int
+    first_date: date | None
+    last_date: date | None
+    undated_matches: int
+    sources: list[ComparisonSource]
+
+
+class ComparisonEntity(BaseModel):
+    id: int
+    name: str | None
+    metric_version: str
+    metrics: dict[str, int | float | None]
+    context: dict[str, int | float | None]
+    sample: ComparisonSample
+    coverage: dict[str, int]
+    warnings: list[str]
+
+
+class ComparisonOut(BaseModel):
+    mode: Literal["team", "player"]
+    scope: ComparisonScope
+    left: ComparisonEntity
+    right: ComparisonEntity
+    sample_windows_differ: bool
+    source: str

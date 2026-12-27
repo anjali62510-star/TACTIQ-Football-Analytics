@@ -109,6 +109,8 @@ def performance(session, team_id, match):
 def finish(m):
     classified = None if m["completed_passes"] is None or m["incomplete_passes"] is None else (
         m["completed_passes"] + m["incomplete_passes"])
+    m["shot_accuracy_pct"] = (100 * m["shots_on_target"] / m["shots"] if m["shots"]
+        and m["shots_on_target"] is not None and m["unclassified_shots"] == 0 else None)
     m["pass_completion_pct"] = 100 * m["completed_passes"] / classified if classified else None
     m["conversion_pct"] = (100 * m["shot_goals"] / m["shots"]
         if m["shots"] and m["shot_goals"] is not None and m["unclassified_shots"] == 0 else None)
