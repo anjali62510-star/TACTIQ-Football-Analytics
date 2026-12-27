@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { paths } from '../api/client'
-import type { Competition, Match, Page, Season } from '../api/client'
+import type { Competition, Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
 import { RequestState } from '../components/RequestState'
 import { Icon } from '../components/Icon'
-import { Badge, Button, PageHeader, Panel, SelectField, StateMessage } from '../components/ui'
+import { Badge, Button, PageHeader, Panel, SearchInput, SelectField, StateMessage } from '../components/ui'
+import { defaultFilters, discoverMatches, sortOptions, teamsInScope, updateScope } from '../features/matches/discovery'
+import type { DiscoveryFilters, MatchSort, ResultFilter } from '../features/matches/discovery'
+import { useMatchArchive } from '../features/matches/useMatchArchive'
 
 export function matchDate(date: string | null) {
   if (!date) return 'Date unavailable'
@@ -15,51 +18,103 @@ export function matchDate(date: string | null) {
 export function teamName(name: string | null, id: number) { return name || 'Team ' + id }
 export function score(value: number | null) { return value === null ? '—' : String(value) }
 
-export function MatchExplorer({ selected }: { selected: number | null }) {
-  const [competition, setCompetition] = useState('')
-  const [season, setSeason] = useState('')
-  const [offset, setOffset] = useState(0)
-  const competitions = useResource<Page<Competition>>(paths.competitions())
-  const seasons = useResource<Page<Season>>(competition ? paths.seasons(Number(competition)) : null)
-  const matches = useResource<Page<Match>>(paths.matches({
-    competition_id: competition ? Number(competition) : undefined,
-    season_id: season ? Number(season) : undefined, limit: 12, offset,
-  }))
+const resultOptions = [
+  { value: '', label: 'All results' }, { value: 'home', label: 'Home win' },
+  { value: 'draw', label: 'Draw' }, { value: 'away', label: 'Away win' },
+]
+
+export function MatchExplorer({ selected, active }: { selected: number | null; active: boolean }) {
+  const [filters, setFilters] = useState<DiscoveryFilters>({ ...defaultFilters })
+  const [page, setPage] = useState(0)
+  const visited = useRef(active)
+  if (active) visited.current = true
+  const archive = useMatchArchive(active)
+  const competitions = useResource<Page<Competition>>(visited.current ? paths.competitions() : null)
+  const seasons = useResource<Page<Season>>(filters.competition ? paths.seasons(Number(filters.competition)) : null)
+  const records = archive.status === 'success' ? archive.data : []
+  const matches = useMemo(() => discoverMatches(records, filters), [records, filters])
+  const teams = teamsInScope(records, filters.competition, filters.season)
+  const countCompetition = (id: number) => records.filter(m => m.competition_id === id).length
+  const countSeason = (id: number) => records.filter(m => String(m.competition_id) === filters.competition && m.season_id === id).length
+  const update = (next: DiscoveryFilters) => { setFilters(next); setPage(0) }
+  const clear = () => update({ ...defaultFilters, sort: filters.sort })
+  const activeFilters = Boolean(filters.search.trim() || filters.competition || filters.season || filters.team || filters.result)
+  const competitionName = competitions.status === 'success' ?
+    competitions.data.items.find(c => String(c.competition_id) === filters.competition)?.name : null
+  const seasonName = seasons.status === 'success' ?
+    seasons.data.items.find(s => String(s.season_id) === filters.season)?.name : null
+  const teamLabel = teams.find(t => String(t.id) === filters.team)?.name
+  const chips: { label: string; clear: () => void }[] = []
+  if (filters.search.trim()) chips.push({ label: 'Search: ' + filters.search.trim(), clear: () => update({ ...filters, search: '' }) })
+  if (filters.competition) chips.push({ label: competitionName || 'Competition ' + filters.competition,
+    clear: () => update(updateScope(filters, records, '', '')) })
+  if (filters.season) chips.push({ label: seasonName || 'Season ' + filters.season,
+    clear: () => update(updateScope(filters, records, filters.competition, '')) })
+  if (filters.team) chips.push({ label: teamLabel || 'Team ' + filters.team, clear: () => update({ ...filters, team: '' }) })
+  if (filters.result) chips.push({ label: resultOptions.find(r => r.value === filters.result)?.label || filters.result,
+    clear: () => update({ ...filters, result: '' }) })
+  const pageCount = Math.max(1, Math.ceil(matches.length / 12))
+  const currentPage = Math.min(page, pageCount - 1)
+  const visible = matches.slice(currentPage * 12, (currentPage + 1) * 12)
+
   return <>
     <PageHeader eyebrow="Match workspace / 01" title="Match Explorer"
-      description="Explore the available match archive and open a match for its source-backed performance metrics." />
+      description="Search the match archive, refine your view and open a source-backed Match Center." />
     <Panel className="explorer-panel">
       <div className="explorer-toolbar">
-        <div><div className="eyebrow">Match archive</div><h2>Available matches</h2></div>
-        {matches.status === 'success' && <Badge tone="cyan">{matches.data.total} matches</Badge>}
+        <div><div className="eyebrow">Match archive</div><h2>Discover matches</h2></div>
+        {archive.status === 'success' && <Badge tone="cyan"><span role="status">{matches.length} matching</span></Badge>}
+      </div>
+      <div className="discovery-search">
+        <SearchInput label="Search matches" placeholder="Team, competition, season or match ID" value={filters.search}
+          onChange={search => update({ ...filters, search })} />
+        {filters.search && <Button variant="ghost" onClick={() => update({ ...filters, search: '' })}>Clear search</Button>}
+      </div>
+      <div className="discovery-filters">
+        <SelectField label="Competition" value={filters.competition}
+          onChange={competition => update(updateScope(filters, records, competition, ''))}
+          options={[{ value: '', label: 'All competitions' }, ...(competitions.status === 'success' ?
+            competitions.data.items.map(c => ({ value: String(c.competition_id),
+              label: (c.name || 'Competition ' + c.competition_id) + ' (' + countCompetition(c.competition_id) + ')' })) : [])]} />
+        <SelectField label="Season" value={filters.season} disabled={!filters.competition || seasons.status !== 'success'}
+          onChange={season => update(updateScope(filters, records, filters.competition, season))}
+          options={[{ value: '', label: 'All seasons' }, ...(filters.competition && seasons.status === 'success' ?
+            seasons.data.items.map(s => ({ value: String(s.season_id),
+              label: (s.name || 'Season ' + s.season_id) + ' (' + countSeason(s.season_id) + ')' })) : [])]} />
+        <SelectField label="Team" value={filters.team} onChange={team => update({ ...filters, team })}
+          options={[{ value: '', label: 'All teams' }, ...teams.map(t => ({ value: String(t.id), label: t.name }))]} />
+        <SelectField label="Match result" value={filters.result}
+          onChange={result => update({ ...filters, result: result as ResultFilter })} options={resultOptions} />
       </div>
       {competitions.status === 'error' && <RequestState status="error" message={competitions.message} retry={competitions.retry} />}
-      <div className="field-grid explorer-filters">
-        <SelectField label="Competition" value={competition} onChange={value => { setCompetition(value); setSeason(''); setOffset(0) }}
-          options={[{ value: '', label: 'All competitions' }, ...(competitions.status === 'success' ?
-            competitions.data.items.map(c => ({ value: String(c.competition_id), label: c.name || 'Competition ' + c.competition_id })) : [])]} />
-        <SelectField label="Season" value={season} onChange={value => { setSeason(value); setOffset(0) }}
-          options={[{ value: '', label: 'All seasons' }, ...(competition && seasons.status === 'success' ?
-            seasons.data.items.map(s => ({ value: String(s.season_id), label: s.name || 'Season ' + s.season_id })) : [])]} />
-      </div>
-      {competition && seasons.status === 'error' && <RequestState status="error" message={seasons.message} retry={seasons.retry} />}
-      {matches.status === 'loading' && <RequestState status="loading" retry={matches.retry} />}
-      {matches.status === 'error' && <RequestState status="error" message={matches.message} retry={matches.retry} />}
-      {matches.status === 'success' && (matches.data.items.length === 0 ?
-        <StateMessage kind="empty" title="No matches found">Try another filter or import a match into the local database.</StateMessage> :
-        <div className="match-list">{matches.data.items.map(m => <a key={m.match_id} href={'#match/' + m.match_id}
+      {filters.competition && seasons.status === 'error' && <RequestState status="error" message={seasons.message} retry={seasons.retry} />}
+      {activeFilters && <div className="active-filters" aria-label="Active filters">
+        <span>Active filters</span>{chips.map(chip => <button type="button" key={chip.label}
+          className="filter-chip" onClick={chip.clear} aria-label={'Remove ' + chip.label}>{chip.label} <Icon name="close" /></button>)}
+        <Button variant="ghost" onClick={clear}>Clear all filters</Button>
+      </div>}
+      <div className="results-toolbar"><div><h3>Match results</h3><p>Results use the recorded score, including draws before shootouts.</p></div>
+        <SelectField label="Sort by" value={filters.sort} onChange={sort => update({ ...filters, sort: sort as MatchSort })}
+          options={sortOptions} /></div>
+      {archive.status === 'loading' && <RequestState status="loading" retry={archive.retry} />}
+      {archive.status === 'error' && <RequestState status="error" message={archive.message} retry={archive.retry} />}
+      {archive.status === 'success' && (visible.length === 0 ?
+        <div><StateMessage kind="empty" title="No matching matches">
+          {activeFilters ? 'Try removing a filter or changing your search.' : 'The local archive has no imported matches.'}
+        </StateMessage>{activeFilters && <Button onClick={clear}>Clear all filters</Button>}</div> :
+        <div className="match-list">{visible.map(m => <a key={m.match_id} href={'#match/' + m.match_id}
           className={'match-row' + (selected === m.match_id ? ' match-row--selected' : '')}>
           <div className="match-context"><span>{m.competition_name || 'Competition ' + m.competition_id} · {m.season_name || 'Season ' + m.season_id}</span>
-            <span>{matchDate(m.date)}</span></div>
+            <span>{matchDate(m.date)} · ID {m.match_id}</span></div>
           <div className="match-pair"><strong>{teamName(m.home_team_name, m.home_team_id)}</strong>
             <span className="score-chip">{score(m.home_score)} <span>:</span> {score(m.away_score)}</span>
             <strong>{teamName(m.away_team_name, m.away_team_id)}</strong></div>
-          <Icon name="chevron" />
+          <div className="match-indicator">{selected === m.match_id && <span>Selected</span>}<Icon name="chevron" /></div>
         </a>)}</div>)}
-      {matches.status === 'success' && matches.data.total > matches.data.limit && <div className="pagination">
-        <Button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 12))}>Previous</Button>
-        <span>{offset + 1}–{Math.min(offset + 12, matches.data.total)} of {matches.data.total}</span>
-        <Button disabled={offset + 12 >= matches.data.total} onClick={() => setOffset(offset + 12)}>Next</Button>
+      {archive.status === 'success' && pageCount > 1 && <div className="pagination">
+        <Button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</Button>
+        <span>Page {currentPage + 1} of {pageCount}</span>
+        <Button disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</Button>
       </div>}
     </Panel>
   </>

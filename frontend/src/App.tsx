@@ -10,8 +10,8 @@ function route() {
   const hash = window.location.hash.slice(1)
   const match = /^match\/(\d+)$/.exec(hash)
   if (match && Number.isSafeInteger(Number(match[1])) && Number(match[1]) > 0)
-    return { page: 'matches', matchId: Number(match[1]) }
-  return { page: navigation.some(item => item.id === hash) ? hash : 'matches', matchId: null }
+    return { page: 'matches', matchId: Number(match[1]), invalid: false }
+  return { page: navigation.some(item => item.id === hash) ? hash : 'matches', matchId: null, invalid: hash.startsWith('match/') }
 }
 
 export default function App() {
@@ -29,8 +29,15 @@ export default function App() {
   }, [])
   const item = navigation.find(entry => entry.id === location.page)
   return <AppShell page={location.page}>
-    {location.matchId !== null ? <MatchCenter key={location.matchId} id={location.matchId} /> :
-      location.page === 'matches' ? <MatchExplorer selected={selected} /> :
+    {location.page === 'matches' ? <>
+      <div hidden={location.matchId !== null}>
+        {location.invalid && <Panel><StateMessage kind="empty" title="Invalid match link">
+          Choose a match below or <a href="#matches">return to the archive</a>.
+        </StateMessage></Panel>}
+        <MatchExplorer selected={selected} active={location.matchId === null} />
+      </div>
+      {location.matchId !== null && <MatchCenter key={location.matchId} id={location.matchId} />}
+    </> :
       location.page === 'foundation' ? <Foundation /> : <>
         <PageHeader eyebrow="Planned workspace" title={item?.label ?? 'Workspace'}
           description={item?.description ?? 'This page is planned for a later milestone.'} />

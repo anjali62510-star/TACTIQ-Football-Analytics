@@ -50,12 +50,12 @@ export function SearchInput({ value, onChange, placeholder = 'Search', label }: 
   </div></div>
 }
 
-export function SelectField({ label, value, onChange, options }: {
-  label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]
+export function SelectField({ label, value, onChange, options, disabled }: {
+  label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; disabled?: boolean
 }) {
   const id = useId()
   return <div className="field"><label htmlFor={id}>{label}</label>
-    <select id={id} value={value} onChange={e => onChange(e.target.value)}>
+    <select id={id} disabled={disabled} value={value} onChange={e => onChange(e.target.value)}>
       {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select></div>
 }

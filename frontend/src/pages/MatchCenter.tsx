@@ -23,7 +23,7 @@ export function metricValue(team: TeamMetrics, key: MetricKey, digits = 0, suffi
 
 export function MatchCenter({ id }: { id: number }) {
   const match = useResource<Match>(paths.match(id))
-  const stats = useResource<MatchMetrics>(paths.metrics(id))
+  const stats = useResource<MatchMetrics>(match.status === 'success' ? paths.metrics(id) : null)
   return <>
     <a href="#matches" className="back-link"><Icon name="arrow" /> Match Explorer</a>
     {match.status === 'loading' && <Panel><RequestState status="loading" retry={match.retry} /></Panel>}
