@@ -13,7 +13,7 @@ function number(value: number | null | undefined, decimals = 0, suffix = '') {
 }
 const metrics: { key: keyof PassingMetrics; label: string; decimals?: number; suffix?: string }[] = [
   { key: 'attempts', label: 'Eligible passes' }, { key: 'completed', label: 'Completed' },
-  { key: 'incomplete', label: 'Incomplete' }, { key: 'completion_pct', label: 'Completion', decimals: 1, suffix: '%' },
+  { key: 'incomplete', label: 'Incomplete' }, { key: 'unknown', label: 'Unclassified' }, { key: 'completion_pct', label: 'Completion', decimals: 1, suffix: '%' },
   { key: 'progressive_passes', label: 'Progressive' },
 ]
 
@@ -72,7 +72,7 @@ export function PassingNetwork({ match }: { match: Match }) {
         <div className="network-legend"><span><i className="home-dot" />{home}</span><span><i className="away-dot" />{away}</span>
           <span>Arrow = pass direction · Thickness = completed volume</span></div>
         {(missing > 0 || drawn < data.edges.total) && <p className="network-scope">{missing} players lack an origin.
-          {' '}{data.edges.total - drawn} links cannot be drawn at distinct valid origins.</p>}
+          {' '}{data.edges.total - drawn} links lack sufficiently separated valid origins.</p>}
       </> : <StateMessage kind="empty" title="No passing links match these filters">
         Lower the minimum volume or reset the network.
       </StateMessage>}
@@ -91,7 +91,7 @@ export function PassingNetwork({ match }: { match: Match }) {
         <div className="network-info-card"><h3>Most connected</h3>
           {data.view.most_connected.length ? <ol>{data.view.most_connected.map(p =>
             <li key={p.player_id}><button type="button" onClick={() => selectPlayer(p.player_id)}>
-              {p.name || 'Player ' + p.player_id} <span>{number(p.visible_involvement)} links volume</span>
+              {p.name || 'Player ' + p.player_id} <span>{number(p.visible_involvement)} completed passes involved</span>
             </button></li>)}</ol> : <p>No qualifying links.</p>}
         </div>
       </div>
