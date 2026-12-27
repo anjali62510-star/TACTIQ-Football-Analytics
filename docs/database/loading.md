@@ -13,15 +13,16 @@ Run from the repository root with the database environment installed. Generate c
 
 Dry runs use disposable in-memory SQLite with foreign keys enabled. They do not connect to DATABASE_URL or inspect existing database records. Each match is rolled back after validation.
 
-For PostgreSQL, privately set DATABASE_URL in the current terminal and apply the migration to the intended database first. Confirm the target and backup before upgrading.
+For persistent imports, TACTIQ defaults to the SQLite file `data/tactiq.sqlite3`. No database server is required. Clear any previous DATABASE_URL override to use the default. A custom SQLite file URL may be set in the current terminal.
 
-```powershell
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m backend.tactiq_db.load
-.\.venv\Scripts\python.exe -m backend.tactiq_db.load --match 3869685
+```cmd
+set "DATABASE_URL="
+.venv\Scripts\python.exe -m alembic upgrade head
+.venv\Scripts\python.exe -m backend.tactiq_db.load
+.venv\Scripts\python.exe -m backend.tactiq_db.load
 ```
 
-Use repeated --match arguments to select matches. --storage points to the directory containing processed/<match_id>/canonical-v2.json. The CLI emits JSON summaries and exits nonzero if any match fails.
+The second import should report `existing`. Use repeated --match arguments to select matches. --storage points to the directory containing processed/<match_id>/canonical-v2.json. The CLI emits JSON summaries and exits nonzero if any match fails. Persistent imports require a SQLite file URL.
 
 ## Import order and validation
 
@@ -43,4 +44,4 @@ Counts describe source rows and inserted or existing rows per table. Dry-run ins
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Tests use isolated SQLite. PostgreSQL UUID, JSONB, deferred constraints and transaction behavior still need a live PostgreSQL import test. SQLite verification does not establish PostgreSQL runtime compatibility. Source snapshots remain outside Git.
+Tests use isolated SQLite databases and include a file-backed migration, import and repeat-import check. The database file and source snapshots stay outside Git.

@@ -8,11 +8,11 @@ TACTIQ is a student football analytics platform designed to turn real match even
 
 ## Project status
 
-The local StatsBomb ingestion pipeline, analytics, core FastAPI routes and frontend design-system preview are available. The match explorer, match center, visual shot maps, profiles and deterministic insight engine remain planned.
+The local StatsBomb ingestion pipeline, analytics, FastAPI, Match Explorer and Match Center are available. Visual shot maps, profiles and the deterministic insight engine remain planned.
 
-## Planned stack
+## Stack
 
-React, TypeScript and Vite for the interface, Python and FastAPI for the API, and PostgreSQL for storage. The modular monolith will keep ingestion, analytics and presentation contracts independently testable.
+React, TypeScript and Vite for the interface, Python and FastAPI for the API, and SQLite for local storage. The modular monolith will keep ingestion, analytics and presentation contracts independently testable.
 
 ## Data
 
@@ -20,8 +20,26 @@ The primary source is [StatsBomb Open Data](https://github.com/hudl/open-data). 
 
 ## Setup direction
 
-For the core API, install dependencies with `python -m pip install -r requirements-api.txt`, set `DATABASE_URL` privately to a prepared database, and run `python -m uvicorn backend.tactiq_api.app:app --reload`. See [API setup and endpoints](docs/api/overview.md).
+From the repository root in PowerShell, use the existing project environment.
 
+
+For a new environment, create it with `python -m venv .venv` and install `requirements-api.txt` using `.venv\Scripts\python.exe -m pip install -r requirements-api.txt`. The default database is `data/tactiq.sqlite3`. The existing file already contains the three selected matches when present. Do not replace it. Back up an existing database before applying migrations.
+
+Start the backend in one terminal
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.tactiq_api.app:app --reload
+```
+
+Start the frontend in a second terminal
+
+```powershell
+Set-Location frontend
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm dev
+```
+
+Open the URL printed by Vite. The development proxy forwards `/api` to the local backend. See [Match workspace setup](docs/frontend/match-workspace.md) for migrations, environment options and verification. See [database loading](docs/database/loading.md) and [API setup](docs/api/overview.md).
 ## Roadmap
 
 1. Establish the foundation and documentation.

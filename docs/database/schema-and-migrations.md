@@ -1,6 +1,6 @@
 # Database schema and migrations
 
-TACTIQ defines a PostgreSQL schema using SQLAlchemy 2 and Alembic. Day 6 creates the schema foundation. Day 7 adds a snapshot loader. No database deployment is included.
+TACTIQ uses SQLite with SQLAlchemy 2 and Alembic. The local database defaults to data/tactiq.sqlite3.
 
 ## Entities and keys
 
@@ -26,7 +26,7 @@ A player reference on an event uses the match/team/player lineup key. Pass recip
 
 Indexes cover competition-season matches, player lineups, event type and period/time within a match, event players, pass recipients, link targets and ingestion runs by match. Primary keys cover other leading-key lookups.
 
-PostgreSQL uses JSONB for flexible source attributes, outcomes, coordinates and provenance. Python None maps to SQL NULL. SQLite uses JSON for isolated tests. No continuous tracking is stored.
+SQLite stores flexible source attributes, outcomes, coordinates and provenance using SQLAlchemy JSON. Python None maps to SQL NULL. No continuous tracking is stored.
 
 ## Configuration
 
@@ -37,7 +37,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-db.txt
 ```
 
-Set DATABASE_URL in the current terminal to your own PostgreSQL connection URL using the SQLAlchemy driver prefix `postgresql+psycopg://`. Keep credentials private. The application reads the environment variable directly. It does not load .env automatically.
+The default is the local file `data/tactiq.sqlite3`. Set DATABASE_URL to a SQLite file URL only if a different location is needed. The application reads the environment variable directly and does not load .env automatically.
 
 ## Migration commands
 
@@ -65,6 +65,6 @@ No migration runs automatically on import or application startup.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Tests use temporary SQLite databases with foreign keys enabled for relationship checks. Alembic upgrade/downgrade and metadata parity are tested in isolation. Offline PostgreSQL SQL generation checks UUID, JSONB and deferred constraints. A live PostgreSQL migration and PostgreSQL-specific runtime behavior remain unverified.
+Tests use temporary SQLite databases with foreign keys enabled. Alembic upgrade/downgrade, metadata parity and persistent imports are tested.
 
 See [database loading](loading.md) for import commands.

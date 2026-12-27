@@ -12,13 +12,15 @@ From the repository root in PowerShell, using the project's Python environment
 
 ```powershell
 python -m pip install -r requirements-api.txt
-$env:DATABASE_URL = '<your local SQLAlchemy database URL>'
+Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+python -m alembic upgrade head
+python -m backend.tactiq_db.load
 python -m uvicorn backend.tactiq_api.app:app --reload
 ```
 
-Replace the placeholder privately with the URL for your prepared database. Apply the existing migrations and load canonical snapshots using the [database workflow](../database/loading.md) and project ingestion commands before querying match data. The API does not create tables or import data.
+The commands select the default local SQLite file, apply migrations and load existing canonical snapshots. See the [database workflow](../database/loading.md). The API does not create tables or import data.
 
-`DATABASE_URL` is required for database-backed routes. Optional `TACTIQ_SERVICE_NAME` sets the service name. Settings are read from the process environment. Health and methodology do not require a database. Health reports application availability only.
+`DATABASE_URL` optionally selects a different SQLite file. Optional `TACTIQ_SERVICE_NAME` sets the service name. Settings are read from the process environment. Health and methodology do not require a database. Health reports application availability only.
 
 Interactive documentation is available at `http://127.0.0.1:8000/docs` and the OpenAPI schema at `/openapi.json`.
 
@@ -71,6 +73,8 @@ Errors use an `error` object with `code`, `message` and optional `details`. Miss
 
 Analytics currently load the records for one match into memory per request. Network edges are paginated after calculation. Source provenance depends on an ingestion-run record. Event coordinates and pass-origin averages describe recorded actions, without continuous player tracking. Consult the [methodology](../methodology/metrics.md) for definitions and missing-data policies.
 
-API tests use isolated SQLite and a local snapshot when available. Live PostgreSQL verification remains pending. The frontend has not been started.
+API tests use isolated SQLite and a local snapshot when available. Persistent SQLite and the match workspace are covered by integration tests. See [Match workspace](../frontend/match-workspace.md).
 
 See [integration validation](integration-validation.md) for real-match checks, performance observations and frontend consumption guidance.
+
+Match list and detail responses include nullable `home_team_name`, `away_team_name`, `competition_name` and `season_name` fields.

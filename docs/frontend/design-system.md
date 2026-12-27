@@ -2,7 +2,7 @@
 
 ## Scope
 
-Day 15 establishes the React, TypeScript and Vite UI foundation. The default view is the design-system preview. Navigation destinations are reserved for future work and show an explicit planned state. No application page or API integration is implemented.
+Day 15 establishes the React, TypeScript and Vite UI foundation. The design-system preview remains available in the reference navigation. Match Explorer and Match Center are documented in [Match workspace](match-workspace.md). Other destinations show an explicit planned state.
 
 ## Run locally
 
@@ -41,4 +41,4 @@ Navigation uses URL fragments and supports browser back and forward. The mobile 
 
 TypeScript runs in strict mode. The Node test runner checks rendered semantics and navigation. Desktop and a 390px mobile viewport were visually checked in Edge. Browser automation and a dedicated accessibility audit are not configured. There is no lint configuration yet.
 
-The API remains disconnected. Cross-origin browser integration remains pending, as does live PostgreSQL verification. Match Center will be reachable from match selection when Match Explorer is implemented. The frontend contains no generated match metrics.
+The match workspace consumes the API through the local Vite proxy. The backend uses local SQLite storage. Design-only samples remain confined to the preview.

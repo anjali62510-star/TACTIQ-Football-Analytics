@@ -1,6 +1,6 @@
 # Architecture
 
-TACTIQ is planned as a modular monolith with a React and TypeScript client, FastAPI backend and PostgreSQL persistence. Day 4 implements a local ingestion pipeline. Day 6 adds database models and migrations. API and frontend remain planned.
+TACTIQ is a modular monolith with a React and TypeScript client, FastAPI backend and local SQLite persistence.
 
 ## Data flow
 
@@ -14,7 +14,7 @@ Raw source documents remain reproducible inputs. Normalized records represent so
 |---|---|
 | Ingestion | Select available competitions and matches, read source files, record revision and checksums, and coordinate repeatable imports. |
 | Validation and normalization | Validate required identifiers and event shapes, preserve optional fields and source coordinates, and report rejected records. |
-| Persistence | Store source references, normalized entities and versioned results in PostgreSQL. Enforce relationships and transactional imports. |
+| Persistence | Store source references, normalized entities and versioned results in SQLite. Enforce relationships and transactional imports. |
 | Analytics | Compute deterministic metrics from selected normalized records with explicit filters, denominators and versions. |
 | Insights | Generate deterministic observations from metrics and link each claim to evidence. Optional future AI wording must remain grounded in that evidence. |
 | FastAPI | Expose read-oriented resources and analytical results using documented response conventions. |
