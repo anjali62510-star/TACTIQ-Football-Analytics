@@ -42,7 +42,7 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
         </nav>
       </div>
       <div className="sidebar-footer"><div className="footer-mark"><Icon name="sliders" /></div>
-        <div><strong>TACTIQ workspace</strong><span>UI foundation</span></div></div>
+        <div><strong>TACTIQ workspace</strong><span>Football intelligence</span></div></div>
     </aside>
     {menuOpen && <button className="nav-backdrop" aria-label="Close navigation" onClick={closeMenu} />}
     <div className="workspace">
@@ -52,7 +52,7 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
           onClick={() => setMenuOpen(!menuOpen)} /></div>
           <nav aria-label="Breadcrumb" className="breadcrumb"><span>Workspace</span><Icon name="chevron" /><strong>{current.label}</strong></nav>
         </div>
-        <Badge tone="cyan"><span className="status-dot" /> Foundation preview</Badge>
+        <Badge tone="cyan"><span className="status-dot" /> Match workspace</Badge>
       </header>
       <main id="main-content" tabIndex={-1} className="main-content">{children}</main>
     </div>

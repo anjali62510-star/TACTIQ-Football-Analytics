@@ -1,0 +1,72 @@
+import { paths } from '../api/client'
+import type { Match, MatchMetrics, TeamMetrics } from '../api/client'
+import { useResource } from '../api/useResource'
+import { RequestState } from '../components/RequestState'
+import { Icon } from '../components/Icon'
+import { Badge, PageHeader, Panel, SectionHeader, StateMessage } from '../components/ui'
+import { matchDate, score, teamName } from './MatchExplorer'
+
+type MetricKey = 'goals_scored' | 'shots' | 'shots_on_target' | 'xg' | 'non_penalty_xg' |
+  'passes_attempted' | 'completed_passes' | 'pass_completion_pct'
+const metrics: { key: MetricKey; label: string; digits?: number; suffix?: string }[] = [
+  { key: 'goals_scored', label: 'Goals' }, { key: 'shots', label: 'Total shots' },
+  { key: 'shots_on_target', label: 'Shots on target' }, { key: 'xg', label: 'Expected goals (xG)', digits: 2 },
+  { key: 'non_penalty_xg', label: 'Non-penalty xG', digits: 2 },
+  { key: 'passes_attempted', label: 'Pass attempts' }, { key: 'completed_passes', label: 'Completed passes' },
+  { key: 'pass_completion_pct', label: 'Pass completion', digits: 1, suffix: '%' },
+]
+
+export function metricValue(team: TeamMetrics, key: MetricKey, digits = 0, suffix = '') {
+  const value = team[key]
+  return value == null || !Number.isFinite(value) ? 'Unavailable' : value.toFixed(digits) + suffix
+}
+
+export function MatchCenter({ id }: { id: number }) {
+  const match = useResource<Match>(paths.match(id))
+  const stats = useResource<MatchMetrics>(paths.metrics(id))
+  return <>
+    <a href="#matches" className="back-link"><Icon name="arrow" /> Match Explorer</a>
+    {match.status === 'loading' && <Panel><RequestState status="loading" retry={match.retry} /></Panel>}
+    {match.status === 'error' && <Panel><RequestState status="error" message={match.message} retry={match.retry} /></Panel>}
+    {match.status === 'success' && <>
+      <PageHeader eyebrow="Match workspace / 02" title="Match Center" description="Source-backed match context and team performance." />
+      <Panel className="scoreboard">
+        <div className="scoreboard-meta"><Badge tone="cyan">{match.data.competition_name || 'Competition unavailable'}</Badge>
+          <span>{match.data.season_name || 'Season unavailable'} · {matchDate(match.data.date)}</span></div>
+        <div className="scoreboard-score">
+          <h2>{teamName(match.data.home_team_name, match.data.home_team_id)}</h2>
+          <div className="score-display">{score(match.data.home_score)} <span>:</span> {score(match.data.away_score)}</div>
+          <h2>{teamName(match.data.away_team_name, match.data.away_team_id)}</h2>
+        </div>
+        <div className="scoreboard-foot">StatsBomb match reference <strong>{match.data.match_id}</strong></div>
+      </Panel>
+      <Panel className="comparison-panel">
+        <SectionHeader eyebrow="Team performance" title="Match statistics"
+          description="Calculated from recorded events and the source match score." />
+        {stats.status === 'loading' && <RequestState status="loading" retry={stats.retry} />}
+        {stats.status === 'error' && <RequestState status="error" message={stats.message} retry={stats.retry} />}
+        {stats.status === 'success' && (() => {
+          const home = stats.data.team.teams.find(t => t.team_id === match.data.home_team_id)
+          const away = stats.data.team.teams.find(t => t.team_id === match.data.away_team_id)
+          if (!home || !away) return <StateMessage kind="empty" title="Team metrics unavailable">The response does not contain both teams.</StateMessage>
+          return <>
+            <div className="comparison-table" role="table" aria-label="Team statistics">
+              <div className="comparison-row comparison-head" role="row"><span role="columnheader">{home.team_name || 'Home'}</span>
+                <span role="columnheader">Metric</span><span role="columnheader">{away.team_name || 'Away'}</span></div>
+              {metrics.map(m => <div className="comparison-row" role="row" key={m.key}>
+                <strong role="cell" className={home[m.key] == null ? 'unavailable' : ''}>{metricValue(home, m.key, m.digits, m.suffix)}</strong>
+                <span role="rowheader">{m.label}</span>
+                <strong role="cell" className={away[m.key] == null ? 'unavailable' : ''}>{metricValue(away, m.key, m.digits, m.suffix)}</strong>
+              </div>)}
+            </div>
+            <div className="method-note"><Icon name="info" /><div><strong>Methodology & coverage</strong>
+              <p>Pass completion uses classified passes. Classified samples: {home.classified_passes ?? 'unavailable'} and {away.classified_passes ?? 'unavailable'}.
+                Unclassified passes: {home.unclassified_passes ?? 'unavailable'} and {away.unclassified_passes ?? 'unavailable'}. These are excluded from completion. Shot and xG metrics exclude shootouts. Unavailable values are shown explicitly.</p>
+              <p>Metric version {stats.data.team.metric_version}. Event locations do not provide continuous player tracking.</p>
+              {stats.data.team.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}</div></div>
+          </>
+        })()}
+      </Panel>
+    </>}
+  </>
+}
