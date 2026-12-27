@@ -1,3 +1,4 @@
+import { TeamLink } from '../features/teams/TeamLink'
 import { MatchTimeline } from '../features/timeline/MatchTimeline'
 import { PassingNetwork } from '../features/passing/PassingNetwork'
 import { ShotAnalysis } from '../features/shots/ShotAnalysis'
@@ -37,9 +38,9 @@ export function MatchCenter({ id }: { id: number }) {
         <div className="scoreboard-meta"><Badge tone="cyan">{match.data.competition_name || 'Competition unavailable'}</Badge>
           <span>{match.data.season_name || 'Season unavailable'} · {matchDate(match.data.date)}</span></div>
         <div className="scoreboard-score">
-          <h2>{teamName(match.data.home_team_name, match.data.home_team_id)}</h2>
+          <h2><TeamLink id={match.data.home_team_id} name={teamName(match.data.home_team_name, match.data.home_team_id)} /></h2>
           <div className="score-display">{score(match.data.home_score)} <span>:</span> {score(match.data.away_score)}</div>
-          <h2>{teamName(match.data.away_team_name, match.data.away_team_id)}</h2>
+          <h2><TeamLink id={match.data.away_team_id} name={teamName(match.data.away_team_name, match.data.away_team_id)} /></h2>
         </div>
         <div className="scoreboard-foot">StatsBomb match reference <strong>{match.data.match_id}</strong></div>
       </Panel>

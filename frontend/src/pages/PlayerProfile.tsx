@@ -4,6 +4,7 @@ import type { Page } from '../api/client'
 import { useResource } from '../api/useResource'
 import { RequestState } from '../components/RequestState'
 import { Badge, Button, DataTable, PageHeader, Panel, SectionHeader, StateMessage, StatCard } from '../components/ui'
+import { TeamLink } from '../features/teams/TeamLink'
 import { PlayerCharts } from '../features/players/PlayerCharts'
 import { appearance, playerValue, playingTime } from '../features/players/types'
 import type { PlayerAggregate, PlayerIdentity, PlayerMetrics, PlayerPerformance } from '../features/players/types'
@@ -27,8 +28,8 @@ export function PlayerProfile({ id }: { id: number }) {
     {identity.status === 'error' && <Panel><RequestState status="error" message={identity.message} retry={identity.retry} /></Panel>}
     {identity.status === 'success' && <div className="player-profile">
       <PageHeader eyebrow={'Player profile / ' + id} title={identity.data.name || 'Player ' + id}
-        description={identity.data.teams.map(t => t.name || 'Team ' + t.team_id).join(' · ') || 'Team unavailable'} />
-      <div className="player-tags">{identity.data.positions.length ? identity.data.positions.map(p => <Badge key={p} tone="cyan">{p}</Badge>) :
+        description="Source-backed player performance across recorded matches." />
+      <div className="player-tags">{identity.data.teams.map(t => <TeamLink key={t.team_id} id={t.team_id} name={t.name} />)}{identity.data.positions.length ? identity.data.positions.map(p => <Badge key={p} tone="cyan">{p}</Badge>) :
         <Badge>Position unavailable</Badge>}</div>
       {stats.status === 'loading' && <Panel><RequestState status="loading" retry={stats.retry} /></Panel>}
       {stats.status === 'error' && <Panel><RequestState status="error" message={stats.message} retry={stats.retry} /></Panel>}
