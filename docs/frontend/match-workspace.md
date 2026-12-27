@@ -80,4 +80,4 @@ The browser test starts its own API and Vite processes on ports 18000 and 14173.
 
 The center displays backend-calculated values. Passing completion divides completed passes by classified passes. Unclassified outcomes are excluded. Shot and xG metrics exclude shootouts. Null values are displayed as unavailable, while numeric zero remains zero. The source match score is shown without inferring a shootout winner.
 
-StatsBomb events provide action locations and do not provide continuous optical tracking. The [interactive shot map](shot-map.md) is available in Match Center. The [interactive passing network](passing-network.md) is also available. Profiles and other workspace pages remain planned. PostgreSQL and Docker are not required.
+StatsBomb events provide action locations and do not provide continuous optical tracking. The [interactive shot map](shot-map.md) is available in Match Center. The [interactive passing network](passing-network.md) is also available. The [interactive match timeline](match-timeline.md) is available alongside them. Profiles and other workspace pages remain planned. PostgreSQL and Docker are not required.
