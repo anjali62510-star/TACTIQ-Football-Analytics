@@ -75,8 +75,8 @@ def result(match, team_id):
     return "win" if scored > conceded else "loss" if scored < conceded else "draw"
 
 
-def performance(session, team_id, match):
-    doc, source = load_snapshot(session, match["match_id"])
+def performance(session, team_id, match, *, snapshot_source=None, competition_names=None):
+    doc, source = snapshot_source if snapshot_source is not None else load_snapshot(session, match["match_id"])
     complete = source is not None
     team = calculate_team_metrics(doc, events_complete=complete)
     shot = calculate_shot_analytics(doc, events_complete=complete)
@@ -98,9 +98,9 @@ def performance(session, team_id, match):
     home = match["home_team_id"] == team_id
     opponent = match["away_team_id"] if home else match["home_team_id"]
     names = {r["team_id"]: r.get("name") for r in doc["teams"]}
-    comp = session.get(Competition, match["competition_id"])
+    comp = session.get(Competition, match["competition_id"]) if competition_names is None else None
     return {"match_id": match["match_id"], "date": match["date"], "competition_id": match["competition_id"],
-            "competition_name": comp.name if comp else None, "season_id": match["season_id"],
+            "competition_name": competition_names.get(match["competition_id"]) if competition_names is not None else comp.name if comp else None, "season_id": match["season_id"],
             "side": "home" if home else "away", "opponent_id": opponent, "opponent_name": names.get(opponent),
             "outcome": result(match, team_id), "home_score": match["home_score"], "away_score": match["away_score"],
             "metrics": finish(metrics), "warnings": list(dict.fromkeys(team["warnings"] + shot["warnings"] + passing["warnings"] + players["warnings"]))}

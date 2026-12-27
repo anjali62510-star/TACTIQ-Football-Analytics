@@ -74,8 +74,8 @@ def performances(session, player_id, **filters):
     return matches
 
 
-def performance(session, player_id, match):
-    snapshot, source = load_snapshot(session, match["match_id"])
+def performance(session, player_id, match, *, snapshot_source=None, competition_names=None):
+    snapshot, source = snapshot_source if snapshot_source is not None else load_snapshot(session, match["match_id"])
     result = calculate_player_metrics(snapshot, events_complete=source is not None)
     row = next(p for p in result["players"] if p["player_id"] == player_id)
     passing = calculate_passing_analytics(snapshot, events_complete=source is not None)
@@ -88,9 +88,9 @@ def performance(session, player_id, match):
     teams = {t["team_id"]: t.get("name") for t in snapshot["teams"]}
     tid = row["team_id"]
     opponent = match["away_team_id"] if tid == match["home_team_id"] else match["home_team_id"]
-    competition = session.get(Competition, match["competition_id"])
+    competition = session.get(Competition, match["competition_id"]) if competition_names is None else None
     return {"match_id": match["match_id"], "date": match["date"], "competition_id": match["competition_id"],
-            "competition_name": competition.name if competition else None, "season_id": match["season_id"],
+            "competition_name": competition_names.get(match["competition_id"]) if competition_names is not None else competition.name if competition else None, "season_id": match["season_id"],
             "team_id": tid, "team_name": teams.get(tid), "opponent_id": opponent, "opponent_name": teams.get(opponent),
             "started": row["started"], "substituted_on": row["substituted_on"],
             "substituted_off": row["substituted_off"], "playing_seconds": row["playing_seconds"],
