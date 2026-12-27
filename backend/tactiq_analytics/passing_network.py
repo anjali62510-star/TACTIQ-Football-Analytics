@@ -10,12 +10,19 @@ NETWORK_VERSION = "passing-network-1"
 def build_passing_network(snapshot: dict, *, events_complete: bool, team_id: int | None = None,
                           period: int | None = None) -> dict:
     data = build_pass_map(snapshot, events_complete=events_complete, team_id=team_id, period=period)
+    return network_from_map(snapshot, data, team_id)
+
+
+def network_from_map(snapshot, data, team_id=None):
+    """Build nodes and directed edges from a validated pass map."""
     complete = data["coverage_complete"]
     names = {p["player_id"]: p.get("name") for p in snapshot["players"]}
     team_names = {t["team_id"]: t.get("name") for t in snapshot["teams"]}
     edges, sent, received, team_completed, excluded = (Counter() for _ in range(5))
     origins = defaultdict(list)
     for r in data["records"]:
+        if team_id is not None and r["team_id"] != team_id:
+            continue
         if r["outcome"] != "complete":
             continue
         tid, src, dst = r["team_id"], r["player_id"], r["recipient_id"]

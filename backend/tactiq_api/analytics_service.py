@@ -2,7 +2,7 @@
 from sqlalchemy import select
 
 from backend.tactiq_analytics.passing import calculate_passing_analytics
-from backend.tactiq_analytics.passing_network import build_passing_network
+from backend.tactiq_analytics.passing_network_view import build_network_view
 from backend.tactiq_analytics.player import calculate_player_metrics
 from backend.tactiq_analytics.shot_map import build_shot_map
 from backend.tactiq_analytics.shots import calculate_shot_analytics, summarize
@@ -71,9 +71,10 @@ def shots(session, match_id, side=None, category=None):
             "map": shot_map, "selection": selection}
 
 
-def network(session, match_id, limit, offset):
+def network(session, match_id, limit, offset, team_id=None, player_id=None, min_volume=1):
     doc, source = load_snapshot(session, match_id)
-    data = build_passing_network(doc, events_complete=source is not None)
+    data = build_network_view(doc, events_complete=source is not None, team_id=team_id,
+                              player_id=player_id, min_volume=min_volume)
     data["source"] = source
     edges = data["edges"]
     data["edges"] = {"items": edges[offset:offset + limit], "total": len(edges), "limit": limit, "offset": offset}

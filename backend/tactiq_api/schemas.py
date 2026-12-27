@@ -100,6 +100,7 @@ class NetworkOut(BaseModel):
     nodes: list[dict[str, Any]]
     edges: Page[dict[str, Any]]
     warnings: list[str]
+    view: dict[str, Any]
 
 
 class TimelineEvent(BaseModel):

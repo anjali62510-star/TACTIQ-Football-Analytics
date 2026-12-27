@@ -2,8 +2,10 @@
 from datetime import date
 from typing import Literal, Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+
+from backend.tactiq_analytics.passing_network_view import NetworkFilterError
 
 from . import analytics_service, read_service
 from .catalog import with_names
@@ -64,8 +66,13 @@ def shots(match_id: int, db: DB, side: Literal["home", "away"] | None = None,
 
 
 @router.get("/matches/{match_id}/passing-network", response_model=NetworkOut, tags=["analytics"])
-def network(match_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
-    return analytics_service.network(db, match_id, limit, offset)
+def network(match_id: int, db: DB, limit: Limit = 50, offset: Offset = 0,
+            team_id: IdFilter = None, player_id: IdFilter = None,
+            min_volume: Annotated[int, Query(ge=1, le=1000)] = 1):
+    try:
+        return analytics_service.network(db, match_id, limit, offset, team_id, player_id, min_volume)
+    except NetworkFilterError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/matches/{match_id}/timeline", response_model=Page[TimelineEvent], tags=["matches"])
