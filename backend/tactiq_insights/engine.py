@@ -4,9 +4,11 @@ import json
 from collections import defaultdict
 
 from .rules import Thresholds, VERSION
+from .advanced_thresholds import AdvancedThresholds, RULESET_VERSION
+from .periods import add_period_insights
 
 
-def generate(snapshot, *, events_complete, thresholds=None):
+def generate(snapshot, *, events_complete, thresholds=None, advanced_thresholds=None):
     from backend.tactiq_analytics.team import calculate_team_metrics
     from backend.tactiq_analytics.player import calculate_player_metrics
     from backend.tactiq_analytics.shot_map import build_shot_map
@@ -15,6 +17,7 @@ def generate(snapshot, *, events_complete, thresholds=None):
     from backend.tactiq_analytics.shots import summarize as shot_summary
 
     t = thresholds or Thresholds()
+    advanced = advanced_thresholds or AdvancedThresholds()
     mid = snapshot["match"]["match_id"]
     team_data = calculate_team_metrics(snapshot, events_complete=events_complete)
     player_data = calculate_player_metrics(snapshot, events_complete=events_complete)
@@ -34,16 +37,19 @@ def generate(snapshot, *, events_complete, thresholds=None):
                 "entity_id": entity_id, "period": period, "event_ids": list(event_ids), "formula": formula}
 
     def emit(rule, category, title, explanation, evidence_rows, *, team_id=None, player_id=None,
-             strong=False, sample=0, sample_unit="events", context=None):
+             strong=False, sample=0, sample_unit="events", context=None, version=VERSION,
+             methodology=None, coverage=None):
         if any(e["value"] is None for e in evidence_rows):
             return
-        identity = json.dumps([VERSION, mid, rule, team_id, player_id, context], separators=(",", ":"))
+        identity = json.dumps([version, mid, rule, team_id, player_id, context], separators=(",", ":"))
         iid = hashlib.sha256(identity.encode()).hexdigest()[:24]
         insights.append({"insight_id": iid, "match_id": mid, "team_id": team_id, "player_id": player_id,
             "category": category, "title": title, "explanation": explanation, "evidence": evidence_rows,
-            "significance": "strong" if strong else "notable", "rule_id": rule, "rule_version": VERSION,
+            "significance": "strong" if strong else "notable", "rule_id": rule, "rule_version": version,
             "sample_size": sample, "sample_unit": sample_unit, "coverage_complete": True,
-            "limitations": ["Descriptive event statistics do not establish tactical intent or causation."]})
+            "limitations": ["Descriptive event statistics do not establish tactical intent or causation."] +
+                (["Single-match goals minus xG cannot establish finishing ability."] if rule == "goals_xg_gap" else []),
+            "methodology": methodology or "docs/methodology/tactical-insights.md", "coverage": coverage})
 
     def te(tid, metric, value, unit="count", dataset="team", **kw):
         return evidence(metric, value, unit, dataset, tid, **kw)
@@ -226,8 +232,9 @@ def generate(snapshot, *, events_complete, thresholds=None):
                   evidence("key_pass_share",m["key_passes"]/total,"share","player",pid,
                            formula="player key passes / team key passes")],
                  team_id=tid, player_id=pid, sample=total, sample_unit="team key passes")
+    add_period_insights(shot_map, advanced, emit)
     insights.sort(key=lambda r: (r["category"], r["rule_id"], r["team_id"] or 0, r["player_id"] or 0, r["insight_id"]))
     if len({r["insight_id"] for r in insights}) != len(insights):
         raise ValueError("Duplicate insight identity")
-    return {"match_id": mid, "rule_version": VERSION, "thresholds": vars(t), "insights": insights,
+    return {"match_id": mid, "rule_version": RULESET_VERSION, "thresholds": {**vars(t), **vars(advanced)}, "insights": insights,
             "warnings": warnings}

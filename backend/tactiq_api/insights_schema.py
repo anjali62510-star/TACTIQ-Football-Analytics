@@ -14,6 +14,7 @@ class InsightEvidence(BaseModel):
     period: int | None
     event_ids: list[str]
     formula: str | None
+    zone: str | None = None
 
 class TacticalInsight(BaseModel):
     insight_id: str
@@ -33,6 +34,8 @@ class TacticalInsight(BaseModel):
     sample_unit: str
     coverage_complete: bool
     limitations: list[str]
+    methodology: str | None = None
+    coverage: dict[str, int | float] | None = None
 
 class InsightPage(BaseModel):
     match_id: int
