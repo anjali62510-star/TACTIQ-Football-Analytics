@@ -4,7 +4,7 @@ import type { Match } from '../../api/client'
 import { useResource } from '../../api/useResource'
 import { RequestState } from '../../components/RequestState'
 import { Badge, Panel, SectionHeader, StateMessage } from '../../components/ui'
-import { categoryLabels, periodClock, shotPosition } from './geometry'
+import { categoryLabels, formatShotMetric, periodClock, shotPosition } from './geometry'
 import { ShotPitch, ShotShape } from './ShotPitch'
 import type { ShotCategory, ShotMetrics, ShotResponse, ShotSide } from './types'
 import './shot-analysis.css'
@@ -16,9 +16,6 @@ const metricLabels: { key: keyof ShotMetrics; label: string; decimals?: number }
   { key: 'shots_off_target', label: 'Off target' }, { key: 'xg', label: 'Total xG', decimals: 2 },
   { key: 'average_xg_per_shot', label: 'xG / shot', decimals: 2 },
 ]
-function value(n: number | null, digits = 0) {
-  return n == null || !Number.isFinite(n) ? 'Unavailable' : n.toFixed(digits)
-}
 
 export function ShotAnalysis({ match }: { match: Match }) {
   const [side, setSide] = useState<ShotSide | ''>('')
@@ -58,7 +55,7 @@ export function ShotAnalysis({ match }: { match: Match }) {
     </StateMessage> : <>
       <div className="shot-stat-grid" aria-label="Filtered shot statistics">
         {metricLabels.map(m => <div className="shot-stat" key={m.key}><span>{m.label}</span>
-          <strong>{value(data.selection.metrics[m.key], m.decimals)}</strong></div>)}
+          <strong>{formatShotMetric(data.selection.metrics[m.key], m.decimals)}</strong></div>)}
       </div>
       {data.selection.metrics.xg == null && records.length > 0 && <p className="coverage-warning">
         xG totals and averages are unavailable because at least one selected shot lacks xG.</p>}
@@ -87,7 +84,7 @@ export function ShotAnalysis({ match }: { match: Match }) {
               <div><dt>Team</dt><dd>{detail.team_name || 'Unavailable'}</dd></div>
               <div><dt>Period / minute</dt><dd>{detail.period} / {periodClock(detail.timestamp) ?? 'Unavailable'} (period clock)</dd></div>
               <div><dt>Outcome</dt><dd>{detail.outcome?.name || 'Unavailable'}</dd></div>
-              <div><dt>xG</dt><dd>{value(detail.xg, 3)}</dd></div>
+              <div><dt>xG</dt><dd>{formatShotMetric(detail.xg, 3)}</dd></div>
               <div><dt>Shot type</dt><dd>{detail.shot_type || 'Unavailable'}</dd></div>
               <div><dt>Body part</dt><dd>{detail.body_part || 'Unavailable'}</dd></div>
               {!shotPosition(detail.location) && <div><dt>Location</dt><dd>Unavailable</dd></div>}
@@ -97,7 +94,7 @@ export function ShotAnalysis({ match }: { match: Match }) {
       <div className="shot-team-comparison"><h3>Team comparison</h3>
         <div>{data.selection.teams.filter(t => !side || t.team_id === (side === 'home' ? match.home_team_id : match.away_team_id)).map(t =>
           <div className="shot-team-card" key={t.team_id}><strong>{t.team_name || 'Team ' + t.team_id}</strong>
-            <span>{value(t.metrics.shots)} shots</span><span>{value(t.metrics.xg, 2)} xG</span>
+            <span>{formatShotMetric(t.metrics.shots)} shots</span><span>{formatShotMetric(t.metrics.xg, 2)} xG</span>
           </div>)}</div>
       </div>
       <div className="method-note"><div><Badge tone="cyan">Source metrics</Badge>

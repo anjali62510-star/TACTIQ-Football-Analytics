@@ -115,3 +115,23 @@ class RealApiTests(unittest.TestCase):
                     for key in ("period", "timestamp", "elapsed_ms", "team_id", "player_id"):
                         self.assertEqual(item[key], source[key])
                 self.assertEqual(self.get(f"/matches/{mid}/timeline?offset={page['total']}&limit=1")["items"], [])
+
+    def test_shot_selection_and_details(self):
+        from backend.tactiq_analytics.shots import summarize
+        for doc in self.docs:
+            mid = doc["match"]["match_id"]
+            with self.subTest(match=mid):
+                base = self.get(f"/matches/{mid}/shots")
+                players = {p["player_id"]: p["name"] for p in doc["players"]}
+                for record in base["map"]["records"]:
+                    self.assertEqual(record["player_name"], players.get(record["player_id"]))
+                for side, category in (("home", "goal"), ("away", "saved"), ("home", "blocked")):
+                    response = self.get(f"/matches/{mid}/shots?side={side}&category={category}")
+                    records = [r for r in base["map"]["records"]
+                               if r["side"] == side and r["category"] == category]
+                    self.assertEqual(response["selection"]["metrics"], summarize(records, complete=True))
+                    self.assertEqual(response["selection"]["side"], side)
+                    self.assertEqual(response["selection"]["category"], category)
+                    self.assertEqual(sum(t["metrics"]["shots"] for t in response["selection"]["teams"]), len(records))
+        self.assertEqual(self.client.get("/api/v1/matches/8658/shots?category=invalid").status_code, 422)
+        self.assertEqual(self.client.get("/api/v1/matches/8658/shots?side=invalid").status_code, 422)

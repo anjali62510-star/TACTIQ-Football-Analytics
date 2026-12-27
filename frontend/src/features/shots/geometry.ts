@@ -19,3 +19,7 @@ export function periodClock(timestamp: string | null) {
   const match = timestamp?.match(/^(\d+):(\d{2}):(\d{2})/)
   return match ? Math.floor((Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3])) / 60) + 1 : null
 }
+
+export function formatShotMetric(value: number | null, digits = 0) {
+  return value == null || !Number.isFinite(value) ? 'Unavailable' : value.toFixed(digits)
+}
