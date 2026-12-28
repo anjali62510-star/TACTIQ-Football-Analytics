@@ -267,3 +267,18 @@ def scout_evidence(player_id: Annotated[int, ApiPath(ge=1)], db: DB, team_id: Id
                    match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
     result = scout_report(db, player_id, team_id, competition_id, season_id, match_id)
     return {k: result[k] for k in ("player_id", "participation", "findings", "matches", "warnings")}
+
+
+from . import opposition_service
+from .opposition_schema import OppositionReport
+
+
+@router.get("/opposition/{team_id}", response_model=OppositionReport, tags=["opposition"])
+def opposition(team_id: Annotated[int, ApiPath(ge=1)], db: DB, competition_id: IdFilter = None,
+               season_id: IdFilter = None, side: Literal["home", "away"] | None = None,
+               match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+    try:
+        return opposition_service.analyze(db, team_id, competition_id=competition_id,
+            season_id=season_id, side=side, match_ids=match_id)
+    except (scouting_service.ScoutingInputError, player_scouting.ScoutingFilterError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
