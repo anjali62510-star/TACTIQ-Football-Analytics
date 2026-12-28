@@ -1,0 +1,19 @@
+.quality-workspace,.quality-stack,.quality-tab {display:grid;gap:1rem;min-width:0}
+.quality-workspace .panel {min-width:0}
+.quality-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.8rem}
+.quality-filters,.quality-actions {display:flex;flex-wrap:wrap;align-items:end;gap:.7rem}
+.quality-filters .field {flex:1 1 150px;min-width:0}
+.quality-actions {align-items:center;margin-top:1rem}
+.quality-controls p {margin-bottom:0;color:var(--muted,#91a4bc)}
+.quality-bars {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem}
+.quality-bar-label {display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.quality-bars progress {width:100%;height:.65rem;accent-color:#00e5ff}
+.quality-module {background:#111a2b;border:1px solid #30415b;border-radius:.75rem;padding:1rem;min-width:0;overflow-wrap:anywhere}
+.quality-module h3 {margin-top:0}
+.quality-module dl {display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+.quality-module dt {color:#91a4bc}
+.quality-module dd {margin:0;overflow-wrap:anywhere}
+.quality-ids {display:block;max-width:24rem;overflow-wrap:anywhere;color:#91a4bc}
+.quality-tab .table-scroll {max-width:100%;overflow:auto}
+@media(max-width:600px){.quality-filters {align-items:stretch;flex-direction:column}
+.quality-filters .field {flex:auto;width:100%}.quality-workspace .tabs {overflow-x:auto;max-width:100%}}

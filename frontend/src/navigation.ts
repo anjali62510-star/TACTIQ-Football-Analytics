@@ -13,5 +13,6 @@ export const navigation: { id: string; label: string; icon: IconName; group: str
   { id: 'scouting', label: 'Scouting Intelligence', icon: 'lab', group: 'Analysis', description: 'Explore recurring team patterns across matches.' },
   { id: 'brief', label: 'Intelligence Brief', icon: 'brief', group: 'Analysis', description: 'Generate source-backed match reports.' },
   { id: 'methodology', label: 'Methodology', icon: 'book', group: 'Reference', description: 'The methodology library is planned for a later milestone.' },
+  { id: 'data-quality', label: 'Data Quality', icon: 'layers', group: 'Reference', description: 'Inspect data integrity and analytics reliability.' },
   { id: 'foundation', label: 'Design System', icon: 'layers', group: 'Reference', description: 'Frontend component foundation.' },
 ]

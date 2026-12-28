@@ -15,6 +15,7 @@ import { ScoutingIntelligence } from './pages/ScoutingIntelligence'
 import { PlayerScouting } from './pages/PlayerScouting'
 import { OppositionAnalysis } from './pages/OppositionAnalysis'
 import { CompetitionIntelligence } from './pages/CompetitionIntelligence'
+import { DataQuality } from './pages/DataQuality'
 
 function route() {
   const hash = window.location.hash.slice(1)
@@ -59,7 +60,7 @@ export default function App() {
       </div>
       {location.matchId !== null && <MatchCenter key={location.matchId} id={location.matchId} />}
     </> : location.page === 'teams' ? (location.teamId !== null ? <TeamProfile key={location.teamId} id={location.teamId} /> : <TeamDirectory />) : location.page === 'players' ? (location.playerId !== null ? <PlayerProfile key={location.playerId} id={location.playerId} /> : <PlayerDirectory />) :
-      location.page === 'competition-intelligence' ? <CompetitionIntelligence key={window.location.hash} /> : location.page === 'opposition' ? <OppositionAnalysis /> : location.page === 'player-scouting' ? <PlayerScouting key={window.location.hash} /> : location.page === 'scouting' ? <ScoutingIntelligence /> : location.page === 'brief' ? <IntelligenceBrief /> : location.page === 'compare' ? <ComparisonStudio /> : location.page === 'foundation' ? <Foundation /> : <>
+      location.page === 'data-quality' ? <DataQuality /> : location.page === 'competition-intelligence' ? <CompetitionIntelligence key={window.location.hash} /> : location.page === 'opposition' ? <OppositionAnalysis /> : location.page === 'player-scouting' ? <PlayerScouting key={window.location.hash} /> : location.page === 'scouting' ? <ScoutingIntelligence /> : location.page === 'brief' ? <IntelligenceBrief /> : location.page === 'compare' ? <ComparisonStudio /> : location.page === 'foundation' ? <Foundation /> : <>
         <PageHeader eyebrow="Planned workspace" title={item?.label ?? 'Workspace'}
           description={item?.description ?? 'This page is planned for a later milestone.'} />
         <Panel><StateMessage kind="empty" title="Coming in a later milestone">
