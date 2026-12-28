@@ -8,7 +8,7 @@ TACTIQ is a student football analytics platform designed to turn real match even
 
 ## Project status
 
-The local StatsBomb ingestion pipeline, analytics, FastAPI, Match Explorer, Match Center, profiles, comparison workspace, tactical insights, Intelligence Brief and cross-match team and player scouting, and opposition preparation are available. AI explanations are optional and require server-side provider configuration.
+The local StatsBomb ingestion pipeline, analytics, FastAPI, Match Explorer, Match Center, profiles, comparison workspace, tactical insights, Intelligence Brief and cross-match team and player scouting, opposition preparation and competition intelligence are available. AI explanations are optional and require server-side provider configuration.
 
 ## Stack
 
@@ -61,3 +61,5 @@ See [frontend design system](docs/frontend/design-system.md) for local setup and
 See [Player Scouting](docs/frontend/player-scouting.md), [methodology](docs/methodology/player-scouting.md) and [API endpoints](docs/api/player-scouting.md).
 
 See [Opposition Analysis](docs/frontend/opposition-analysis.md), [methodology](docs/methodology/opposition-analysis.md) and [API](docs/api/opposition-analysis.md).
+
+See [Competition Intelligence](docs/frontend/competition-intelligence.md), [methodology](docs/methodology/competition-intelligence.md) and [API](docs/api/competition-intelligence.md).
