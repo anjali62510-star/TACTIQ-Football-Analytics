@@ -1,0 +1,4 @@
+.opposition-result > .panel, .opposition-result > .scout-section { margin-top:var(--space-5); }
+.opposition-actions { display:flex; flex-wrap:wrap; gap:var(--space-4); align-items:center; margin:var(--space-4) 0; }
+.opposition-player-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:var(--space-4); }
+@media print { .opposition-workspace-controls, .opposition-result, .opposition-actions { display:none !important; } }

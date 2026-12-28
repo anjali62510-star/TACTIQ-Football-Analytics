@@ -8,6 +8,7 @@ export const navigation: { id: string; label: string; icon: IconName; group: str
   { id: 'players', label: 'Player Profiles', icon: 'player', group: 'Analysis', description: 'Explore source-backed player performance.' },
   { id: 'player-scouting', label: 'Player Scouting', icon: 'player', group: 'Analysis', description: 'Explore cross-match player evidence.' },
   { id: 'compare', label: 'Comparison Studio', icon: 'compare', group: 'Analysis', description: 'Compare source-backed team and player performance.' },
+  { id: 'opposition', label: 'Opposition Analysis', icon: 'brief', group: 'Analysis', description: 'Prepare evidence-backed opposition reports.' },
   { id: 'scouting', label: 'Scouting Intelligence', icon: 'lab', group: 'Analysis', description: 'Explore recurring team patterns across matches.' },
   { id: 'brief', label: 'Intelligence Brief', icon: 'brief', group: 'Analysis', description: 'Generate source-backed match reports.' },
   { id: 'methodology', label: 'Methodology', icon: 'book', group: 'Reference', description: 'The methodology library is planned for a later milestone.' },
