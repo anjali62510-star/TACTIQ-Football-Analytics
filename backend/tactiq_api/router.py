@@ -212,3 +212,58 @@ def scouting(team_id: Annotated[int, ApiPath(ge=1)], db: DB, competition_id: IdF
                                         side=side, match_ids=match_id, thresholds=thresholds)
     except (scouting_service.ScoutingInputError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# Player scouting uses the same imported snapshots and match metric definitions as Player Profiles.
+from . import player_scouting_service as player_scouting
+from .player_scouting_schema import DirectoryPage as ScoutDirectory, PlayerReport as ScoutReport, HistoryPage as ScoutHistory, EvidenceReport as ScoutEvidence
+
+
+@router.get("/player-scouting", response_model=ScoutDirectory, tags=["player scouting"])
+def scout_directory(db: DB, limit: Limit = 24, offset: Offset = 0,
+                    q: Annotated[str | None, Query(max_length=100)] = None,
+                    team_id: IdFilter = None, competition_id: IdFilter = None, season_id: IdFilter = None,
+                    position: Annotated[str | None, Query(max_length=100)] = None,
+                    min_appearances: Annotated[int, Query(ge=0, le=100)] = 0,
+                    min_estimated_minutes: Annotated[float | None, Query(ge=0, le=20000)] = None,
+                    sort: str = "name", order: Literal["asc", "desc"] = "asc"):
+    try:
+        return player_scouting.directory(db, limit=limit, offset=offset, q=q, team_id=team_id,
+            competition_id=competition_id, season_id=season_id, position=position,
+            min_appearances=min_appearances, min_estimated_minutes=min_estimated_minutes, sort=sort, order=order)
+    except player_scouting.ScoutingFilterError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def scout_scope(team_id, competition_id, season_id, match_id):
+    return dict(team_id=team_id, competition_id=competition_id, season_id=season_id, match_ids=match_id)
+
+
+def scout_report(db, player_id, team_id, competition_id, season_id, match_id):
+    try:
+        return player_scouting.report(db, player_id, **scout_scope(team_id, competition_id, season_id, match_id))
+    except player_scouting.ScoutingFilterError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/player-scouting/{player_id}", response_model=ScoutReport, tags=["player scouting"])
+def scout_player(player_id: Annotated[int, ApiPath(ge=1)], db: DB, team_id: IdFilter = None,
+                 competition_id: IdFilter = None, season_id: IdFilter = None,
+                 match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+    return scout_report(db, player_id, team_id, competition_id, season_id, match_id)
+
+
+@router.get("/player-scouting/{player_id}/matches", response_model=ScoutHistory, tags=["player scouting"])
+def scout_history(player_id: Annotated[int, ApiPath(ge=1)], db: DB, limit: Limit = 50, offset: Offset = 0,
+                  team_id: IdFilter = None, competition_id: IdFilter = None, season_id: IdFilter = None,
+                  match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+    rows = scout_report(db, player_id, team_id, competition_id, season_id, match_id)["matches"]
+    return dict(items=rows[offset:offset+limit], total=len(rows), limit=limit, offset=offset)
+
+
+@router.get("/player-scouting/{player_id}/evidence", response_model=ScoutEvidence, tags=["player scouting"])
+def scout_evidence(player_id: Annotated[int, ApiPath(ge=1)], db: DB, team_id: IdFilter = None,
+                   competition_id: IdFilter = None, season_id: IdFilter = None,
+                   match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+    result = scout_report(db, player_id, team_id, competition_id, season_id, match_id)
+    return {k: result[k] for k in ("player_id", "participation", "findings", "matches", "warnings")}
