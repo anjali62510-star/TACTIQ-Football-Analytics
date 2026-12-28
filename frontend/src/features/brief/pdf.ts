@@ -8,7 +8,7 @@ function pdfText(text: string) {
     .replace(/·/g, ' / ').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '?')
 }
 
-export function createBriefPdf(view: BriefView) {
+export function createBriefPdf(view: BriefView, documentTitle = 'Intelligence Brief') {
   const doc = new jsPDF({ unit:'mm', format:'a4', compress:true })
   let y = 20
   const margin = 16
@@ -21,7 +21,7 @@ export function createBriefPdf(view: BriefView) {
       rowPageBreak:'auto' })
     y = (doc as jsPDF & { lastAutoTable: { finalY:number } }).lastAutoTable.finalY + 6
   }
-  block('TACTIQ / Intelligence Brief', [view.title, view.score, view.context, view.provenance])
+  block('TACTIQ / ' + documentTitle, [view.title, view.score, view.context, view.provenance])
   for (const section of view.sections) {
     block(section.title, section.paragraphs)
     for (const table of section.tables) {

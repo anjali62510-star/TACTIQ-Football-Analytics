@@ -282,3 +282,18 @@ def opposition(team_id: Annotated[int, ApiPath(ge=1)], db: DB, competition_id: I
             season_id=season_id, side=side, match_ids=match_id)
     except (scouting_service.ScoutingInputError, player_scouting.ScoutingFilterError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+from . import opposition_brief
+from .opposition_schema import PreparationBrief
+
+
+@router.get("/opposition/{team_id}/brief", response_model=PreparationBrief, tags=["opposition"])
+def opposition_preparation_brief(team_id: Annotated[int, ApiPath(ge=1)], db: DB,
+        competition_id: IdFilter = None, season_id: IdFilter = None, side: Literal["home", "away"] | None = None,
+        match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+    try:
+        return opposition_brief.assemble(db, team_id, competition_id=competition_id,
+            season_id=season_id, side=side, match_ids=match_id)
+    except (scouting_service.ScoutingInputError, player_scouting.ScoutingFilterError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

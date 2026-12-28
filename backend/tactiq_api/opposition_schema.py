@@ -36,3 +36,30 @@ class OppositionReport(BaseModel):
     contributors: list[Contributor]
     match_observations: list[MatchObservation]
     limitations: list[str]
+
+
+class BriefTable(BaseModel):
+    headers: list[str]
+    rows: list[list[str]]
+
+
+class BriefFinding(BaseModel):
+    id: str
+    title: str
+    lines: list[str]
+
+
+class BriefSection(BaseModel):
+    id: str
+    title: str
+    paragraphs: list[str]
+    tables: list[BriefTable]
+    findings: list[BriefFinding]
+
+
+class PreparationBrief(BaseModel):
+    title: str
+    score: str
+    context: str
+    provenance: str
+    sections: list[BriefSection]
