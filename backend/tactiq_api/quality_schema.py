@@ -38,6 +38,7 @@ class Audit(BaseModel):
     source_revision: str | None
     declared_complete: bool
     reconciliation: dict[str, str]
+    modules: dict[str, dict[str, int | bool | None]]
 
 
 class Report(BaseModel):
@@ -50,6 +51,7 @@ class Report(BaseModel):
     issues: list[Issue]
     audits: list[Audit]
     limitations: list[str]
+    rules: dict[str, str]
 
 
 class RunSummary(BaseModel):
@@ -68,6 +70,7 @@ class QualityOverview(BaseModel):
     source_revisions: list[str]
     ingestion_status: dict[str, int] | None
     matches_with_provenance: int
+    latest_ingestion_at: str | None
     latest_run: RunSummary | None
 
 

@@ -29,6 +29,7 @@ function OverviewPanel({data,run}:{data:Overview;run:string|null}) {
         value={number(v)} note="Imported records" />)}</div>
       <p>Matches with provenance · {number(data.matches_with_provenance)} / {number(data.counts.matches)}</p>
       <p>Source revisions · {data.source_revisions.length?data.source_revisions.join(', '):'Unavailable'}</p>
+      <p>Latest recorded ingestion · {data.latest_ingestion_at || 'Unavailable'}</p>
       <p>Failed ingestion status · {data.ingestion_status==null?'Unavailable in the current ingestion records':'Available'}</p>
     </Panel>
     <Panel><SectionHeader title="Field coverage" description="Present values divided by records in each source table." />

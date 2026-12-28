@@ -20,6 +20,27 @@ LIMITATIONS = [
     "An ingestion run indicates declared source coverage, not proof that every source event exists.",
     "Integrity checks describe the local database at run time; validation never repairs records.",
 ]
+RULES = {
+    "database_integrity": "SQLite integrity check failure",
+    "foreign_key": "SQLite foreign key violation",
+    "snapshot_invalid": "Stored match cannot be assembled",
+    "duplicate_event": "Duplicate event ID within a match",
+    "event_team": "Event team outside the match",
+    "event_player": "Attributed player outside the team lineup",
+    "missing_event_team": "Pass or shot lacks a team",
+    "missing_event_player": "Pass or shot lacks player attribution",
+    "event_location": "Invalid event coordinates",
+    "end_location": "Invalid pass or shot end coordinates",
+    "timestamp": "Invalid period or inconsistent event clock",
+    "subtype_reference": "Event subtype missing or mismatched",
+    "event_link": "Event link references an absent event",
+    "missing_xg": "Shot has no supplied xG",
+    "shot_outcome": "Unclassified shot outcome",
+    "invalid_xg": "Invalid supplied xG",
+    "pass_outcome": "Unclassified pass outcome",
+    "metric_reconciliation": "Equivalent metric totals disagree",
+    "analytics_unavailable": "Analytics reconciliation could not run",
+}
 METHODS = {
     "Team performance": "team-match", "Player performance": "player-match",
     "Shot analytics": "shot-analytics", "Passing analytics": "passing-analytics",
@@ -55,6 +76,7 @@ def overview(db):
         },
         "source_revisions": sorted(set(db.scalars(select(IngestionRun.source_revision).distinct()))),
         "ingestion_status": None,  # The existing ingestion table records successful imports only.
+        "latest_ingestion_at": (lambda v: v.isoformat() if v else None)(db.scalar(select(func.max(IngestionRun.created_at)))),
         "matches_with_provenance": db.scalar(select(func.count(func.distinct(IngestionRun.match_id)))) or 0,
     }
 
@@ -63,6 +85,50 @@ def valid_location(loc):
     return (isinstance(loc, (list, tuple)) and len(loc) >= 2
             and all(type(v) in (int, float) and math.isfinite(v) for v in loc[:2])
             and 0 <= loc[0] <= 120 and 0 <= loc[1] <= 80)
+
+
+def module_coverage(snapshot, source, reconciliation, missing_xg, unknown_shots, unknown_passes):
+    """Audit the existing calculation inputs and execute insight/aggregate primitives."""
+    from backend.tactiq_insights import generate
+    from backend.tactiq_analytics.competition import match_facts
+    from backend.tactiq_analytics.cross_match import aggregate
+    from backend.tactiq_analytics.player_scouting import summarize, appearance
+
+    complete = source is not None and bool(snapshot["events"])
+    events = snapshot["events"]
+    players = {r["player_id"] for r in snapshot["lineups"]}
+    team_missing = sum(e["team_id"] is None for e in events if e["event_type_name"] in ("Pass", "Shot"))
+    player_missing = sum(e["player_id"] is None for e in events if e["event_type_name"] in ("Pass", "Shot"))
+    result = {}
+    def put(name, observations, missing=None, unknown=None, available=None):
+        result[name] = {"observations": observations, "missing": missing, "unknown": unknown,
+                        "available": available}
+    put("Team performance", 2 if complete else 0, team_missing, None,
+        complete and reconciliation.get("team") in ("pass", "partial"))
+    put("Player performance", len(players) if complete else 0, player_missing, None,
+        complete and reconciliation.get("player") in ("pass", "partial"))
+    put("Shot analytics", len(snapshot["shots"]) if complete else 0, missing_xg, unknown_shots,
+        complete and reconciliation.get("shot") in ("pass", "partial"))
+    put("Passing analytics", len(snapshot["passes"]) if complete else 0, None, unknown_passes,
+        complete and reconciliation.get("passing") in ("pass", "partial"))
+    try:
+        insights = generate(snapshot, events_complete=complete)
+        put("Tactical insights", len(insights["insights"]), None, None, complete)
+        facts = match_facts(snapshot, source)
+        put("Competition intelligence", 1 if complete else 0, None, None, complete)
+        for team in facts["teams"]:
+            aggregate([{"metrics": team["metrics"]}])
+        put("Team scouting", len(facts["teams"]) if complete else 0, None, None, complete)
+        put("Opposition analysis", len(facts["teams"]) if complete else 0, None, None, complete)
+        played = [r for r in facts["players"] if appearance(r) is True]
+        for row in facts["players"]:
+            summarize([row])
+        put("Player scouting", len(played) if complete else 0,
+            len(facts["players"]) - len(played), None, complete and bool(played))
+    except (ValueError, KeyError, TypeError, StopIteration):
+        # Unexecuted modules remain unavailable rather than receiving invented counts.
+        pass
+    return result
 
 
 def validate(db, match_id=None):
@@ -108,6 +174,13 @@ def validate(db, match_id=None):
                       mid, eid, "Compare the source export and import keys.")
         for e in events:
             eid = e["event_id"]
+            if e["event_type_name"] in ("Pass", "Shot"):
+                if e["team_id"] is None:
+                    issue("missing_event_team", "critical", "Pass or shot has no team reference.", "event",
+                          mid, eid, "Check the source team ID.")
+                if e["player_id"] is None:
+                    issue("missing_event_player", "informational", "Pass or shot lacks player attribution.", "event",
+                          mid, eid, "Keep player-level attribution unavailable until the source is verified.")
             if e["team_id"] is not None and e["team_id"] not in teams:
                 issue("event_team", "critical", "Event team is outside the match.", "event", mid, eid,
                       "Check the match and team source IDs.")
@@ -125,6 +198,11 @@ def validate(db, match_id=None):
                 issue("timestamp", "warning", "Invalid or inconsistent period timestamp.", "event", mid, eid,
                       "Compare timestamp and elapsed milliseconds with the source.")
         for table, expected in (("passes", "Pass"), ("shots", "Shot"), ("substitutions", "Substitution")):
+            subtype_ids = {r["event_id"] for r in snapshot[table]}
+            for e in events:
+                if e["event_type_name"] == expected and e["event_id"] not in subtype_ids:
+                    issue("subtype_reference", "critical", "Event subtype is missing or mismatched.", table,
+                          mid, e["event_id"], "Inspect the event and subtype source records.")
             for r in snapshot[table]:
                 e = by_id.get(r["event_id"])
                 if not e or e["event_type_name"] != expected:
@@ -168,17 +246,19 @@ def validate(db, match_id=None):
         except (ValueError, KeyError, TypeError, StopIteration):
             issue("analytics_unavailable", "warning", "Analytics could not be reconciled.", "match", mid,
                   mid, "Inspect source coverage and metric validation errors.")
+        missing_xg = sum(s["xg"] is None for s in snapshot["shots"])
+        module_audit = module_coverage(snapshot, source, reconciliation, missing_xg, unknown_shot, unknown_pass)
         audits.append({"match_id": mid, "events": len(events), "players": len(snapshot["players"]),
             "shots": len(snapshot["shots"]), "passes": len(snapshot["passes"]),
             "missing_xg": missing_xg, "unknown_shots": unknown_shot, "unknown_passes": unknown_pass,
             "missing_location": sum(e["location"] is None for e in events),
             "missing_player": sum(e["player_id"] is None for e in events),
             "source_revision": source.get("source_revision") if source else None,
-            "declared_complete": source is not None, "reconciliation": reconciliation})
+            "declared_complete": source is not None, "reconciliation": reconciliation, "modules": module_audit})
     rows = sorted(issues.values(), key=lambda x: (x["severity"], x["id"]))
     for row in rows:
         row["source_ids"].sort()
     return {"generated_at": stamp, "rules_version": VERSION, "match_id": match_id,
             "match_ids": ids, "severity_counts": {s: sum(i["severity"] == s for i in rows)
             for s in ("critical", "warning", "informational")}, "issues": rows,
-            "audits": audits, "limitations": LIMITATIONS}
+            "audits": audits, "rules": RULES, "limitations": LIMITATIONS}

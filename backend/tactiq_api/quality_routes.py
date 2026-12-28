@@ -58,14 +58,14 @@ def report(db: DB, request: Request, run_id: UUID | None = None, format: Literal
         return item
     out = io.StringIO(newline="")
     writer = csv.writer(out)
-    writer.writerow(["run_id", "generated_at", "rules_version", "match_scope", "limitations",
+    writer.writerow(["run_id", "generated_at", "rules_version", "match_scope", "limitations", "validation_rules",
                      "issue_id", "rule", "severity", "entity", "match_id", "count", "description", "investigation", "source_ids"])
     def safe(value):
         value = str(value) if value is not None else ""
         return "'" + value if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
     for issue in item["issues"] or [{}]:
         row = [item["run_id"], item["generated_at"], item["rules_version"],
-               json.dumps(item["match_ids"]), " | ".join(item["limitations"]),
+               json.dumps(item["match_ids"]), " | ".join(item["limitations"]), json.dumps(item["rules"], sort_keys=True),
                issue.get("id"), issue.get("rule"), issue.get("severity"), issue.get("entity"),
                issue.get("match_id"), issue.get("count"), issue.get("description"),
                issue.get("investigation"), " | ".join(issue.get("source_ids", []))]

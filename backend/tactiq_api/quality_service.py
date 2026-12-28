@@ -71,34 +71,22 @@ def reliability(db, request, run_id):
     if not report:
         return {"run_id": None, "modules": [], "limitations": engine.LIMITATIONS}
     audits = report["audits"]
-    ready = [a for a in audits if a["declared_complete"] and a["events"]]
-    n = len(ready)
-    events = sum(a["events"] for a in ready)
-    players = sum(a["players"] for a in ready)
-    shots = sum(a["shots"] for a in ready)
-    passes = sum(a["passes"] for a in ready)
-    xg = sum(a["missing_xg"] for a in ready)
-    sp = sum(a["unknown_shots"] for a in ready)
-    pp = sum(a["unknown_passes"] for a in ready)
     modules = []
     for name, method in engine.METHODS.items():
-        is_shot = name == "Shot analytics"
-        is_pass = name == "Passing analytics"
-        observations = shots if is_shot else passes if is_pass else players if "Player" in name else events
-        missing = xg if is_shot else None
-        unknown = sp if is_shot else pp if is_pass else None
-        group = {"Team performance": "team", "Player performance": "player",
-                 "Shot analytics": "shot", "Passing analytics": "passing"}.get(name)
-        available = (None if not audits else bool(n) and
-                     (all(a["reconciliation"].get(group) in ("pass", "partial") for a in ready)
-                      if group else True))
-        modules.append({"module": name, "source_matches": n, "sample_size": len(audits),
-            "available_observations": observations, "missing_required_fields": missing,
-            "unavailable_classifications": unknown, "calculation_available": available,
+        entries = [a.get("modules", {}).get(name) for a in audits]
+        recorded = [e for e in entries if e is not None]
+        def sum_field(field):
+            values = [e[field] for e in recorded if e[field] is not None]
+            return sum(values) if values else None
+        available = [e["available"] for e in recorded if e["available"] is not None]
+        modules.append({"module": name, "source_matches": sum(a["declared_complete"] and bool(a["events"]) for a in audits),
+            "sample_size": len(audits), "available_observations": sum_field("observations") or 0,
+            "missing_required_fields": sum_field("missing"), "unavailable_classifications": sum_field("unknown"),
+            "calculation_available": all(available) if available and len(available) == len(audits) else None,
             "methodology": "docs/methodology/" + method + ".md",
-            "limitations": ["Availability indicates input eligibility and, for core metrics, reconciliation; individual metrics may remain unavailable.",
-                            "Cross-match findings require sufficient comparable matches."] if name in
-                ("Team scouting", "Player scouting", "Opposition analysis", "Competition intelligence") else
+            "limitations": ["Availability describes the audited calculation inputs and primitives.",
+                            "Cross-match findings require sufficient comparable matches; a zero finding count is valid."]
+                if name in ("Team scouting", "Player scouting", "Opposition analysis", "Competition intelligence") else
                 ["Missing optional fields can make individual metrics unavailable."]})
     return {"run_id": report["run_id"], "modules": modules, "limitations": engine.LIMITATIONS}
 

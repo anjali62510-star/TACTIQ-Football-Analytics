@@ -5,9 +5,9 @@ export interface Run { run_id:string; generated_at:string; rules_version:string;
   severity_counts:Record<Severity,number>; comparison?:{ previous_run_id:string; new:number; resolved:number; changed:number }|null }
 export interface Coverage { present:number; total:number }
 export interface Overview { counts:Record<string,number>; coverage:Record<string,Coverage>; source_revisions:string[];
-  ingestion_status:Record<string,number>|null; matches_with_provenance:number; latest_run:Run|null }
+  latest_ingestion_at:string|null; ingestion_status:Record<string,number>|null; matches_with_provenance:number; latest_run:Run|null }
 export interface Page<T> { items:T[]; total:number; limit:number; offset:number }
-export interface Report extends Run { issues:Issue[]; limitations:string[]; audits:{match_id:number; events:number;
+export interface Report extends Run { rules:Record<string,string>; issues:Issue[]; limitations:string[]; audits:{match_id:number; events:number;
   players:number; shots:number; passes:number; missing_xg:number; unknown_shots:number; unknown_passes:number;
   missing_location:number; missing_player:number; source_revision:string|null; declared_complete:boolean;
   reconciliation:Record<string,string> }[] }
