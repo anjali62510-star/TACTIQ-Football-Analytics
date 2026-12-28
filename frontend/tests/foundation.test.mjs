@@ -27,7 +27,7 @@ test('shell has a single active navigation destination and a skip link', () => {
   assert.match(html, /Skip to content/)
   assert.match(html, /aria-label="Main navigation"/)
   assert.equal(new Set(navigation.map(item => item.id)).size, navigation.length)
-  assert.equal(navigation.length, 13)
+  assert.equal(navigation.length, 14)
   assert.ok(navigation.some(item => item.id === 'competition-intelligence'))
   assert.ok(navigation.some(item => item.id === 'opposition'))
   assert.ok(navigation.some(item => item.id === 'player-scouting' && item.label === 'Player Scouting'))
