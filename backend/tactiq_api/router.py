@@ -297,3 +297,53 @@ def opposition_preparation_brief(team_id: Annotated[int, ApiPath(ge=1)], db: DB,
             season_id=season_id, side=side, match_ids=match_id)
     except (scouting_service.ScoutingInputError, player_scouting.ScoutingFilterError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+from . import competition_service
+from . import competition_schema as cs
+
+
+def competition_call(function, *args, **kwargs):
+    try:
+        return function(*args, **kwargs)
+    except competition_service.CompetitionFilterError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/competition-intelligence", response_model=cs.CompetitionPage, tags=["competition intelligence"])
+def competition_directory(db: DB, limit: Limit = 50, offset: Offset = 0,
+                          q: Annotated[str | None, Query(max_length=100)] = None, season_id: IdFilter = None):
+    return competition_call(competition_service.directory, db, limit, offset, q, season_id)
+
+
+@router.get("/competition-intelligence/{competition_id}", response_model=cs.CompetitionOverview,
+            tags=["competition intelligence"])
+def competition_overview(competition_id: Annotated[int, ApiPath(ge=1)], db: DB, season_id: IdFilter = None):
+    return competition_call(competition_service.overview, db, competition_id, season_id)
+
+
+@router.get("/competition-intelligence/{competition_id}/matches", response_model=cs.MatchPage,
+            tags=["competition intelligence"])
+def competition_matches(competition_id: Annotated[int, ApiPath(ge=1)], db: DB, season_id: IdFilter = None,
+                        limit: Limit = 50, offset: Offset = 0):
+    return competition_call(competition_service.match_directory, db, competition_id, season_id, limit, offset)
+
+
+@router.get("/competition-intelligence/{competition_id}/leaderboards", response_model=cs.LeaderboardPage,
+            tags=["competition intelligence"])
+def competition_leaderboards(competition_id: Annotated[int, ApiPath(ge=1)], db: DB,
+        kind: Literal["team", "player"] = "team", season_id: IdFilter = None,
+        sort: Annotated[str | None, Query(max_length=50)] = None, order: Literal["asc", "desc"] = "desc",
+        q: Annotated[str | None, Query(max_length=100)] = None, min_appearances: Annotated[int, Query(ge=0)] = 0,
+        limit: Limit = 50, offset: Offset = 0):
+    if sort is not None and sort not in competition_service.SORTS[kind]:
+        raise HTTPException(status_code=422, detail="Unsupported leaderboard sort.")
+    rows = competition_service.leaderboards_for_scope(db, competition_id, season_id, kind)
+    return competition_call(competition_service.leaderboard_page, rows, kind, sort=sort, order=order,
+        q=q, min_appearances=min_appearances, limit=limit, offset=offset)
+
+
+@router.get("/competition-intelligence/{competition_id}/trends", response_model=cs.TrendReport,
+            tags=["competition intelligence"])
+def competition_trends(competition_id: Annotated[int, ApiPath(ge=1)], db: DB, season_id: IdFilter = None):
+    return competition_call(competition_service.trend_report, db, competition_id, season_id)
