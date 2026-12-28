@@ -6,6 +6,7 @@ export const navigation: { id: string; label: string; icon: IconName; group: str
   { id: 'lab', label: 'Tactical Lab', icon: 'lab', group: 'Workspace', description: 'Tactical exploration is planned for a later milestone.' },
   { id: 'teams', label: 'Team Profiles', icon: 'team', group: 'Analysis', description: 'Explore source-backed team performance.' },
   { id: 'players', label: 'Player Profiles', icon: 'player', group: 'Analysis', description: 'Explore source-backed player performance.' },
+  { id: 'player-scouting', label: 'Player Scouting', icon: 'player', group: 'Analysis', description: 'Explore cross-match player evidence.' },
   { id: 'compare', label: 'Comparison Studio', icon: 'compare', group: 'Analysis', description: 'Compare source-backed team and player performance.' },
   { id: 'scouting', label: 'Scouting Intelligence', icon: 'lab', group: 'Analysis', description: 'Explore recurring team patterns across matches.' },
   { id: 'brief', label: 'Intelligence Brief', icon: 'brief', group: 'Analysis', description: 'Generate source-backed match reports.' },
