@@ -157,9 +157,11 @@ def validate(db, match_id=None):
                 unknown_pass += 1
                 issue("pass_outcome", "informational", "Pass outcome is unclassified.", "pass", mid,
                       p["event_id"], "Inspect the outcome and classification rules.")
+        reconciliation = {}
         try:
             result = verify_match(snapshot, events_complete=source is not None)
             for group, check in result["checks"].items():
+                reconciliation[group] = check["status"]
                 for failure in check["failures"]:
                     issue("metric_reconciliation", "critical", "Equivalent analytics totals disagree.",
                           group, mid, failure["context"], "Inspect the metric definitions and source scope.")
@@ -172,7 +174,7 @@ def validate(db, match_id=None):
             "missing_location": sum(e["location"] is None for e in events),
             "missing_player": sum(e["player_id"] is None for e in events),
             "source_revision": source.get("source_revision") if source else None,
-            "declared_complete": source is not None})
+            "declared_complete": source is not None, "reconciliation": reconciliation})
     rows = sorted(issues.values(), key=lambda x: (x["severity"], x["id"]))
     for row in rows:
         row["source_ids"].sort()
