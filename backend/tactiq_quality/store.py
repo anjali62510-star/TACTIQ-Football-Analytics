@@ -26,6 +26,18 @@ def read_runs(path):
             "SELECT report FROM quality_runs ORDER BY created_at DESC, run_id DESC")]
 
 
+
+def latest_run(path):
+    """Read only the newest report without loading the full history."""
+    if not path.is_file():
+        return None
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as conn:
+        row = conn.execute(
+            "SELECT report FROM quality_runs ORDER BY created_at DESC, run_id DESC LIMIT 1"
+        ).fetchone()
+    return json.loads(row[0]) if row else None
+
+
 def save_run(path, report):
     path.parent.mkdir(parents=True, exist_ok=True)
     report = {**report, "run_id": str(uuid4())}

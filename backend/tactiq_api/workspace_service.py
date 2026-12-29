@@ -44,8 +44,7 @@ def dashboard(db, quality_path, competition_id=None, season_id=None):
         .join(Season, Season.season_id == Match.season_id)
         .group_by(Competition.competition_id, Competition.name, Season.season_id, Season.name)
         .order_by(Competition.competition_id, Season.season_id)).mappings().all()
-    history = store.read_runs(quality_path)
-    latest = history[0] if history else None
+    latest = store.latest_run(quality_path)
     return {"scope": {"competition_id": competition_id, "season_id": season_id},
         "counts": {"matches": matches, "teams": n(select(func.count()).select_from(teams)),
                    "players": players, "matches_with_events": with_events, "matches_with_provenance": with_source},
