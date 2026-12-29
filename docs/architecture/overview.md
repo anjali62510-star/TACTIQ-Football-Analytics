@@ -4,7 +4,7 @@ TACTIQ is a modular monolith with a React and TypeScript client, FastAPI backend
 
 ## Data flow
 
-StatsBomb JSON → ingestion → validation and normalization → persistence → analytics → evidence-linked insights → API → React.
+StatsBomb JSON → ingestion → validation and normalization → persistence → analytics → evidence-linked insights → API → React dashboard, search and analysis workspaces.
 
 Raw source documents remain reproducible inputs. Normalized records represent source facts. Metrics are derived calculations. Insights interpret those metrics and reference their evidence. Each layer retains identifiers needed to trace results upstream.
 
@@ -22,7 +22,7 @@ Raw source documents remain reproducible inputs. Normalized records represent so
 
 ## Module boundaries
 
-Ingestion owns source acquisition and import coordination. Normalization accepts source records and returns validated records and diagnostics. Persistence owns database access. Analytics consumes normalized records without fetching source files. Insights consume metric results and evidence references. API handlers orchestrate services and return contracts. The client consumes API responses without redefining metric formulas.
+Ingestion owns source acquisition and import coordination. Normalization accepts source records and returns validated records and diagnostics. Persistence owns database access. Analytics consumes normalized records without fetching source files. Insights consume metric results and evidence references. API handlers orchestrate services and return contracts. The client consumes API responses without redefining metric formulas. Workspace discovery queries existing source records with bounded result sets. URL state preserves applicable user-selected scope across existing pages.
 
 ## Reproducibility
 
@@ -37,3 +37,8 @@ See [database schema](../database/schema-and-migrations.md) for persistence boun
 ## Optional AI explanations
 
 The [AI explanation layer](../methodology/ai-explanations.md) consumes deterministic insight evidence after analytics. A server-side provider selects an allowed interpretation and evidence order. Validation and rendering precede the response. Existing insight endpoints remain independent of provider availability.
+
+
+## Product integration
+
+The Overview and search routes aggregate existing records through the workspace API. They do not introduce source entities or analytics formulas. Workspace URLs retain selected competition and season where that scope is meaningful. See [product integration](../frontend/product-integration.md) and [workspace API](../api/overview.md).

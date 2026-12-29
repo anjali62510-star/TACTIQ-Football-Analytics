@@ -103,3 +103,25 @@ See [advanced rule definitions](../methodology/tactical-insights.md#advanced-rul
 `POST /api/v1/matches/{match_id}/insights/{insight_id}/explanation` accepts no body or query parameters. The server retrieves the deterministic insight and constructs its own evidence packet. Invalid IDs return 422 or 404. A 200 response has `status` of `generated` or `insufficient_evidence`, `explanation`, `message` and `evidence_fingerprint`. The explanation is null when evidence is insufficient.
 
 Provider configuration failures return 503, throttling and provider rate limits 429, timeouts 504, and invalid or failed provider responses 502. Errors follow the existing error envelope. No provider call occurs on ordinary insight GET requests. See [AI explanations](../methodology/ai-explanations.md) for the response fields and configuration.
+
+## Workspace endpoints
+
+All paths below start with `/api/v1`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/workspace/dashboard` | Scoped imported counts, competition-season catalog, recent matches and latest recorded quality summary |
+| GET | `/workspace/search?q=...` | Bounded grouped search across competitions, teams, players and matches |
+| GET | `/data-quality/overview` | Coverage and latest quality run |
+| POST | `/data-quality/validate` | Run deterministic checks and save a separate report |
+| GET | `/data-quality/issues` | Filter validation findings |
+| GET | `/data-quality/validation-runs` | Page report history and comparisons |
+| GET | `/data-quality/reliability` | Inspect analytics module inputs |
+| GET | `/data-quality/provenance/{entity_type}/{entity_id}` | Follow stored source identifiers |
+| GET | `/data-quality/report` | Export JSON or CSV |
+
+Dashboard accepts positive `competition_id` and `season_id` filters. Unknown IDs or a season outside the competition return 404. Catalog entries are competition-season combinations represented by stored matches. Recent match results are limited to six.
+
+Search requires a trimmed query of at least two characters and at most 100 characters. `kind` selects all, competition, team, player or match. `limit` ranges from 1 to 20 per selected type. `has_more` signals additional matches. Search escapes SQL wildcard characters and matches text substrings and source IDs. It does not fetch entire directories.
+
+All routes use existing JSON error envelopes. Invalid parameters return 422. Empty result groups remain present with empty item lists. See [data quality contracts](data-quality.md), [product integration](../frontend/product-integration.md).
