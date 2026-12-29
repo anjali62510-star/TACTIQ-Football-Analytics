@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
+import { EntityMark } from '../components/EntityMark'
 import { RequestState } from '../components/RequestState'
 import { Button, PageHeader, Panel, SearchInput, SelectField, StateMessage } from '../components/ui'
 import type { TeamDirectoryItem } from '../features/teams/types'
@@ -38,7 +39,7 @@ export function TeamDirectory() {
         <div className="team-results"><strong>{teams.data.total} teams</strong><span>Recorded match archive</span></div>
         {teams.data.items.length ? <div className="team-grid">{teams.data.items.map(t =>
           <a className="team-card" key={t.team_id} href={'#team/' + t.team_id}>
-            <small>TEAM / {t.team_id}</small><strong>{t.name || 'Team ' + t.team_id}</strong>
+            <div className="entity-card-top"><EntityMark name={t.name} kind="team" /><small>TEAM / {t.team_id}</small></div><strong>{t.name || 'Team ' + t.team_id}</strong>
             <span>{t.matches} recorded {t.matches === 1 ? 'match' : 'matches'}</span>
           </a>)}</div> : <StateMessage kind="empty" title="No teams found">Adjust the search or filters.</StateMessage>}
         <div className="team-pagination"><Button disabled={!offset} onClick={() => setOffset(Math.max(0,offset-SIZE))}>Previous</Button>

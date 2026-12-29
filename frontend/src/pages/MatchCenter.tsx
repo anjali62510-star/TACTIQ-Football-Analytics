@@ -50,17 +50,32 @@ export function MatchCenter({ id }: { id: number }) {
         </div>
         <div className="scoreboard-foot">StatsBomb match reference <strong>{match.data.match_id}</strong></div>
       </Panel>
-      <Panel><SectionHeader title="Match lineups" description="Players listed in the source match." />
-        {stats.status==='success' && <div className="workspace-cards">
-          {((stats.data.player.players || []) as {team_id:number;player_id:number;player_name:string|null}[]).map(p=>
-            <a key={p.team_id+':'+p.player_id} href={profileHash('player',p.player_id,
-              {competition:match.data.competition_id,season:match.data.season_id},p.team_id)}>
-              {p.player_name || 'Player '+p.player_id}</a>)}
+      <nav className="match-jump-nav" aria-label="Match workflows">
+        {[
+          ['match-stats','Match statistics'], ['match-insights','Tactical insights'],
+          ['match-shots','Shot map'], ['match-passing','Passing network'], ['match-timeline','Timeline'],
+        ].map(([target,label])=><a key={target} href={'#'+target} onClick={e=>{
+          e.preventDefault(); document.getElementById(target)?.scrollIntoView({block:'start'})
+        }}>{label}</a>)}
+        <a href={briefHash(id)}>Create intelligence brief</a>
+      </nav>
+      <details className="panel lineup-disclosure">
+        <summary><span className="lineup-icon"><Icon name="team" /></span>
+          <span><strong>Match lineups</strong><small>Players listed in the source match</small></span>
+          <Icon name="chevron" className="lineup-chevron" /></summary>
+        {stats.status==='success' && <div className="lineup-teams">
+          {[match.data.home_team_id,match.data.away_team_id].map(teamId=><div key={teamId}>
+            <h3>{teamId===match.data.home_team_id ? teamName(match.data.home_team_name,teamId) : teamName(match.data.away_team_name,teamId)}</h3>
+            <div className="lineup-players">{(stats.data.player.players as {team_id:number;player_id:number;player_name:string|null}[]).filter(p=>p.team_id===teamId).map(p=>
+              <a key={p.player_id} href={profileHash('player',p.player_id,
+                {competition:match.data.competition_id,season:match.data.season_id},p.team_id)}>
+                {p.player_name || 'Player '+p.player_id}</a>)}</div>
+          </div>)}
         </div>}
         {stats.status==='loading' && <p role="status">Loading lineups…</p>}
-        {stats.status==='error' && <p>Lineups unavailable. Retry the match statistics below.</p>}
-      </Panel>
-      <Panel className="comparison-panel">
+        {stats.status==='error' && <RequestState status="error" message={stats.message} retry={stats.retry} />}
+      </details>
+      <div id="match-stats" className="match-section-anchor"><Panel className="comparison-panel">
         <SectionHeader eyebrow="Team performance" title="Match statistics"
           description="Calculated from recorded events and the source match score." />
         {stats.status === 'loading' && <RequestState status="loading" retry={stats.retry} />}
@@ -86,15 +101,11 @@ export function MatchCenter({ id }: { id: number }) {
               {stats.data.team.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}</div></div>
           </>
         })()}
-      </Panel>
-      <nav className="reference-links" aria-label="Match workflows">
-        <a href={briefHash(id)}>Create intelligence brief</a>
-        <a href="#match-insights" onClick={e=>{e.preventDefault();document.getElementById('match-insights')?.scrollIntoView()}}>Tactical insights</a>
-      </nav>
-      <div id="match-insights"><TacticalInsights key={'TacticalInsights:' + id} match={match.data} /></div>
-      <MatchTimeline key={'MatchTimeline:' + id} match={match.data} />
-      <ShotAnalysis key={'ShotAnalysis:' + id} match={match.data} />
-      <PassingNetwork key={'PassingNetwork:' + id} match={match.data} />
+      </Panel></div>
+      <div id="match-insights" className="match-section-anchor"><TacticalInsights key={'TacticalInsights:' + id} match={match.data} /></div>
+      <div id="match-timeline" className="match-section-anchor"><MatchTimeline key={'MatchTimeline:' + id} match={match.data} /></div>
+      <div id="match-shots" className="match-section-anchor"><ShotAnalysis key={'ShotAnalysis:' + id} match={match.data} /></div>
+      <div id="match-passing" className="match-section-anchor"><PassingNetwork key={'PassingNetwork:' + id} match={match.data} /></div>
     </>}
   </>
 }

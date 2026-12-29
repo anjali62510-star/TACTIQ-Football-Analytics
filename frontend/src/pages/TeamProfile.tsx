@@ -47,7 +47,7 @@ export function TeamProfile({ id }: { id: number }) {
     {identity.status === 'loading' && <Panel><RequestState status="loading" retry={identity.retry} /></Panel>}
     {identity.status === 'error' && <Panel><RequestState status="error" message={identity.message} retry={identity.retry} /></Panel>}
     {identity.status === 'success' && <div className="team-profile">
-      <PageHeader eyebrow={'Team profile / ' + id} title={identity.data.name || 'Team ' + id}
+      <PageHeader identity="team" eyebrow={'Team profile / ' + id} title={identity.data.name || 'Team ' + id}
         description="Recorded match results and event-derived performance." />
       <nav className="reference-links" aria-label="Team workflows">
         <a href={teamWorkflow('scouting',id,workspace)}>Team scouting</a>

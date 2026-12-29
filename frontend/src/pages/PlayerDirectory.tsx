@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
+import { EntityMark } from '../components/EntityMark'
 import { RequestState } from '../components/RequestState'
 import { Badge, Button, PageHeader, Panel, SearchInput, SelectField, StateMessage } from '../components/ui'
 import type { PlayerIdentity, PlayerTeam } from '../features/players/types'
@@ -46,7 +47,7 @@ export function PlayerDirectory() {
         <div className="player-results-heading"><strong>{result.data.total} players</strong><span>Source roster identities</span></div>
         {!result.data.items.length ? <StateMessage kind="empty" title="No players found">Adjust the search or filters.</StateMessage> :
           <div className="player-grid">{result.data.items.map(p => <a className="player-card" key={p.player_id} href={'#player/' + p.player_id}>
-            <span className="player-id">ID {p.player_id}</span><strong>{p.name || 'Player ' + p.player_id}</strong>
+            <div className="entity-card-top"><EntityMark name={p.name} kind="player" /><span className="player-id">ID {p.player_id}</span></div><strong>{p.name || 'Player ' + p.player_id}</strong>
             <span>{p.teams.map(t => t.name || 'Team ' + t.team_id).join(' · ') || 'Team unavailable'}</span>
             <div className="player-tags">{p.positions.length ? p.positions.map(pos => <Badge key={pos} tone="cyan">{pos}</Badge>) : <span>Position unavailable</span>}</div>
             <small>{p.listed_matches} listed matches</small>

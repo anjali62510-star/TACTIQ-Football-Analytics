@@ -31,7 +31,7 @@ export function PlayerProfile({ id }: { id: number }) {
     {identity.status === 'loading' && <Panel><RequestState status="loading" retry={identity.retry} /></Panel>}
     {identity.status === 'error' && <Panel><RequestState status="error" message={identity.message} retry={identity.retry} /></Panel>}
     {identity.status === 'success' && <div className="player-profile">
-      <PageHeader eyebrow={'Player profile / ' + id} title={identity.data.name || 'Player ' + id}
+      <PageHeader identity="player" eyebrow={'Player profile / ' + id} title={identity.data.name || 'Player ' + id}
         description="Source-backed player performance across recorded matches." />
       <nav className="reference-links" aria-label="Player workflows">
         <a href={playerWorkflow(id,scope,team)}>Player scouting</a>
