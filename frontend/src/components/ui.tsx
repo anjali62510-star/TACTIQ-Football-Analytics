@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Icon } from './Icon'
+import { EntityMark } from './EntityMark'
 import type { IconName } from './Icon'
 
 export function Button({ variant = 'secondary', children, className = '', ...props }:
@@ -26,11 +27,27 @@ export function SectionHeader({ eyebrow, title, description, action }: {
   </div>
 }
 
-export function PageHeader({ eyebrow, title, description, action }: {
-  eyebrow: string; title: string; description: string; action?: ReactNode
+function workspaceIcon(title: string, eyebrow: string): IconName {
+  const text = (title + ' ' + eyebrow).toLowerCase()
+  if (text.includes('player')) return 'player'
+  if (text.includes('team')) return 'team'
+  if (text.includes('competition')) return 'trophy'
+  if (text.includes('comparison')) return 'compare'
+  if (text.includes('opposition')) return 'target'
+  if (text.includes('scouting')) return 'compass'
+  if (text.includes('quality')) return 'database'
+  if (text.includes('methodology')) return 'book'
+  if (text.includes('brief')) return 'brief'
+  if (text.includes('match')) return 'match'
+  return 'grid'
+}
+
+export function PageHeader({ eyebrow, title, description, action, identity }: {
+  eyebrow: string; title: string; description: string; action?: ReactNode; identity?: 'team' | 'player'
 }) {
   return <div className="page-header"><div><div className="eyebrow"><span className="eyebrow-line" />{eyebrow}</div>
-    <h1>{title}</h1><p>{description}</p></div>{action}</div>
+    <h1>{title}</h1><p>{description}</p></div>{action || (identity ? <EntityMark name={title} kind={identity} /> :
+      <span className="page-header-symbol" aria-hidden="true"><Icon name={workspaceIcon(title, eyebrow)} /></span>)}</div>
 }
 
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {

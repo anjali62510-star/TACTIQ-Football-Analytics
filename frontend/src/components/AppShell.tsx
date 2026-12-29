@@ -4,29 +4,46 @@ import { navigation } from '../navigation'
 import { GlobalSearch } from '../features/workspace/GlobalSearch'
 import { ReferenceLinks } from '../features/workspace/ReferenceLinks'
 import { BrandMark, Icon } from './Icon'
-import { Badge, IconButton } from './ui'
+import { IconButton } from './ui'
 
 export function AppShell({ page, children }: { page: string; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const current = navigation.find(item => item.id === page)
+  const hash = typeof window === 'undefined' ? '' : window.location.hash
+  const matchDetail = page === 'matches' && hash.startsWith('#match/')
+  const teamDetail = page === 'teams' && hash.startsWith('#team/')
+  const playerDetail = page === 'players' && hash.startsWith('#player/')
+  const detail = matchDetail ? 'Match Center' : teamDetail ? 'Team Profile' : playerDetail ? 'Player Profile' : null
   const closeMenu = () => {
     setMenuOpen(false)
     window.requestAnimationFrame(() => toggleRef.current?.focus())
   }
-  const current = navigation.find(item => item.id === page) ?? navigation[navigation.length - 1]
   useEffect(() => {
     if (!menuOpen) return
     closeRef.current?.focus()
-    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeMenu() }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeMenu() }
+      if (e.key !== 'Tab') return
+      const controls = Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') || [])
+      const first = controls[0], last = controls[controls.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
+    }
+    const desktop = window.matchMedia('(min-width: 42.01rem)')
+    const onResize = () => { if (desktop.matches) setMenuOpen(false) }
     window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
+    desktop.addEventListener('change', onResize)
+    return () => { window.removeEventListener('keydown', handleKey); desktop.removeEventListener('change', onResize) }
   }, [menuOpen])
   return <div className="app-shell">
     <a className="skip-link" href="#main-content" onClick={e => {
       e.preventDefault(); document.getElementById('main-content')?.focus()
     }}>Skip to content</a>
-    <aside className={'sidebar' + (menuOpen ? ' sidebar--open' : '')} id="sidebar">
+    <aside ref={sidebarRef} className={'sidebar' + (menuOpen ? ' sidebar--open' : '')} id="sidebar"
+      aria-label="TACTIQ navigation">
       <a className="brand" href="#overview" onClick={() => setMenuOpen(false)} aria-label="TACTIQ overview">
         <BrandMark /><span className="brand-text">TACTIQ<small>FOOTBALL INTELLIGENCE</small></span>
       </a>
@@ -38,24 +55,25 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
             {navigation.filter(item => item.group === group).map(item => <a key={item.id}
               className={'nav-link' + (page === item.id ? ' nav-link--active' : '')}
               href={'#' + item.id} aria-current={page === item.id ? 'page' : undefined}
-              onClick={() => setMenuOpen(false)}><Icon name={item.icon} /><span>{item.label}</span>
-              {page === item.id && <span className="active-indicator" />}</a>)}
+              onClick={() => { if (menuOpen) window.requestAnimationFrame(() => document.getElementById('main-content')?.focus()); setMenuOpen(false) }}><Icon name={item.icon} /><span>{item.label}</span></a>)}
           </div>)}
         </nav>
       </div>
       <div className="sidebar-footer"><div className="footer-mark"><Icon name="sliders" /></div>
         <div><strong>TACTIQ workspace</strong><span>Football intelligence</span></div></div>
     </aside>
-    {menuOpen && <button className="nav-backdrop" aria-label="Close navigation" onClick={closeMenu} />}
-    <div className="workspace">
+    {menuOpen && <button className="nav-backdrop" aria-label="Close navigation" onClick={closeMenu} tabIndex={-1} />}
+    <div className="workspace" inert={menuOpen || undefined}>
       <header className="topbar">
         <div className="topbar-left"><div className="menu-toggle"><IconButton buttonRef={toggleRef} label={menuOpen ? 'Close navigation' : 'Open navigation'}
           icon={menuOpen ? 'close' : 'menu'} aria-expanded={menuOpen} aria-controls="sidebar"
           onClick={() => setMenuOpen(!menuOpen)} /></div>
-          <nav aria-label="Breadcrumb" className="breadcrumb"><span>Workspace</span><Icon name="chevron" /><strong>{current.label}</strong></nav>
+          <nav aria-label="Breadcrumb" className="breadcrumb"><a href="#overview">Workspace</a><Icon name="chevron" />
+            {detail ? <><a href={'#' + page}>{current?.label}</a><Icon name="chevron" /><strong>{detail}</strong></> :
+              <strong>{current?.label || 'Workspace'}</strong>}</nav>
         </div>
         <GlobalSearch />
-        <Badge tone="cyan"><span className="status-dot" /> Workspace</Badge>
+        <span className="topbar-context"><span className="status-dot" /> Local workspace</span>
       </header>
       <main id="main-content" tabIndex={-1} className="main-content">{children}
         {['matches','teams','players','compare','competition-intelligence','opposition','scouting','player-scouting','brief'].includes(page) && <ReferenceLinks />}

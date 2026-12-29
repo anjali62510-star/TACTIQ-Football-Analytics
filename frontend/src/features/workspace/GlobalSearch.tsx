@@ -13,6 +13,15 @@ export function GlobalSearch() {
     const timer=window.setTimeout(()=>setQuery(input.trim()),250)
     return ()=>window.clearTimeout(timer)
   },[input])
+  useEffect(()=>{
+    const shortcut=(e:KeyboardEvent)=>{
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k'){
+        e.preventDefault(); inputRef.current?.focus(); setOpen(true)
+      }
+    }
+    window.addEventListener('keydown',shortcut)
+    return ()=>window.removeEventListener('keydown',shortcut)
+  },[])
   const current=input.trim()===query && query.length>=2
   const result=useResource<SearchResults>(open && current?queryPath('/workspace/search',{
     q:query,kind,limit:kind==='all'?5:20}):null)
@@ -35,7 +44,7 @@ export function GlobalSearch() {
             if(items.length) setActive(i=>e.key==='ArrowDown'?(i+1)%items.length:(i<=0?items.length-1:i-1))
           }
           if(e.key==='Enter' && open && active>=0 && items[active]) {e.preventDefault();select(items[active].href)}
-        }} />
+        }} /><kbd aria-hidden="true">Ctrl K</kbd>
     </div>
     {open && input.trim().length>=2 && <div className="global-search-popup">
       {!current || result.status==='loading'?<p role="status">Searching…</p>:
