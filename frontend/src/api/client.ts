@@ -38,6 +38,7 @@ export class ApiError extends Error {
 }
 
 const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
+export const resourceCache = new Map<string, { data: unknown; expires: number }>()
 
 async function requestJson<T>(path: string, signal?: AbortSignal, method = 'GET'): Promise<T> {
   let response: Response
@@ -55,6 +56,7 @@ async function requestJson<T>(path: string, signal?: AbortSignal, method = 'GET'
     } catch { /* Keep the status-based message for non-JSON responses. */ }
     throw new ApiError(message, response.status)
   }
+  if (method !== 'GET') resourceCache.clear()
   try { return await response.json() as T }
   catch { throw new ApiError('The API returned an unreadable response.', response.status) }
 }

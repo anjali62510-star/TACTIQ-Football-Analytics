@@ -7,6 +7,7 @@ import { PitchReference } from '../components/PitchReference'
 import { Panel, SectionHeader, SelectField, StateMessage, StatCard } from '../components/ui'
 import { readWorkspace, scopedHash, workspaceHash } from '../features/workspace/state'
 import type { Dashboard } from '../features/workspace/types'
+import { OverviewAnalytics } from '../features/workspace/OverviewAnalytics'
 import { matchDate } from './MatchExplorer'
 import '../features/workspace/workspace.css'
 import '../styles/overview.css'
@@ -74,6 +75,7 @@ export function Overview() {
             <strong>{m.home_team_name || m.home_team_id} <b>{m.home_score ?? '—'} : {m.away_score ?? '—'}</b> {m.away_team_name || m.away_team_id}</strong>
             <span className="match-card-bottom">{matchDate(m.date)} <Icon name="arrow" /></span></a>)}</div>}
       </section>
+      <OverviewAnalytics matches={result.data.recent_matches} scope={scope} />
       <Panel className="overview-reliability"><SectionHeader title="Data reliability" description="Latest validation run across the quality workspace." />
         {result.data.quality?<p>{result.data.quality.match_ids.length} matches validated ·
           {' '+result.data.quality.severity_counts.critical+' critical, '+result.data.quality.severity_counts.warning+' warnings, '+
