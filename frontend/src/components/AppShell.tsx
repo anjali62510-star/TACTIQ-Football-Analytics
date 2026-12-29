@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { navigation } from '../navigation'
+import { GlobalSearch } from '../features/workspace/GlobalSearch'
 import { BrandMark, Icon } from './Icon'
 import { Badge, IconButton } from './ui'
 
@@ -25,7 +26,7 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
       e.preventDefault(); document.getElementById('main-content')?.focus()
     }}>Skip to content</a>
     <aside className={'sidebar' + (menuOpen ? ' sidebar--open' : '')} id="sidebar">
-      <a className="brand" href="#foundation" onClick={() => setMenuOpen(false)} aria-label="TACTIQ design system">
+      <a className="brand" href="#overview" onClick={() => setMenuOpen(false)} aria-label="TACTIQ overview">
         <BrandMark /><span className="brand-text">TACTIQ<small>FOOTBALL INTELLIGENCE</small></span>
       </a>
       <button ref={closeRef} className="sidebar-close" type="button" onClick={closeMenu} aria-label="Close navigation"><Icon name="close" /></button>
@@ -52,7 +53,8 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
           onClick={() => setMenuOpen(!menuOpen)} /></div>
           <nav aria-label="Breadcrumb" className="breadcrumb"><span>Workspace</span><Icon name="chevron" /><strong>{current.label}</strong></nav>
         </div>
-        <Badge tone="cyan"><span className="status-dot" /> Match workspace</Badge>
+        <GlobalSearch />
+        <Badge tone="cyan"><span className="status-dot" /> Workspace</Badge>
       </header>
       <main id="main-content" tabIndex={-1} className="main-content">{children}</main>
     </div>
