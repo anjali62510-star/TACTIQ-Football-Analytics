@@ -13,6 +13,7 @@ import { AIExplanation } from '../features/insights/AIExplanation'
 import { oppositionHash, oppositionPath, readOpposition } from '../features/opposition/state'
 import type { OppositionReport } from '../features/opposition/types'
 import { PreparationDocument } from '../features/opposition/PreparationDocument'
+import { scopedHash } from '../features/workspace/state'
 import '../features/scouting/scouting.css'
 import '../features/brief/brief.css'
 import '../features/opposition/opposition.css'
@@ -23,7 +24,7 @@ const groups = [
   ['Defensive',['tackles','interceptions','recoveries','clearances','blocks','fouls_committed','yellow_cards','red_cards']],
 ] as const
 
-function Analysis({ report }: { report:OppositionReport }) {
+function Analysis({ report, scope }: { report:OppositionReport; scope:Scope }) {
   const s = report.scouting
   return <div className="opposition-result">
     <Panel><SectionHeader eyebrow="Historical sample" title={report.team_name || 'Opponent '+report.team_id}
@@ -33,7 +34,7 @@ function Analysis({ report }: { report:OppositionReport }) {
           value={metricText(s.metrics[k]?.per_match,2)} note="Per selected match" />)}
       </div>
       {s.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}
-      <div className="opposition-actions"><a href={'#team/'+report.team_id}>Open team profile</a></div>
+      <div className="opposition-actions"><a href={scopedHash('team/'+report.team_id,{competition:scope.competition?Number(scope.competition):null,season:scope.season?Number(scope.season):null})}>Open team profile</a></div>
     </Panel>
     {groups.map(([title,keys]) => <Panel key={title}><SectionHeader title={title+' analysis'} />
       <DataTable caption={title+' aggregate'} headings={['Metric','Total','Per match','Eligible']}
@@ -164,7 +165,7 @@ export function OppositionAnalysis() {
     {submitted && result.status === 'loading' && <RequestState status="loading" retry={result.retry} />}
     {submitted && result.status === 'error' && <RequestState status="error" message={result.message} retry={result.retry} />}
     {submitted && result.status === 'success' && <>
-      <Analysis report={result.data} />
+      <Analysis report={result.data} scope={scope} />
       <Panel className="opposition-actions"><SectionHeader title="Match preparation brief" description="Generate a structured report for this selection." />
         <Button variant="primary" onClick={() => { const p=oppositionPath(scope,ids,true)
           setBriefPath(p); setBriefGeneration(g => g+1) }}>Generate preparation brief</Button>

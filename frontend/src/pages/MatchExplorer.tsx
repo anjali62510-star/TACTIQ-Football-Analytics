@@ -8,6 +8,7 @@ import { Badge, Button, PageHeader, Panel, SearchInput, SelectField, StateMessag
 import { defaultFilters, discoverMatches, sortOptions, teamsInScope, updateScope, readDiscovery, discoveryHash } from '../features/matches/discovery'
 import type { DiscoveryFilters, MatchSort, ResultFilter } from '../features/matches/discovery'
 import { useMatchArchive } from '../features/matches/useMatchArchive'
+import { scopedHash } from '../features/workspace/state'
 
 export function matchDate(date: string | null) {
   if (!date) return 'Date unavailable'
@@ -114,7 +115,7 @@ export function MatchExplorer({ selected, active }: { selected: number | null; a
         <div><StateMessage kind="empty" title="No matching matches">
           {activeFilters ? 'Try removing a filter or changing your search.' : 'The local archive has no imported matches.'}
         </StateMessage>{activeFilters && <Button onClick={clear}>Clear all filters</Button>}</div> :
-        <div className="match-list">{visible.map(m => <a key={m.match_id} href={'#match/' + m.match_id}
+        <div className="match-list">{visible.map(m => <a key={m.match_id} href={scopedHash('match/'+m.match_id,{competition:m.competition_id,season:m.season_id})}
           className={'match-row' + (selected === m.match_id ? ' match-row--selected' : '')}>
           <div className="match-context"><span>{m.competition_name || 'Competition ' + m.competition_id} · {m.season_name || 'Season ' + m.season_id}</span>
             <span>{matchDate(m.date)} · ID {m.match_id}</span></div>

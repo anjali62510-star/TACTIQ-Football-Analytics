@@ -1,5 +1,5 @@
 import { queryPath } from '../api/client'
-import { readWorkspace, profileHash, teamWorkflow } from '../features/workspace/state'
+import { readWorkspace, profileHash, teamWorkflow, scopedHash } from '../features/workspace/state'
 import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
@@ -113,7 +113,7 @@ export function TeamProfile({ id }: { id: number }) {
         {history.status === 'error' && <RequestState status="error" message={history.message} retry={history.retry} />}
         {history.status === 'success' && <>
           {history.data.items.length ? <DataTable caption="Team match history" headings={['Date','Competition','Opponent','Venue','Score','Result','xG']}
-            rows={history.data.items.map(r => [<a href={'#match/' + r.match_id}>{r.date || 'Date unavailable'}</a>,
+            rows={history.data.items.map(r => [<a href={scopedHash('match/'+r.match_id,workspace)}>{r.date || 'Date unavailable'}</a>,
               r.competition_name || 'Unavailable', <TeamLink id={r.opponent_id} name={r.opponent_name} />, r.side,
               teamScore(r), r.outcome || 'Unavailable', teamValue(r.metrics.xg,2)])} /> :
             <StateMessage kind="empty" title="No matching matches">Adjust the history filters.</StateMessage>}

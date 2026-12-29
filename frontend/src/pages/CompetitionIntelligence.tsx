@@ -130,7 +130,7 @@ function TrendPanel({ scope }: { scope:Scope }) {
       options={result.data.measures.map(m=>({value:m.metric,label:label(m.metric)}))} />
     <p>Observed value · {value(selected.value,2)} · {selected.formula} · {selected.eligible_matches} / {selected.selected_matches} eligible matches</p>
     <div className="competition-trends">{selected.evidence.map(e=><div className="competition-trend-row" key={e.match_id}>
-      <a href={'#match/'+e.match_id}>Match {e.match_id}</a>
+      <a href={scopedHash('match/'+e.match_id,scope)}>Match {e.match_id}</a>
       <div className="competition-track" aria-hidden="true"><i style={{width:(e.value == null ? 0 : 100*e.value/max)+'%'}} /></div>
       <strong>{value(e.value,2)}</strong></div>)}</div>
     <h3>First and second half comparison</h3>
@@ -150,7 +150,7 @@ function MatchDirectory({ scope }: { scope:Scope }) {
     {result.status === 'success' && <>
       {!result.data.items.length ? <StateMessage kind="empty" title="No matches found">Change the season.</StateMessage> :
       <DataTable caption="Competition matches" headings={['Match','Date','Season','Data']}
-        rows={result.data.items.map(m=>[<a href={'#match/'+m.match_id}>{m.home_team_name || m.home_team_id} vs {m.away_team_name || m.away_team_id}</a>,
+        rows={result.data.items.map(m=>[<a href={scopedHash('match/'+m.match_id,scope)}>{m.home_team_name || m.home_team_id} vs {m.away_team_name || m.away_team_id}</a>,
           m.date || 'Unavailable',m.season_name || m.season_id,m.has_events ? 'Events available' : 'Events unavailable'])} />}
       <Pagination offset={offset} total={result.data.total} change={setOffset} />
     </>}

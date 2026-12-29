@@ -44,9 +44,9 @@ export function MatchCenter({ id }: { id: number }) {
         <div className="scoreboard-meta"><Badge tone="cyan">{match.data.competition_name || 'Competition unavailable'}</Badge>
           <span>{match.data.season_name || 'Season unavailable'} · {matchDate(match.data.date)}</span></div>
         <div className="scoreboard-score">
-          <h2><a href={profileHash('team',match.data.home_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.home_team_name,match.data.home_team_id)}</a></h2>
+          <h2><a className="team-link" href={profileHash('team',match.data.home_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.home_team_name,match.data.home_team_id)}</a></h2>
           <div className="score-display">{score(match.data.home_score)} <span>:</span> {score(match.data.away_score)}</div>
-          <h2><a href={profileHash('team',match.data.away_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.away_team_name,match.data.away_team_id)}</a></h2>
+          <h2><a className="team-link" href={profileHash('team',match.data.away_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.away_team_name,match.data.away_team_id)}</a></h2>
         </div>
         <div className="scoreboard-foot">StatsBomb match reference <strong>{match.data.match_id}</strong></div>
       </Panel>
@@ -57,8 +57,8 @@ export function MatchCenter({ id }: { id: number }) {
               {competition:match.data.competition_id,season:match.data.season_id},p.team_id)}>
               {p.player_name || 'Player '+p.player_id}</a>)}
         </div>}
-        {stats.status==='loading' && <RequestState status="loading" retry={stats.retry} />}
-        {stats.status==='error' && <RequestState status="error" message={stats.message} retry={stats.retry} />}
+        {stats.status==='loading' && <p role="status">Loading lineups…</p>}
+        {stats.status==='error' && <p>Lineups unavailable. Retry the match statistics below.</p>}
       </Panel>
       <Panel className="comparison-panel">
         <SectionHeader eyebrow="Team performance" title="Match statistics"

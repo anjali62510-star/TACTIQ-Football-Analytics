@@ -1,5 +1,5 @@
 import { queryPath } from '../api/client'
-import { readWorkspace, playerWorkflow, positiveId, profileHash } from '../features/workspace/state'
+import { readWorkspace, playerWorkflow, positiveId, profileHash, scopedHash } from '../features/workspace/state'
 import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Page } from '../api/client'
@@ -72,7 +72,7 @@ export function PlayerProfile({ id }: { id: number }) {
           {history.data.items.length ? <DataTable caption="Player match history"
             headings={['Match','Competition','Participation','Time','G / A','Shots / xG','Passes','Defensive actions']}
             rows={history.data.items.map(r => [
-              <a href={'#match/' + r.match_id}>{r.date || 'Date unavailable'} · {r.opponent_name || 'Opponent unavailable'}</a>,
+              <a href={scopedHash('match/'+r.match_id,scope)}>{r.date || 'Date unavailable'} · {r.opponent_name || 'Opponent unavailable'}</a>,
               r.competition_name || 'Unavailable', appearance(r), playingTime(r.playing_seconds),
               playerValue(r.metrics.goals) + ' / ' + playerValue(r.metrics.assists),
               playerValue(r.metrics.shots) + ' / ' + playerValue(r.metrics.xg,2),
