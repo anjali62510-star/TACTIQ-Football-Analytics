@@ -6,6 +6,7 @@ from .errors import register_handlers
 from .schemas import Health
 from .router import router
 from .quality_routes import router as quality_router
+from .workspace_routes import router as workspace_router
 
 
 def create_app(session_factory=None) -> FastAPI:
@@ -20,6 +21,7 @@ def create_app(session_factory=None) -> FastAPI:
 
     app.include_router(router, prefix=settings.api_prefix)
     app.include_router(quality_router, prefix=settings.api_prefix)
+    app.include_router(workspace_router, prefix=settings.api_prefix)
     return app
 
 
