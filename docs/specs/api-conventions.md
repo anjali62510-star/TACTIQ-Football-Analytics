@@ -1,25 +1,17 @@
 # API response conventions
 
-These conventions describe the planned FastAPI interface. No endpoints are implemented on Day 2.
+The implemented API is under `/api/v1`. See [the API guide](../api/overview.md) and the running OpenAPI documentation for exact routes and schemas.
 
-## Resources
+## Collections and filtering
 
-Use /api/v1 as the base path. Resource routes use stable source IDs where appropriate, for example /matches and /matches/{id}/metrics. Query filters must have documented types and defaults. Use ISO 8601 dates and timestamps with timezone offsets where applicable.
+Paginated resources return `items`, `total`, `limit` and `offset`. Limits are validated per route, generally 1–200. Filters apply before pagination. Stable source identifiers and explicit sorting support reproducible navigation.
 
-## Responses
+## Errors
 
-Collection responses contain data, pagination and meta. Single-resource responses contain data and meta. Empty collections return an empty array. Missing resources return 404. Unavailable metrics use null with a reason where useful.
+Errors use an `error` object with `code`, `message` and optional `details`. Invalid parameters return 422 with field locations and messages. Unknown resources return 404. Database unavailability returns 503. Unexpected errors return a generic 500 message.
 
-Pagination contains limit, offset and total. Use a stable documented sort with an ID tie-breaker. Cap limit and reject negative offsets. Pagination applies after filtering.
+## Source and metrics
 
-## Metadata
+Response shapes vary by resource. Analytics responses include relevant source metadata and versioned metric results where available. Preserve null values and coverage indicators. A missing metric is not zero. Reports describe imported matches within the requested scope.
 
-Meta includes source name, source revision and relevant match IDs or a source reference. Analytical responses include metric version, filters and sample size or denominator where applicable. Include normalization version when relevant. Avoid implying a result covers matches that were not ingested.
-
-## Validation errors
-
-Return 422 for invalid query parameters or request fields. Provide a consistent error object with a code, message and field-level details. Return 404 for unknown resources and 500 for unexpected failures with a generic message. Document expected errors in the API schema.
-
-## Evidence
-
-Insight responses identify their kind as deterministic observation or AI interpretation. Include metric references, filters, calculation versions and relevant event IDs where available. Keep measured values in structured fields. Interpretations must not introduce unsupported numbers or assert tactical intent as fact.
+Deterministic insights reference metric evidence. Optional AI explanations are requested separately and validated against that evidence. Provider failures return sanitized errors while deterministic insights remain accessible.

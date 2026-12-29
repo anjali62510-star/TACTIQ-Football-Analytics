@@ -4,66 +4,89 @@
 
 *Football Intelligence. Smarter Decisions.*
 
-TACTIQ is a student football analytics platform designed to turn real match events into reproducible statistics and evidence-linked tactical interpretations.
+TACTIQ is a local football analytics workspace built on real StatsBomb Open Data. Explore match events, compare teams and players, and trace tactical observations to their supporting evidence.
 
-## Project status
+## Explore
 
-The local StatsBomb ingestion pipeline, analytics, FastAPI, Match Explorer, Match Center, profiles, comparison workspace, tactical insights, Intelligence Brief and cross-match team and player scouting, opposition preparation, competition intelligence and the Data Quality workspace and source-backed Overview dashboard are available. AI explanations are optional and require server-side provider configuration.
+- Executive Overview, Competition Intelligence and Match Explorer
+- Match Center with shot maps, passing networks and event timelines
+- Team and player profiles, comparison and cross-match scouting
+- Tactical insights, optional AI explanations, Intelligence Brief and opposition preparation
+- Data Quality, provenance, global search and methodology references
 
-## Stack
+The bundled development scope is three selected matches when local data has been prepared. Coverage is limited to imported records.
 
-React, TypeScript and Vite for the interface, Python and FastAPI for the API, and SQLite for local storage. The modular monolith will keep ingestion, analytics and presentation contracts independently testable.
+## Architecture
 
-## Data
+StatsBomb JSON → validated canonical snapshots → SQLite → deterministic analytics → evidence-backed insights → FastAPI → React.
 
-The primary source is [StatsBomb Open Data](https://github.com/hudl/open-data). Coverage varies by competition and match. Event data does not provide continuous optical tracking. See [data guidance](data/README.md) for attribution and licensing.
+Python, SQLAlchemy and Alembic manage local persistence. React, TypeScript and Vite provide the Electric Sports-Tech interface. Optional OpenAI explanations select from permitted interpretations and are validated on the server. The deterministic findings remain available without AI.
 
-## Setup direction
+See [architecture](docs/architecture/overview.md), [metric methodology](docs/methodology/metrics.md) and [release readiness](docs/release-readiness.md).
 
-From the repository root in PowerShell, use the existing project environment.
+## Windows setup
 
-
-For a new environment, create it with `python -m venv .venv` and install `requirements-api.txt` using `.venv\Scripts\python.exe -m pip install -r requirements-api.txt`. The default database is `data/tactiq.sqlite3`. The existing file already contains the three selected matches when present. Do not replace it. Back up an existing database before applying migrations.
-
-Start the backend in one terminal
+Use Python 3.12, Node.js and pnpm 11.25.0. Run from the repository root in PowerShell.
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn backend.tactiq_api.app:app --reload
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-api.txt
+Set-Location frontend
+pnpm install --frozen-lockfile --ignore-scripts
+Set-Location ..
 ```
 
-Start the frontend in a second terminal
+Skip virtual environment creation when one already exists. The default source database is `data/tactiq.sqlite3`. Preserve and back up an existing database. For a new database, prepare the selected snapshots and load them using [the ingestion workflow](docs/ingestion-workflow.md) and [database loading guide](docs/database/loading.md). These local data files are excluded from Git.
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.tactiq_ingest.cli
+.\.venv\Scripts\python.exe -m backend.tactiq_ingest.canonical
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m backend.tactiq_db.load
+```
+
+Run migrations only against the intended new or backed-up database. Source acquisition requires network access.
+
+## Run locally
+
+Start the API from the repository root.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.tactiq_api.app:app --host 127.0.0.1 --port 8000
+```
+
+Start the frontend in a second terminal.
 
 ```powershell
 Set-Location frontend
-pnpm install --frozen-lockfile --ignore-scripts
 pnpm dev
 ```
 
-Open the URL printed by Vite. The development proxy forwards `/api` to the local backend. See [Match workspace setup](docs/frontend/match-workspace.md) for migrations, environment options and verification. See [database loading](docs/database/loading.md) and [API setup](docs/api/overview.md).
-## Roadmap
+Open the URL printed by Vite. Interactive API documentation is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). See [API guide](docs/api/overview.md).
 
-1. Establish the foundation and documentation.
-2. Define data contracts and inspect a small real match sample.
-3. Implement ingestion and validated metrics.
-4. Build API and Electric Sports-Tech interface.
-5. Add evidence-linked insights, tests and a deployment demonstration.
+## Configuration and optional AI
 
-See [architecture](docs/architecture/overview.md) and [methodology](docs/methodology/metrics.md).
+Process environment variables configure the application. The example file is a template and is not loaded automatically. `DATABASE_URL` can select a SQLite file. The frontend defaults to the same-origin `/api/v1` proxy. `TACTIQ_DEV_API_TARGET` changes the local proxy target.
 
-See [ingestion workflow](docs/ingestion-workflow.md) for Windows commands and storage details.
+AI is optional. Install `requirements-ai.txt` in the virtual environment and configure `OPENAI_API_KEY` and `TACTIQ_AI_MODEL` securely on the server. See [AI methodology](docs/methodology/ai-explanations.md) for timeout, rate limits, privacy and cost. Never put secrets in Vite variables or Git.
 
-See [Cross-match scouting](docs/methodology/cross-match-scouting.md) for aggregation, evidence and limitations.
+## Checks
 
-See [Intelligence Brief](docs/methodology/intelligence-brief.md) for report sections, evidence and PDF export.
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -q
+Set-Location frontend
+pnpm typecheck
+pnpm build
+pnpm test
+node --test --test-concurrency=1 e2e/*.test.mjs
+```
 
-See [frontend design system](docs/frontend/design-system.md) for local setup and component guidance.
+Browser tests require the local database and Microsoft Edge. Set `TACTIQ_BROWSER_PATH` and `TACTIQ_PYTHON` if the defaults do not match your installation.
 
-See [Player Scouting](docs/frontend/player-scouting.md), [methodology](docs/methodology/player-scouting.md) and [API endpoints](docs/api/player-scouting.md).
+## Data and limitations
 
-See [Opposition Analysis](docs/frontend/opposition-analysis.md), [methodology](docs/methodology/opposition-analysis.md) and [API](docs/api/opposition-analysis.md).
+Source [StatsBomb Open Data](https://github.com/hudl/open-data). Published analyses should credit StatsBomb and use its logo as requested in the [source terms](https://github.com/hudl/open-data#terms--conditions). Review the [license](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) and [data guidance](data/README.md) before distribution. Commercial rights are not assumed.
 
-See [Competition Intelligence](docs/frontend/competition-intelligence.md), [methodology](docs/methodology/competition-intelligence.md) and [API](docs/api/competition-intelligence.md).
+Event locations describe recorded actions. They cannot establish continuous tracking, player speed, intent or causation. Missing values remain unavailable. Scouting results describe the selected sample. See [methodology](docs/methodology/metrics.md).
 
-See [Data Quality](docs/frontend/data-quality.md), [methodology](docs/methodology/data-quality.md) and [API](docs/api/data-quality.md) for read-only validation, provenance and report exports.
-
-See [Overview and global search](docs/frontend/overview.md), [product integration](docs/frontend/product-integration.md) and [API endpoints](docs/api/overview.md) for Day 33 workflows.
+This is a local demonstration application. Public deployment requires additional authentication, operational controls and security review. No production deployment is claimed.

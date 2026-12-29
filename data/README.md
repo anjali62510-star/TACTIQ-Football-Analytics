@@ -1,9 +1,9 @@
 # Data guidance
 
-Source: [StatsBomb Open Data](https://github.com/hudl/open-data).
+Source [StatsBomb Open Data](https://github.com/hudl/open-data). Selected competitions, seasons and matches are available as JSON. Event-specific 360 snapshots exist for selected matches.
 
-The repository provides competitions, matches, lineups and events as JSON, plus 360 data for selected matches. Download only the subset needed for development. Record the source revision and match IDs.
+The local workflow stores raw source files under `data/raw/` and canonical exports under `data/processed/`. These directories and SQLite databases are excluded from Git. Record source revision, match IDs and checksums when preparing data.
 
-StatsBomb requests attribution and use of its logo when publishing, sharing or distributing analyses. Consult the repository license and media pack for the applicable terms. Do not assume commercial rights. Review permissions before distribution.
+StatsBomb requests attribution and use of its logo when publishing, sharing or distributing analyses. Review the [repository terms](https://github.com/hudl/open-data#terms--conditions), [license](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) and [media pack](https://statsbomb.com/media-pack/) before publication. Do not assume commercial rights. Obtain appropriate permissions for any intended commercial use.
 
-Raw datasets are excluded from this repository. No match data has been downloaded for Day 1.
+See [ingestion](../docs/ingestion-workflow.md) and [database loading](../docs/database/loading.md). Event data does not provide continuous optical tracking.
