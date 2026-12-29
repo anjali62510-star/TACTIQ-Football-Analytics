@@ -1,3 +1,5 @@
+import { queryPath } from '../api/client'
+import { readWorkspace, profileHash, teamWorkflow } from '../features/workspace/state'
 import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
@@ -23,12 +25,14 @@ const groups: { title: string; fields: [keyof TeamMetrics,string,number?,string?
 const SIZE = 10
 
 export function TeamProfile({ id }: { id: number }) {
-  const [competition,setCompetition] = useState('')
-  const [season,setSeason] = useState('')
+  const workspace=readWorkspace(window.location.hash)
+  const competition=workspace.competition?String(workspace.competition):''
+  const season=workspace.season?String(workspace.season):''
   const [side,setSide] = useState('')
   const [outcome,setOutcome] = useState('')
   const [sort,setSort] = useState('newest')
   const [offset,setOffset] = useState(0)
+  const [rosterOffset,setRosterOffset]=useState(0)
   const scope = { competition_id: competition ? Number(competition) : undefined, season_id: season ? Number(season) : undefined }
   const identity = useResource<TeamIdentity>(paths.team(id))
   const competitions = useResource<Page<Competition>>(paths.competitions())
@@ -36,6 +40,8 @@ export function TeamProfile({ id }: { id: number }) {
   const stats = useResource<TeamAggregate>(identity.status === 'success' ? paths.teamMetrics(id,scope) : null)
   const history = useResource<Page<TeamPerformance>>(identity.status === 'success' ?
     paths.teamMatches(id,{ ...scope, side:side || undefined, outcome:outcome || undefined, sort, limit:SIZE, offset }) : null)
+  const roster=useResource<Page<{player_id:number;name:string|null}>>(identity.status==='success' ?
+    queryPath('/players',{team_id:id,competition_id:workspace.competition || undefined,season_id:workspace.season || undefined,limit:20,offset:rosterOffset}) : null)
   return <>
     <a className="back-link" href="#teams">← Team directory</a>
     {identity.status === 'loading' && <Panel><RequestState status="loading" retry={identity.retry} /></Panel>}
@@ -43,13 +49,29 @@ export function TeamProfile({ id }: { id: number }) {
     {identity.status === 'success' && <div className="team-profile">
       <PageHeader eyebrow={'Team profile / ' + id} title={identity.data.name || 'Team ' + id}
         description="Recorded match results and event-derived performance." />
+      <nav className="reference-links" aria-label="Team workflows">
+        <a href={teamWorkflow('scouting',id,workspace)}>Team scouting</a>
+        <a href={teamWorkflow('opposition',id,workspace)}>Opposition analysis</a>
+      </nav>
+      <Panel><SectionHeader title="Listed players" description="Players listed for this team in the selected scope." />
+        {roster.status==='loading' && <RequestState status="loading" retry={roster.retry} />}
+        {roster.status==='error' && <RequestState status="error" message={roster.message} retry={roster.retry} />}
+        {roster.status==='success' && <>
+          {!roster.data.items.length?<StateMessage kind="empty" title="No listed players">Change the scope to view players.</StateMessage>:
+            <div className="workspace-cards">{roster.data.items.map(p=><a key={p.player_id} href={profileHash('player',p.player_id,workspace,id)}>
+              {p.name || 'Player '+p.player_id}</a>)}</div>}
+          <div className="team-pagination"><Button disabled={!rosterOffset} onClick={()=>setRosterOffset(Math.max(0,rosterOffset-20))}>Previous players</Button>
+            <span>{roster.data.total} listed players</span><Button disabled={rosterOffset+20>=roster.data.total}
+              onClick={()=>setRosterOffset(rosterOffset+20)}>Next players</Button></div>
+        </>}
+      </Panel>
       <Panel><div className="team-filters">
         <SelectField label="Competition" value={competition} disabled={competitions.status !== 'success'}
-          onChange={v => { setCompetition(v); setSeason(''); setOffset(0) }}
+          onChange={v => { window.location.hash=profileHash('team',id,{competition:v?Number(v):null,season:null}) }}
           options={[{ value:'',label:'All competitions' }, ...(competitions.status === 'success' ? competitions.data.items.map(c =>
             ({ value:String(c.competition_id),label:c.name || 'Competition ' + c.competition_id })) : [])]} />
         <SelectField label="Season" value={season} disabled={!competition || seasons.status !== 'success'}
-          onChange={v => { setSeason(v); setOffset(0) }} options={[{ value:'',label:'All seasons' },
+          onChange={v => { window.location.hash=profileHash('team',id,{competition:workspace.competition,season:v?Number(v):null}) }} options={[{ value:'',label:'All seasons' },
             ...(seasons.status === 'success' ? seasons.data.items.map(s => ({ value:String(s.season_id),label:s.name || 'Season ' + s.season_id })) : [])]} />
       </div>
       {[competitions, ...(competition ? [seasons] : [])].map((r,i) => r.status === 'error' &&

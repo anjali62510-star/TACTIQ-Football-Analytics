@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { positiveId } from '../features/workspace/state'
 import { useMatchArchive } from '../features/matches/useMatchArchive'
 import { useResource } from '../api/useResource'
 import { Button, PageHeader, Panel, SelectField, StateMessage } from '../components/ui'
@@ -10,7 +11,7 @@ import '../features/brief/brief.css'
 
 export function IntelligenceBrief() {
   const archive = useMatchArchive(true)
-  const [match, setMatch] = useState('')
+  const [match, setMatch] = useState(() => String(positiveId(new URLSearchParams(window.location.hash.split('?')[1] || '').get('match')) || ''))
   const [requested, setRequested] = useState<number | null>(null)
   const [generation, setGeneration] = useState(0)
   const [selected, setSelected] = useState<Set<SectionId>>(() => new Set(briefSections.map(([id]) => id)))

@@ -1,10 +1,11 @@
+import { queryPath } from '../api/client'
+import { readWorkspace, playerWorkflow, positiveId, profileHash } from '../features/workspace/state'
 import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Page } from '../api/client'
 import { useResource } from '../api/useResource'
 import { RequestState } from '../components/RequestState'
 import { Badge, Button, DataTable, PageHeader, Panel, SectionHeader, StateMessage, StatCard } from '../components/ui'
-import { TeamLink } from '../features/teams/TeamLink'
 import { PlayerCharts } from '../features/players/PlayerCharts'
 import { appearance, playerValue, playingTime } from '../features/players/types'
 import type { PlayerAggregate, PlayerIdentity, PlayerMetrics, PlayerPerformance } from '../features/players/types'
@@ -19,9 +20,12 @@ const SIZE = 10
 
 export function PlayerProfile({ id }: { id: number }) {
   const [offset, setOffset] = useState(0)
+  const scope=readWorkspace(window.location.hash)
+  const team=positiveId(new URLSearchParams(window.location.hash.split('?')[1] || '').get('team'))
+  const filters={team_id:team || undefined,competition_id:scope.competition || undefined,season_id:scope.season || undefined}
   const identity = useResource<PlayerIdentity>(paths.player(id))
-  const stats = useResource<PlayerAggregate>(identity.status === 'success' ? paths.playerMetrics(id) : null)
-  const history = useResource<Page<PlayerPerformance>>(identity.status === 'success' ? paths.playerMatches(id, SIZE, offset) : null)
+  const stats = useResource<PlayerAggregate>(identity.status === 'success' ? queryPath(paths.playerMetrics(id),filters) : null)
+  const history = useResource<Page<PlayerPerformance>>(identity.status === 'success' ? queryPath('/players/'+id+'/matches',{...filters,limit:SIZE,offset}) : null)
   return <>
     <a href="#players" className="back-link">← Player directory</a>
     {identity.status === 'loading' && <Panel><RequestState status="loading" retry={identity.retry} /></Panel>}
@@ -29,12 +33,17 @@ export function PlayerProfile({ id }: { id: number }) {
     {identity.status === 'success' && <div className="player-profile">
       <PageHeader eyebrow={'Player profile / ' + id} title={identity.data.name || 'Player ' + id}
         description="Source-backed player performance across recorded matches." />
-      <div className="player-tags">{identity.data.teams.map(t => <TeamLink key={t.team_id} id={t.team_id} name={t.name} />)}{identity.data.positions.length ? identity.data.positions.map(p => <Badge key={p} tone="cyan">{p}</Badge>) :
+      <nav className="reference-links" aria-label="Player workflows">
+        <a href={playerWorkflow(id,scope,team)}>Player scouting</a>
+        <span>{team?'Team '+team+' · ':''}{scope.competition?'Competition '+scope.competition:'All competitions'} · {scope.season?'Season '+scope.season:'All seasons'}</span>
+        {(scope.competition || team) && <a href={'#player/'+id}>Clear scope</a>}
+      </nav>
+      <div className="player-tags">{identity.data.teams.map(t => <a className="team-link" key={t.team_id} href={profileHash('team',t.team_id,scope)}>{t.name || 'Team '+t.team_id}</a>)}{identity.data.positions.length ? identity.data.positions.map(p => <Badge key={p} tone="cyan">{p}</Badge>) :
         <Badge>Position unavailable</Badge>}</div>
       {stats.status === 'loading' && <Panel><RequestState status="loading" retry={stats.retry} /></Panel>}
       {stats.status === 'error' && <Panel><RequestState status="error" message={stats.message} retry={stats.retry} /></Panel>}
       {stats.status === 'success' && <>
-        <Panel><SectionHeader eyebrow="Archive participation" title="Playing record" description="Totals across all listed matches in this archive." />
+        <Panel><SectionHeader eyebrow="Archive participation" title="Playing record" description="Totals across listed matches in the selected scope." />
           <div className="player-stat-grid">
             <StatCard label="Appearances" value={playerValue(stats.data.participation.appearances)} note="Starts or substitutions on" />
             <StatCard label="Starts" value={playerValue(stats.data.participation.starts)} note="Source starting lineups" />

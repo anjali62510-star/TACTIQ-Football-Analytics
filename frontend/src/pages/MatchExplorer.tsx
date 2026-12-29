@@ -1,11 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
 import { RequestState } from '../components/RequestState'
 import { Icon } from '../components/Icon'
 import { Badge, Button, PageHeader, Panel, SearchInput, SelectField, StateMessage } from '../components/ui'
-import { defaultFilters, discoverMatches, sortOptions, teamsInScope, updateScope } from '../features/matches/discovery'
+import { defaultFilters, discoverMatches, sortOptions, teamsInScope, updateScope, readDiscovery, discoveryHash } from '../features/matches/discovery'
 import type { DiscoveryFilters, MatchSort, ResultFilter } from '../features/matches/discovery'
 import { useMatchArchive } from '../features/matches/useMatchArchive'
 
@@ -24,7 +24,7 @@ const resultOptions = [
 ]
 
 export function MatchExplorer({ selected, active }: { selected: number | null; active: boolean }) {
-  const [filters, setFilters] = useState<DiscoveryFilters>({ ...defaultFilters })
+  const [filters, setFilters] = useState<DiscoveryFilters>(() => readDiscovery(window.location.hash))
   const [page, setPage] = useState(0)
   const visited = useRef(active)
   if (active) visited.current = true
@@ -36,7 +36,19 @@ export function MatchExplorer({ selected, active }: { selected: number | null; a
   const teams = teamsInScope(records, filters.competition, filters.season)
   const countCompetition = (id: number) => records.filter(m => m.competition_id === id).length
   const countSeason = (id: number) => records.filter(m => String(m.competition_id) === filters.competition && m.season_id === id).length
-  const update = (next: DiscoveryFilters) => { setFilters(next); setPage(0) }
+  useEffect(() => {
+    const sync=()=>{ if(window.location.hash==='#matches' || window.location.hash.startsWith('#matches?')) {
+      setFilters(readDiscovery(window.location.hash));setPage(0)
+    }}
+    window.addEventListener('hashchange',sync)
+    return ()=>window.removeEventListener('hashchange',sync)
+  },[])
+  const update = (next: DiscoveryFilters, typing=false) => {
+    setFilters(next); setPage(0)
+    const hash=discoveryHash(next)
+    if(typing) window.history.replaceState(null,'',hash)
+    else if(window.location.hash!==hash) window.location.hash=hash
+  }
   const clear = () => update({ ...defaultFilters, sort: filters.sort })
   const activeFilters = Boolean(filters.search.trim() || filters.competition || filters.season || filters.team || filters.result)
   const competitionName = competitions.status === 'success' ?
@@ -67,7 +79,7 @@ export function MatchExplorer({ selected, active }: { selected: number | null; a
       </div>
       <div className="discovery-search">
         <SearchInput label="Search matches" placeholder="Team, competition, season or match ID" value={filters.search}
-          onChange={search => update({ ...filters, search })} />
+          onChange={search => update({ ...filters, search },true)} />
         {filters.search && <Button variant="ghost" onClick={() => update({ ...filters, search: '' })}>Clear search</Button>}
       </div>
       <div className="discovery-filters">

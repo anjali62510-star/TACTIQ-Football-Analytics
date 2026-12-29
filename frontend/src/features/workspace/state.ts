@@ -23,6 +23,14 @@ export function scopedHash(page:string,scope:WorkspaceScope, extra:Record<string
 export function teamWorkflow(page:'scouting'|'opposition', team:number, scope:WorkspaceScope) {
   return scopedHash(page,scope,{team:String(team)})
 }
-export function playerWorkflow(id:number,scope:WorkspaceScope={competition:null,season:null}) {
-  return scopedHash('player-scouting/'+id,scope)
+export function playerWorkflow(id:number,scope:WorkspaceScope={competition:null,season:null},team:number|null=null) {
+  return scopedHash('player-scouting/'+id,scope,team?{team:String(team)}:{})
 }
+
+export function profileHash(kind:'team'|'player',id:number,scope:WorkspaceScope,team:number|null=null) {
+  return scopedHash(kind+'/'+id,scope,team?{team:String(team)}:{})
+}
+export function matchSection(id:number,section:'insights') {
+  return '#match/'+id+'?section='+section
+}
+export function briefHash(id:number) { return '#brief?match='+id }

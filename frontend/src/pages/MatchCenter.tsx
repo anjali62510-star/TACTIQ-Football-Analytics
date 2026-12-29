@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
+import { profileHash, briefHash, scopedHash } from '../features/workspace/state'
 import { TacticalInsights } from '../features/insights/TacticalInsights'
-import { TeamLink } from '../features/teams/TeamLink'
 import { MatchTimeline } from '../features/timeline/MatchTimeline'
 import { PassingNetwork } from '../features/passing/PassingNetwork'
 import { ShotAnalysis } from '../features/shots/ShotAnalysis'
@@ -27,10 +28,14 @@ export function metricValue(team: TeamMetrics, key: MetricKey, digits = 0, suffi
 }
 
 export function MatchCenter({ id }: { id: number }) {
+  const section=new URLSearchParams(window.location.hash.split('?')[1] || '').get('section')
   const match = useResource<Match>(paths.match(id))
   const stats = useResource<MatchMetrics>(match.status === 'success' ? paths.metrics(id) : null)
+  useEffect(()=>{
+    if(match.status==='success' && section==='insights') document.getElementById('match-insights')?.scrollIntoView()
+  },[match.status,section])
   return <>
-    <a href="#matches" className="back-link"><Icon name="arrow" /> Match Explorer</a>
+    <a href={match.status==='success'?scopedHash('matches',{competition:match.data.competition_id,season:match.data.season_id}):'#matches'} className="back-link"><Icon name="arrow" /> Match Explorer</a>
     {match.status === 'loading' && <Panel><RequestState status="loading" retry={match.retry} /></Panel>}
     {match.status === 'error' && <Panel><RequestState status="error" message={match.message} retry={match.retry} /></Panel>}
     {match.status === 'success' && <>
@@ -39,11 +44,21 @@ export function MatchCenter({ id }: { id: number }) {
         <div className="scoreboard-meta"><Badge tone="cyan">{match.data.competition_name || 'Competition unavailable'}</Badge>
           <span>{match.data.season_name || 'Season unavailable'} · {matchDate(match.data.date)}</span></div>
         <div className="scoreboard-score">
-          <h2><TeamLink id={match.data.home_team_id} name={teamName(match.data.home_team_name, match.data.home_team_id)} /></h2>
+          <h2><a href={profileHash('team',match.data.home_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.home_team_name,match.data.home_team_id)}</a></h2>
           <div className="score-display">{score(match.data.home_score)} <span>:</span> {score(match.data.away_score)}</div>
-          <h2><TeamLink id={match.data.away_team_id} name={teamName(match.data.away_team_name, match.data.away_team_id)} /></h2>
+          <h2><a href={profileHash('team',match.data.away_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.away_team_name,match.data.away_team_id)}</a></h2>
         </div>
         <div className="scoreboard-foot">StatsBomb match reference <strong>{match.data.match_id}</strong></div>
+      </Panel>
+      <Panel><SectionHeader title="Match lineups" description="Players listed in the source match." />
+        {stats.status==='success' && <div className="workspace-cards">
+          {((stats.data.player.players || []) as {team_id:number;player_id:number;player_name:string|null}[]).map(p=>
+            <a key={p.team_id+':'+p.player_id} href={profileHash('player',p.player_id,
+              {competition:match.data.competition_id,season:match.data.season_id},p.team_id)}>
+              {p.player_name || 'Player '+p.player_id}</a>)}
+        </div>}
+        {stats.status==='loading' && <RequestState status="loading" retry={stats.retry} />}
+        {stats.status==='error' && <RequestState status="error" message={stats.message} retry={stats.retry} />}
       </Panel>
       <Panel className="comparison-panel">
         <SectionHeader eyebrow="Team performance" title="Match statistics"
@@ -72,7 +87,11 @@ export function MatchCenter({ id }: { id: number }) {
           </>
         })()}
       </Panel>
-      <TacticalInsights key={'TacticalInsights:' + id} match={match.data} />
+      <nav className="reference-links" aria-label="Match workflows">
+        <a href={briefHash(id)}>Create intelligence brief</a>
+        <a href="#match-insights" onClick={e=>{e.preventDefault();document.getElementById('match-insights')?.scrollIntoView()}}>Tactical insights</a>
+      </nav>
+      <div id="match-insights"><TacticalInsights key={'TacticalInsights:' + id} match={match.data} /></div>
       <MatchTimeline key={'MatchTimeline:' + id} match={match.data} />
       <ShotAnalysis key={'ShotAnalysis:' + id} match={match.data} />
       <PassingNetwork key={'PassingNetwork:' + id} match={match.data} />

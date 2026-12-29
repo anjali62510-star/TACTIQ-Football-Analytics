@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { scopedHash } from '../features/workspace/state'
 import { queryPath, paths } from '../api/client'
 import type { Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
@@ -167,6 +168,7 @@ export function CompetitionIntelligence() {
     <Discovery scope={scope} />
     {scope.competition && <Panel className="competition-content">
       <SectionHeader eyebrow="Scope" title={overview.status === 'success' ? overview.data.competition_name || 'Competition' : 'Competition selection'} />
+      <a href={scopedHash('matches',scope)}>Open in Match Explorer</a>
       <p className="coverage-warning">Imported match sample only. Tournament completeness is unknown.</p>
       <SelectField label="Season" value={scope.season ? String(scope.season) : ''} disabled={seasons.status !== 'success'}
         onChange={v=>go({...scope,season:v?Number(v):null})}

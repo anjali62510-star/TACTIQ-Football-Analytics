@@ -21,6 +21,7 @@ function Report({ report }: { report:ScoutingReport }) {
     <Panel className="scout-coverage"><SectionHeader eyebrow="Selected evidence" title={report.team_name || 'Team '+report.team_id}
       description={report.selected_matches + ' selected matches · ' + report.excluded_count + ' excluded'} />
       <a href={'#team/'+report.team_id}>Open team profile</a>
+      <a href={window.location.hash.replace(/^#scouting/,'#opposition')}>Open opposition analysis</a>
       <p className="scout-note">{report.competitions.map(c => 'Competition '+c.competition_id+' / season '+c.season_id+' · '+c.matches+' matches').join(' | ') || 'No selected competition scope.'}</p>
       {report.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}
       {!!report.excluded_count && <details><summary>Excluded matches</summary><ul>{report.exclusions.map(e =>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { navigation } from '../navigation'
 import { GlobalSearch } from '../features/workspace/GlobalSearch'
+import { ReferenceLinks } from '../features/workspace/ReferenceLinks'
 import { BrandMark, Icon } from './Icon'
 import { Badge, IconButton } from './ui'
 
@@ -56,7 +57,9 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
         <GlobalSearch />
         <Badge tone="cyan"><span className="status-dot" /> Workspace</Badge>
       </header>
-      <main id="main-content" tabIndex={-1} className="main-content">{children}</main>
+      <main id="main-content" tabIndex={-1} className="main-content">{children}
+        {['matches','teams','players','compare','competition-intelligence','opposition','scouting','player-scouting','brief'].includes(page) && <ReferenceLinks />}
+      </main>
     </div>
   </div>
 }

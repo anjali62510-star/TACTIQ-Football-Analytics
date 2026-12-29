@@ -83,3 +83,19 @@ export function updateScope(filters: DiscoveryFilters, matches: readonly Match[]
   const team = teamsInScope(matches, competition, season).some(t => String(t.id) === filters.team) ? filters.team : ''
   return { ...filters, competition, season, team }
 }
+
+export function readDiscovery(hash:string):DiscoveryFilters {
+  const p=new URLSearchParams(hash.split('?')[1] || '')
+  const id=(k:string)=>{const v=p.get(k); return v && /^\d+$/.test(v) && Number.isSafeInteger(Number(v)) && Number(v)>0 ? v : ''}
+  const result=p.get('result') as ResultFilter
+  const sort=p.get('sort') as MatchSort
+  return {...defaultFilters, search:p.get('search') || '', competition:id('competition'),
+    season:id('competition')?id('season'):'', team:id('team'),
+    result:['home','draw','away'].includes(result)?result:'',
+    sort:sortOptions.some(o=>o.value===sort)?sort:'newest'}
+}
+export function discoveryHash(f:DiscoveryFilters) {
+  const p=new URLSearchParams()
+  for(const [key,value] of Object.entries(f)) if(value && value!==defaultFilters[key as keyof DiscoveryFilters]) p.set(key,value)
+  return '#matches'+(p.size?'?'+p:'')
+}

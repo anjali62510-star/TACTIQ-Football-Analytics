@@ -5,3 +5,7 @@
 .workspace-tile,.workspace-match-list a {display:grid;gap:.35rem;padding:1rem;border:1px solid #30415b;border-radius:.75rem;background:#111a2b;text-decoration:none;overflow-wrap:anywhere}
 .workspace-tile:hover,.workspace-match-list a:hover {border-color:#00e5ff}
 .workspace-tile span,.workspace-match-list span {color:#91a4bc;font-size:.9rem}
+
+.reference-links {display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;padding:1rem 0}
+.reference-links span {color:#91a4bc;font-size:.9rem}
+.reference-links a {padding:.4rem .7rem;border:1px solid #30415b;border-radius:.45rem}
