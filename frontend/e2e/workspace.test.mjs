@@ -138,7 +138,7 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 90
   page.on('response', response => { if (response.url().includes('/api/v1/')) matchResponses.push([response.status(), response.url()]) })
   page.on('pageerror', error => matchResponses.push(['pageerror', error.message]))
   page.setDefaultTimeout(90000)
-  await page.goto('http://127.0.0.1:14173')
+  await page.goto('http://127.0.0.1:14173/#matches')
   await page.locator('a[href="#match/3869685"]').waitFor()
   for (const id of [3869685, 3869519, 8658]) assert.equal(await page.locator('a[href="#match/' + id + '"]').count(), 1)
   if (process.env.TACTIQ_SCREENSHOT_DIR) await page.screenshot({ path: resolve(process.env.TACTIQ_SCREENSHOT_DIR, 'tactiq-match-explorer.png'), fullPage: true })
@@ -218,7 +218,7 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 90
   let release
   const gate = new Promise(resolve => { release = resolve })
   await discoveryPage.route('**/api/v1/matches?*', async route => { await gate; await route.continue() })
-  await discoveryPage.goto('http://127.0.0.1:14173', { waitUntil: 'domcontentloaded' })
+  await discoveryPage.goto('http://127.0.0.1:14173/#matches', { waitUntil: 'domcontentloaded' })
   await discoveryPage.getByRole('status', { name: 'Loading preview' }).waitFor()
   release()
   await discoveryPage.locator('.match-row').first().waitFor()
