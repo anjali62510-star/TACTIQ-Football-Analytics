@@ -1,7 +1,7 @@
 import type { IconName } from './components/Icon'
 
 export const navigation: { id: string; label: string; icon: IconName; group: string; description: string }[] = [
-  { id: 'overview', label: 'Overview', icon: 'grid', group: 'Workspace', description: 'A central view of football intelligence will appear here.' },
+  { id: 'overview', label: 'Overview', icon: 'grid', group: 'Workspace', description: 'Explore the imported football intelligence archive.' },
   { id: 'matches', label: 'Match Explorer', icon: 'match', group: 'Workspace', description: 'Match discovery will be available in a later milestone.' },
   { id: 'lab', label: 'Tactical Lab', icon: 'lab', group: 'Workspace', description: 'Tactical exploration is planned for a later milestone.' },
   { id: 'teams', label: 'Team Profiles', icon: 'team', group: 'Analysis', description: 'Explore source-backed team performance.' },

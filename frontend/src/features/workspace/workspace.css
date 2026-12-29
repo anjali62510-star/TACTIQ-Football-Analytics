@@ -1,0 +1,7 @@
+.workspace-overview {display:grid;gap:1rem;min-width:0}
+.workspace-cards,.workspace-match-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.8rem}
+.workspace-filters {display:flex;flex-wrap:wrap;gap:.8rem;margin-bottom:1rem}
+.workspace-filters .field {flex:1 1 180px;min-width:0}
+.workspace-tile,.workspace-match-list a {display:grid;gap:.35rem;padding:1rem;border:1px solid #30415b;border-radius:.75rem;background:#111a2b;text-decoration:none;overflow-wrap:anywhere}
+.workspace-tile:hover,.workspace-match-list a:hover {border-color:#00e5ff}
+.workspace-tile span,.workspace-match-list span {color:#91a4bc;font-size:.9rem}
