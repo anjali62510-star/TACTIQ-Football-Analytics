@@ -1,19 +1,32 @@
+import { useState } from 'react'
 import { useResource } from '../api/useResource'
 import { RequestState } from '../components/RequestState'
-import { PageHeader, Panel, SectionHeader, StateMessage } from '../components/ui'
+import { Icon } from '../components/Icon'
+import { PageHeader, Panel, SearchInput, SectionHeader, StateMessage } from '../components/ui'
+
 interface MethodologyData { version:string; metrics:{id:string;version:string;definition:string;limitations:string;document:string}[] }
 export function Methodology() {
   const result=useResource<MethodologyData>('/methodology')
+  const [search,setSearch]=useState('')
+  const query=search.trim().toLowerCase()
+  const metrics=result.status==='success' ? result.data.metrics.filter(m=>
+    [m.id,m.definition,m.limitations].some(v=>v.toLowerCase().includes(query))) : []
   return <>
     <PageHeader eyebrow="Reference workspace" title="Methodology" description="Definitions and limitations for source-backed metrics." />
-    <Panel><SectionHeader title="Metric definitions" />
+    <Panel><SectionHeader eyebrow="Reference library" title="Metric definitions"
+      description="Search the definitions and expand a metric to inspect its calculation and limitations." />
       {result.status==='loading'?<RequestState status="loading" retry={result.retry} />:
-       result.status==='error'?<RequestState status="error" message={result.message} retry={result.retry} />:
-       !result.data.metrics.length?<StateMessage kind="empty" title="No definitions">No metric definitions are available.</StateMessage>:
-       <div className="workspace-cards">{result.data.metrics.map(m=><article className="workspace-tile" key={m.id}>
-         <strong>{m.id.replaceAll('_',' ')}</strong><span>{m.version}</span><p>{m.definition}</p><p>{m.limitations}</p>
-         <small>{m.document}</small></article>)}</div>}
-      <p><a href="#data-quality">Inspect data quality and provenance</a></p>
+       result.status==='error'?<RequestState status="error" message={result.message} retry={result.retry} />:<>
+       <div className="definition-search"><SearchInput label="Search metric definitions" value={search}
+         onChange={setSearch} placeholder="Metric, formula or limitation" />
+         <span role="status">{metrics.length} of {result.data.metrics.length} definitions</span></div>
+       {!metrics.length?<StateMessage kind="empty" title="No matching definitions">Try a different search.</StateMessage>:
+        <div className="definition-list">{metrics.map(m=><details className="definition-item" key={m.id}>
+          <summary><span><strong>{m.id.replaceAll('_',' ')}</strong><small>{m.version}</small></span><Icon name="chevron" /></summary>
+          <div><h3>Definition</h3><p>{m.definition}</p><h3>Limitations</h3><p>{m.limitations}</p>
+            <small>Source document · {m.document}</small></div>
+        </details>)}</div>}</>}
+      <div className="reference-links"><a href="#data-quality">Inspect data quality and provenance</a></div>
     </Panel>
   </>
 }

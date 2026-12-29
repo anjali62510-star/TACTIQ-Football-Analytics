@@ -27,10 +27,12 @@ function OverviewPanel({data,run}:{data:Overview;run:string|null}) {
     <Panel><SectionHeader eyebrow="Imported dataset" title="Source coverage" description="Counts reflect the local canonical database." />
       <div className="quality-cards">{Object.entries(data.counts).map(([k,v])=><StatCard key={k} label={pretty(k)}
         value={number(v)} note="Imported records" />)}</div>
-      <p>Matches with provenance · {number(data.matches_with_provenance)} / {number(data.counts.matches)}</p>
-      <p>Source revisions · {data.source_revisions.length?data.source_revisions.join(', '):'Unavailable'}</p>
-      <p>Latest recorded ingestion · {data.latest_ingestion_at || 'Unavailable'}</p>
-      <p>Failed ingestion status · {data.ingestion_status==null?'Unavailable in the current ingestion records':'Available'}</p>
+      <dl className="source-facts">
+        <div><dt>Matches with provenance</dt><dd>{number(data.matches_with_provenance)} / {number(data.counts.matches)}</dd></div>
+        <div><dt>Source revisions</dt><dd>{data.source_revisions.length?data.source_revisions.join(', '):'Unavailable'}</dd></div>
+        <div><dt>Latest recorded ingestion</dt><dd>{data.latest_ingestion_at || 'Unavailable'}</dd></div>
+        <div><dt>Failed ingestion status</dt><dd>{data.ingestion_status==null?'Unavailable in the current ingestion records':'Available'}</dd></div>
+      </dl>
     </Panel>
     <Panel><SectionHeader title="Field coverage" description="Present values divided by records in each source table." />
       <div className="quality-bars">{Object.entries(data.coverage).map(([k,v])=><div key={k}>
