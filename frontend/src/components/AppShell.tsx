@@ -8,6 +8,7 @@ import { IconButton } from './ui'
 
 export function AppShell({ page, children }: { page: string; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
@@ -38,7 +39,7 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
     desktop.addEventListener('change', onResize)
     return () => { window.removeEventListener('keydown', handleKey); desktop.removeEventListener('change', onResize) }
   }, [menuOpen])
-  return <div className="app-shell">
+  return <div className={'app-shell' + (collapsed ? ' app-shell--collapsed' : '')}>
     <a className="skip-link" href="#main-content" onClick={e => {
       e.preventDefault(); document.getElementById('main-content')?.focus()
     }}>Skip to content</a>
@@ -54,7 +55,7 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
             <div className="nav-heading">{group}</div>
             {navigation.filter(item => item.group === group).map(item => <a key={item.id}
               className={'nav-link' + (page === item.id ? ' nav-link--active' : '')}
-              href={'#' + item.id} aria-current={page === item.id ? 'page' : undefined}
+              href={'#' + item.id} aria-label={collapsed ? item.label : undefined} title={collapsed ? item.label : undefined} aria-current={page === item.id ? 'page' : undefined}
               onClick={() => { if (menuOpen) window.requestAnimationFrame(() => document.getElementById('main-content')?.focus()); setMenuOpen(false) }}><Icon name={item.icon} /><span>{item.label}</span></a>)}
           </div>)}
         </nav>
@@ -68,12 +69,14 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
         <div className="topbar-left"><div className="menu-toggle"><IconButton buttonRef={toggleRef} label={menuOpen ? 'Close navigation' : 'Open navigation'}
           icon={menuOpen ? 'close' : 'menu'} aria-expanded={menuOpen} aria-controls="sidebar"
           onClick={() => setMenuOpen(!menuOpen)} /></div>
+          <div className="sidebar-collapse"><IconButton label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} icon="menu"
+            aria-expanded={!collapsed} aria-controls="sidebar" onClick={() => setCollapsed(!collapsed)} /></div>
           <nav aria-label="Breadcrumb" className="breadcrumb"><a href="#overview">Workspace</a><Icon name="chevron" />
             {detail ? <><a href={'#' + page}>{current?.label}</a><Icon name="chevron" /><strong>{detail}</strong></> :
               <strong>{current?.label || 'Workspace'}</strong>}</nav>
         </div>
         <GlobalSearch />
-        <span className="topbar-context"><span className="status-dot" /> Local workspace</span>
+        <span className="topbar-context" title="Imported StatsBomb Open Data. Historical matches do not update live."><span className="status-dot" /> Historical dataset</span>
       </header>
       <main id="main-content" tabIndex={-1} className="main-content">{children}
         {['matches','teams','players','compare','competition-intelligence','opposition','scouting','player-scouting','brief'].includes(page) && <ReferenceLinks />}

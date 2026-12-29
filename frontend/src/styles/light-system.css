@@ -1,0 +1,120 @@
+/* Shared light surfaces and interaction states. */
+:root { accent-color: #126da8; }
+body { color: var(--color-white); }
+.sidebar { background: #fff; border-color: var(--color-border); }
+.brand { color: var(--color-white); }
+.brand-mark { color: #126da8; }
+.nav-link { color: #52657b; }
+.nav-link:hover { background: #f1f5f9; color: #172033; }
+.nav-link--active, .nav-link--active:hover {
+  color: #075d96; background: #e8f3fc; border-color: #cce4f7;
+  box-shadow: inset 3px 0 #1687d9;
+}
+.topbar { background: #fff; border-bottom: 1px solid var(--color-border); }
+.topbar-context { color: #52657b; }
+.status-dot { background: #1687d9; }
+.main-content { padding-top: clamp(1.4rem, 2.6vw, 2.5rem); }
+.page-header { border-bottom: 1px solid var(--color-border); padding-bottom: 1.15rem; }
+h1 { letter-spacing: -.045em; }
+.panel, .stat-card, .insight-card, .workspace-tile, .match-row {
+  box-shadow: 0 2px 8px rgb(23 32 51 / 4%);
+}
+.button--primary { color: #fff; background: #126da8; border-color: #126da8; }
+.button--primary:hover { color: #fff; background: #09588c; border-color: #09588c; }
+.button--secondary, .button:not(.button--primary):not(.button--ghost), .icon-button {
+  background: #fff; color: #23354b; border-color: #d3deea;
+}
+.button--secondary:hover, .button:not(.button--primary):hover, .icon-button:hover { background: #eef5fb; border-color: #a9c4da; }
+.button:disabled, button:disabled, select:disabled { opacity: .62; cursor: not-allowed; }
+select, input, .input-wrap, .global-search-input, textarea { color: #172033; }
+select, .input-wrap, .global-search-input, .compare-field input, .timeline-range input { background: #fff; border-color: #cbd8e6; }
+input::placeholder { color: #64748b; }
+select:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 2px solid #126da8; outline-offset: 3px;
+}
+.overview-hero {
+  min-height: 13rem; background: linear-gradient(110deg, #fff 35%, #e9f4fc 100%);
+  border: 1px solid #cddfed; box-shadow: var(--shadow-panel);
+}
+.overview-hero::before, .overview-hero::after { display: none; }
+.overview-hero-copy { padding: clamp(1.4rem, 2.8vw, 2.6rem); padding-right: .5rem; }
+.overview-hero-art { min-height: 12rem; }
+.overview-hero p { color: #52657b; }
+.overview-archive .stat-card, .overview-recent .workspace-match-list a,
+.overview-workspaces .workspace-tile { background: #fff; border-color: var(--color-border); }
+.overview-archive .stat-card::before { background: #1687d9; }
+.overview-archive .workspace-filters { background: #f8fafc; }
+.tile-icon, .lineup-icon, .footer-mark { background: #e8f3fc; color: #126da8 !important; }
+.workspace-tile:hover, .workspace-match-list a:hover, .match-row:hover { border-color: #8ab9dc; background: #f8fbfe; }
+.match-jump-nav, .global-search-popup, .tooltip [role="tooltip"] { background: #fff; border-color: var(--color-border); }
+.match-jump-nav a { color: #52657b; }
+.match-jump-nav a:hover, .match-jump-nav a:focus-visible { background: #e8f3fc; color: #075d96; }
+.scoreboard { background: linear-gradient(115deg, #fff, #edf6fd); border-top: 2px solid #1687d9; }
+.pitch-frame { background: #f3f8f6; border-color: #cbded6; }
+.pitch-surface { fill: #dceee4; }
+.pitch-stripes { fill: #d1e8da; }
+.pitch-lines, .pitch-spots { stroke: #608b75; }
+.pitch-spots { fill: #608b75; }
+.pitch-goal { stroke: #44745e; }
+.network-label { fill: #172033; stroke: #e4f2e9; }
+.network-dot { stroke: #fff; }
+.shot-shape { stroke: #fff; }
+.shot-selection, .shot-marker:focus-visible .shot-hit, .shot-marker:hover .shot-shape { stroke: #172033; }
+.stat-card, .shot-stat, .network-stat, .team-stat, .player-stat { background: #f8fafc; border-color: #dce4ee; }
+th { background: #eef3f8; color: #43566e; }
+td { background: #fff; }
+tbody tr:hover td { background: #f3f8fc; }
+.state-message { background: #f8fafc; border-color: #cbd8e6; }
+.state-message--error { background: #fff4f2; border-color: #e2aaa3; }
+.skeleton span, .compare-track, .scout-track, .team-bar-track, .player-bar-track, .competition-track { background: #e2e8f0; }
+.coverage-warning { color: #87500b; }
+.insight-card, .compare-selector, .compare-sample, .compare-chart, .scout-chart, .scout-finding,
+.quality-module, .ps-finding, .team-chart, .player-chart { background: #fff; }
+.insight-values, .source-facts > div { background: #f8fafc; }
+.badge--cyan, .tabs button[aria-selected="true"], .tabs button[aria-pressed="true"] {
+  color: #075d96; background: #e8f3fc; border-color: #c6dff1;
+}
+.badge--amber { color: #87500b; background: #fff4df; border-color: #f0d8a8; }
+.badge--violet { color: #5838a3; background: #f1edff; border-color: #d9cef8; }
+.shot-filter-options button[aria-pressed="true"], .network-team-options button[aria-pressed="true"] {
+  background: #e8f3fc; color: #075d96; border-color: #9dc8e7;
+}
+.quality-bars progress { appearance: none; border: 0; background: #e2e8f0; border-radius: 1rem; overflow: hidden; }
+.quality-bars progress::-webkit-progress-bar { background: #e2e8f0; }
+.quality-bars progress::-webkit-progress-value { background: #1687d9; border-radius: 1rem; }
+.quality-bars progress::-moz-progress-bar { background: #1687d9; border-radius: 1rem; }
+.overview-trends { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+.overview-trends > .panel:last-child { grid-column: 1 / -1; }
+.overview-trends .trend-bar { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(3rem, 1fr) 2rem; align-items: center; gap: .7rem; margin-top: .8rem; text-decoration: none; }
+.trend-bar span:first-child { color: #52657b; font-size: .85rem; }
+.trend-track { background: #e2e8f0; border-radius: 1rem; overflow: hidden; }
+.overview-metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-bottom: .8rem; }
+.overview-metric-grid .stat-card { padding: .75rem; }
+.overview-metric-grid .stat-card strong { font-size: 1.4rem; }
+.trend-bar i { height: .5rem; background: #1687d9; border-radius: 1rem; display: block; }
+.trend-bar strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 64rem) and (min-width: 42.01rem) {
+  :root { --layout-sidebar: 12rem; }
+  .main-content { padding-inline: 1.2rem; }
+}
+@media (max-width: 42rem) {
+  .overview-hero { min-height: 0; }
+  .overview-hero-copy { padding: 1.35rem; }
+  .overview-hero-art { min-height: 0; }
+  .main-content { padding-top: 1.25rem; }
+  .overview-trends { grid-template-columns: minmax(0, 1fr); }
+  .overview-metric-grid { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
+}
+.sidebar-collapse { display: none; }
+@media (min-width: 42.01rem) {
+  .sidebar-collapse { display: inline-flex; }
+  .app-shell--collapsed .sidebar { width: 4.5rem; flex-basis: 4.5rem; }
+  .app-shell--collapsed .brand { justify-content: center; padding-inline: .5rem; }
+  .app-shell--collapsed .brand-text, .app-shell--collapsed .nav-heading,
+  .app-shell--collapsed .nav-link span, .app-shell--collapsed .sidebar-footer { display: none; }
+  .app-shell--collapsed .nav-link { justify-content: center; padding-inline: .5rem; }
+  .app-shell--collapsed .nav-group + .nav-group { border-top: var(--border); padding-top: .7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -16,7 +16,7 @@
 .timeline-home { --team-color: var(--color-cyan); } .timeline-away { --team-color: var(--color-amber); } .timeline-unknown { --team-color: var(--color-steel); }
 .event-goal, .event-own_goal { --event-color: var(--color-amber); }
 .event-substitution { --event-color: var(--color-cyan); }
-.event-yellow_card { --event-color: #ffcf5b; } .event-red_card { --event-color: #ff7885; }
+.event-yellow_card { --event-color: #e6a23c; } .event-red_card { --event-color: #dc5252; }
 .event-foul { --event-color: var(--color-violet); }
 .timeline-event:hover, .timeline-event[aria-pressed="true"] { background: var(--color-raised); border-color: var(--team-color); }
 .timeline-minute { min-width: 3.1rem; color: var(--color-steel); font-family: var(--font-mono); font-size: var(--text-sm); }
