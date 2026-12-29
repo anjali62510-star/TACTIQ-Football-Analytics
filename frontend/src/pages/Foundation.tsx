@@ -4,8 +4,8 @@ import { Badge, Button, ChartContainer, DataTable, PageHeader, Panel, SearchInpu
   SelectField, Skeleton, StatCard, StateMessage, Tabs, Tooltip } from '../components/ui'
 
 const colors = [
-  ['Midnight Navy', '--color-bg'], ['Surface', '--color-surface'], ['Electric Cyan', '--color-cyan'],
-  ['Ice White', '--color-white'], ['Steel Blue', '--color-steel'], ['Warning Amber', '--color-amber'],
+  ['Cloud', '--color-bg'], ['Surface', '--color-surface'], ['Action Blue', '--color-cyan'],
+  ['Ink', '--color-white'], ['Slate', '--color-steel'], ['Warning Amber', '--color-amber'],
   ['Violet', '--color-violet'],
 ]
 const stateTabs = [{ id: 'empty', label: 'Empty' }, { id: 'loading', label: 'Loading' }, { id: 'error', label: 'Error' }]
@@ -33,7 +33,7 @@ export function Foundation() {
       action={<Badge tone="violet">Foundation v1</Badge>} />
     <div className="preview-note"><Icon name="info" /><span>Component preview <span className="note-divider">/</span> Design-only samples, no match data</span></div>
     <Panel className="palette-panel">
-      <SectionHeader eyebrow="01 / Visual language" title="Color palette" description="Core surfaces and accents for the Electric Sports-Tech interface." />
+        <SectionHeader eyebrow="01 / Visual language" title="Color palette" description="Core surfaces and accents for the light football analytics interface." />
       <div className="swatch-grid">{colors.map(([name, token], i) => <div className="swatch" key={token}>
         <div className="swatch-color" style={{ backgroundColor: 'var(' + token + ')' }} />
         <strong>{name}</strong><span>{hex[i] || token}</span>
