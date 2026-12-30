@@ -12,7 +12,7 @@ Equal filters can yield different match dates or sample sizes. The studio flags 
 
 The API reuses the [team](../methodology/team-match.md), [shot](../methodology/shot-analytics.md), [passing](../methodology/passing-analytics.md) and [player](../methodology/player-match.md) calculations. Stored scores determine team results, including own goals. Shootout winners are not inferred. Event statistics exclude shootouts. Player goals exclude own goals. xG sums supplied shot values and requires complete coverage. Non-penalty xG excludes penalties. Shot accuracy divides on-target shots by eligible shots when outcomes are classified. Pass completion divides completed passes by classified passes. Progressive counts require complete classification.
 
-Charts display raw totals with a shared scale for each metric. Each metric has its own scale. No ratings or per-90 values are calculated. Differences describe the selected records and do not establish causes.
+Charts display raw totals with a shared scale for each metric. Each metric has its own scale. Player metric rows also show estimated per-90 rates when exposure is complete. Opponents, venue counts and contextual warnings appear alongside the selected samples. Differences describe the selected records and do not establish causes. See [comparison reliability](../methodology/comparison-reliability.md).
 
 ## API
 

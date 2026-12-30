@@ -4,7 +4,7 @@ Player Scouting aggregates the existing player-match metrics over selected impor
 
 ## Scope and participation
 
-A confirmed appearance is a recorded start or substitution on. A player explicitly recorded as neither is listed only. Other participation states are unknown. Metrics aggregate confirmed appearances. Unknown participation makes aggregate metrics unavailable. Listed matches, confirmed appearances and unknown appearances remain separate. Starts and substitutions use the existing player-match flags. Playing seconds are estimated from event-clock boundaries, substitution events and dismissals. Incomplete clocks or participation can make the estimate unavailable. Minutes are seconds divided by 60 and are never tracking-derived.
+A confirmed appearance is a recorded start, substitution on or substitution off. A listed-only classification requires a complete starting XI and substitution references with no evidence of play. Partial or contradictory records can remain unknown. See [comparison reliability](comparison-reliability.md) for exposure and per-90 rules. A player explicitly recorded as neither is listed only. Other participation states are unknown. Metrics aggregate confirmed appearances. Unknown participation makes aggregate metrics unavailable. Listed matches, confirmed appearances and unknown appearances remain separate. Starts and substitutions use the existing player-match flags. Playing seconds are estimated from event-clock boundaries, substitution events and dismissals. Incomplete clocks or participation can make the estimate unavailable. Minutes are seconds divided by 60 and are never tracking-derived.
 
 ## Metric definitions
 

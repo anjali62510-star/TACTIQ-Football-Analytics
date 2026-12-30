@@ -16,6 +16,8 @@ Starting status comes from the team’s Starting XI tactics lineup. Substitution
 
 The clock sums observed Half Start to Half End intervals for periods 1–2 or 1–4, including stoppage time. Period-local event timestamps locate substitutions and dismissals on that clock. A starter begins at zero. A substitute begins at the substitution event. End time is the earliest recorded substitution off, red card or end of play. Missing or inconsistent boundaries and substitution times make duration unavailable. Position intervals can include tactical shifts and rounded clock strings, so they are not summed as playing time. Breaks and shootouts are excluded. These are event-clock estimates, not tracking measurements.
 
+The player record also exposes confirmed, listed and unknown participation. A partial starting XI cannot establish a non-start. Explicit substitutions off can confirm participation even when the start is unknown. See [comparison reliability](comparison-reliability.md).
+
 ## Attacking and passing
 
 | Metric | Definition |
