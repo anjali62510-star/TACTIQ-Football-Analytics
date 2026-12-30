@@ -165,6 +165,7 @@ export function CompetitionIntelligence() {
   return <>
     <PageHeader eyebrow="Analysis / Tournament workspace" title="Competition Intelligence"
       description="Explore imported competition samples, leaderboards and evidence-backed trends." />
+    <div className={scope.competition ? "competition-workbench" : "competition-workbench competition-workbench--discovery"}>
     <Discovery scope={scope} />
     {scope.competition && <Panel className="competition-content">
       <SectionHeader eyebrow="Scope" title={overview.status === 'success' ? overview.data.competition_name || 'Competition' : 'Competition selection'} />
@@ -180,6 +181,7 @@ export function CompetitionIntelligence() {
           onClick={()=>go({...scope,tab:t})}>{names[t]}</Button>)}
       </div>
     </Panel>}
+    </div>
     {scope.competition && scope.tab==='overview' && <>
       <Feedback resource={overview} />{overview.status==='success' && <OverviewPanel data={overview.data} />}</>}
     {scope.competition && scope.tab==='leaderboards' && <Boards key={String(scope.competition)+':'+scope.season} scope={scope} />}

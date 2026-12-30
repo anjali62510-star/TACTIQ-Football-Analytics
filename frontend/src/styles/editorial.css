@@ -1,0 +1,70 @@
+/* Editorial typography and shared interface details */
+:root {
+  --font-editorial: Georgia, "Times New Roman", serif;
+  --color-bg: #f3f5f8;
+  --color-border: #dce3ec;
+  --color-cyan: #126da8;
+}
+.page-header h1, .overview-heading h1 {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  letter-spacing: -.055em;
+  color: #17283f;
+}
+.page-header h1 { font-size: clamp(2.15rem, 3.5vw, 3.5rem); line-height: 1.08; }
+.page-header { border-bottom: 1px solid #d8e1eb; padding-bottom: 1.35rem; margin-bottom: 1.8rem; }
+.page-header-symbol { display: none; }
+.page-header p { max-width: 55rem; color: #52657b; }
+.sidebar { border-right-color: #d7e0eb; }
+.brand { border-bottom-color: #e4eaf1; }
+.nav-heading { color: #62758c; font-size: .65rem; letter-spacing: .14em; }
+.nav-link { font-size: .87rem; }
+.nav-link--active, .nav-link--active:hover {
+  background: #e7f1fb; color: #09598e; box-shadow: inset 3px 0 #147fbe;
+}
+.topbar { box-shadow: 0 1px 2px rgb(23 40 63 / 3%); }
+.panel { border-radius: .85rem; box-shadow: 0 2px 6px rgb(23 40 63 / 4%); }
+.section-header h2, .overview-section-title h2 { color: #17283f; font-weight: 650; letter-spacing: -.035em; }
+.section-header .eyebrow, .overview-section-title .eyebrow { color: #126da8; }
+.stat-card strong { font-variant-numeric: tabular-nums; }
+th { background: #edf2f7; color: #40556e; }
+.table-scroll { border-color: #d9e2ec; }
+.tabs button[aria-selected="true"] { color: #075d96; background: #e8f3fc; }
+@media (max-width: 42rem) {
+  .page-header h1 { font-size: 2.25rem; }
+  .page-header { padding-bottom: 1rem; margin-bottom: 1.25rem; }
+}
+
+/* Match Center uses a score-led composition with source-name identifiers. */
+.scoreboard { padding: clamp(1.2rem, 2.4vw, 2rem); background: linear-gradient(115deg, #fff 20%, #eaf3fb); border-top: 1px solid #bcd5e8; }
+.scoreboard-score { padding: clamp(1.4rem, 3vw, 3rem) 0; }
+.scoreboard-score h2 { display: grid; gap: .55rem; justify-items: center; font-size: clamp(1.1rem, 2.1vw, 1.7rem); }
+.scoreboard-score .entity-mark { width: 3.4rem; height: 3.4rem; border-radius: 50%; background: #e1eef8; color: #09598e; border-color: #c0d8ea; }
+.scoreboard-score .score-display { font-size: clamp(2.35rem, 4.2vw, 4rem); letter-spacing: -.065em; }
+.scoreboard-foot { display: flex; justify-content: space-between; gap: .5rem; }
+.match-jump-nav { border-radius: .65rem; }
+@media (max-width: 42rem) {
+  .scoreboard-score .entity-mark { width: 2.4rem; height: 2.4rem; font-size: .75rem; }
+}
+/* Competition selection stays alongside the active analytical scope. */
+.competition-workbench { display: grid; grid-template-columns: minmax(15rem, .8fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }
+.competition-workbench--discovery { grid-template-columns: minmax(0, 1fr); }
+.competition-workbench > .panel { margin-bottom: 1.25rem; min-width: 0; }
+.competition-workbench .competition-discovery .competition-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.competition-workbench .competition-card { background: #f4f8fc; border-color: #d5e2ee; }
+.competition-workbench .competition-card[aria-pressed="true"] { border-color: #7db5da; box-shadow: inset 3px 0 #147fbe; }
+.competition-workbench .competition-actions { margin-bottom: 0; }
+.compare-controls { border-top: 3px solid #94bfdc; }
+.team-profile > .page-header, .player-profile > .page-header {
+  background: linear-gradient(115deg, #fff 30%, #eaf3fb);
+  border: 1px solid #d8e4ef; border-radius: .85rem;
+  padding: clamp(1.2rem, 2.3vw, 2rem); margin-bottom: 1rem;
+}
+.team-profile > .page-header .entity-mark, .player-profile > .page-header .entity-mark {
+  width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #e2eef8;
+  border-color: #c3d9eb; color: #09598e;
+}
+.team-profile > .reference-links, .player-profile > .reference-links { padding: .25rem 0 1rem; }
+@media (max-width: 64rem) {
+  .competition-workbench { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

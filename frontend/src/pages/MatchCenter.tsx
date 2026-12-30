@@ -9,6 +9,7 @@ import type { Match, MatchMetrics, TeamMetrics } from '../api/client'
 import { useResource } from '../api/useResource'
 import { RequestState } from '../components/RequestState'
 import { Icon } from '../components/Icon'
+import { EntityMark } from '../components/EntityMark'
 import { Badge, PageHeader, Panel, SectionHeader, StateMessage } from '../components/ui'
 import { matchDate, score, teamName } from './MatchExplorer'
 
@@ -44,9 +45,9 @@ export function MatchCenter({ id }: { id: number }) {
         <div className="scoreboard-meta"><Badge tone="cyan">{match.data.competition_name || 'Competition unavailable'}</Badge>
           <span>{match.data.season_name || 'Season unavailable'} · {matchDate(match.data.date)}</span></div>
         <div className="scoreboard-score">
-          <h2><a className="team-link" href={profileHash('team',match.data.home_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.home_team_name,match.data.home_team_id)}</a></h2>
+          <h2><EntityMark kind="team" name={match.data.home_team_name} /><a className="team-link" href={profileHash('team',match.data.home_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.home_team_name,match.data.home_team_id)}</a></h2>
           <div className="score-display">{score(match.data.home_score)} <span>:</span> {score(match.data.away_score)}</div>
-          <h2><a className="team-link" href={profileHash('team',match.data.away_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.away_team_name,match.data.away_team_id)}</a></h2>
+          <h2><EntityMark kind="team" name={match.data.away_team_name} /><a className="team-link" href={profileHash('team',match.data.away_team_id,{competition:match.data.competition_id,season:match.data.season_id})}>{teamName(match.data.away_team_name,match.data.away_team_id)}</a></h2>
         </div>
         <div className="scoreboard-foot">StatsBomb match reference <strong>{match.data.match_id}</strong></div>
       </Panel>

@@ -3,8 +3,8 @@ import { useResource } from '../api/useResource'
 import { RequestState } from '../components/RequestState'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../components/Icon'
-import { PitchReference } from '../components/PitchReference'
-import { Panel, SectionHeader, SelectField, StateMessage, StatCard } from '../components/ui'
+import { EntityMark } from '../components/EntityMark'
+import { Panel, SectionHeader, SelectField, StateMessage } from '../components/ui'
 import { readWorkspace, scopedHash, workspaceHash } from '../features/workspace/state'
 import type { Dashboard } from '../features/workspace/types'
 import { OverviewAnalytics } from '../features/workspace/OverviewAnalytics'
@@ -26,35 +26,21 @@ export function Overview() {
   const scope=readWorkspace(window.location.hash)
   const result=useResource<Dashboard>(queryPath('/workspace/dashboard',{
     competition_id:scope.competition || undefined,season_id:scope.season || undefined}))
+  const featured=result.status==='success' ? result.data.recent_matches[0] : null
   function change(competition:number|null,season:number|null) { window.location.hash=workspaceHash({competition,season}) }
   return <div className="workspace-overview">
-    <header className="overview-hero">
-      <div className="overview-hero-copy">
-        <div className="eyebrow"><span className="eyebrow-line" />Executive workspace</div>
+    <header className="overview-heading">
+      <div><div className="eyebrow"><span className="eyebrow-line" />Executive workspace</div>
         <h1>Football intelligence</h1>
-        <p>Explore match evidence, compare performance and prepare tactical insights.</p>
-        <div className="hero-actions">
-          <a className="button button--primary" href="#matches">Explore matches <Icon name="arrow" /></a>
-          <a className="button button--secondary" href={scopedHash('competition-intelligence',scope)}>Competition intelligence</a>
-        </div>
-      </div>
-      <div className="overview-hero-art" aria-hidden="true"><PitchReference />
-        <span className="pitch-caption"><i /> Pitch reference · 120 × 80</span></div>
+        <p>Match evidence, performance trends and tactical observations.</p></div>
+      <a className="button button--secondary overview-explore" href="#matches">Explore matches <Icon name="arrow" /></a>
     </header>
     {result.status==='loading' && <Panel><RequestState status="loading" retry={result.retry} /></Panel>}
     {result.status==='error' && <Panel><RequestState status="error" message={result.message} retry={result.retry} />
       {scope.competition && <a href="#overview">Clear scope</a>}</Panel>}
     {result.status==='success' && <>
-      <section className="overview-archive" aria-label="Imported archive">
-        <div className="overview-section-title"><div><div className="eyebrow">Source coverage</div><h2>Imported archive</h2></div>
-          <span className="archive-note">Imported matches only</span></div>
-        <div className="workspace-cards">{[
-          ['Matches',result.data.counts.matches,'Imported matches'],
-          ['Teams',result.data.counts.teams,'In selected matches'],
-          ['Players',result.data.counts.players,'Listed in selected matches'],
-          ['Event coverage',result.data.counts.matches_with_events+' / '+result.data.counts.matches,'Matches with events'],
-          ['Provenance',result.data.counts.matches_with_provenance+' / '+result.data.counts.matches,'Matches with ingestion records'],
-        ].map(([label,value,note])=><StatCard key={label} label={String(label)} value={String(value)} note={String(note)} />)}</div>
+      <section className="overview-scope" aria-label="Dashboard scope">
+        <div><span className="scope-label">Analysis scope</span><span className="scope-caption">Imported StatsBomb matches</span></div>
         <div className="workspace-filters">
           <SelectField label="Dashboard competition" value={scope.competition?String(scope.competition):''}
             onChange={v=>change(v?Number(v):null,null)} options={[{value:'',label:'All competitions'},
@@ -66,6 +52,32 @@ export function Overview() {
                 value:String(c.season_id),label:c.season_name || 'Season '+c.season_id}))]} />
         </div>
       </section>
+      <div className="overview-lead">
+        <section className="featured-match" aria-label="Latest imported match">
+          <div className="featured-top"><span className="featured-kicker"><Icon name="match" /> Latest imported match</span>
+            <span className="featured-tag">Match archive</span></div>
+          {featured ? <>
+            <div className="featured-context">{featured.competition_name || 'Competition '+featured.competition_id} · {featured.season_name || featured.season_id}</div>
+            <div className="featured-score">
+              <div><EntityMark kind="team" name={featured.home_team_name} /><strong>{featured.home_team_name || featured.home_team_id}</strong></div>
+              <b>{featured.home_score ?? '—'} <span>:</span> {featured.away_score ?? '—'}</b>
+              <div><EntityMark kind="team" name={featured.away_team_name} /><strong>{featured.away_team_name || featured.away_team_id}</strong></div>
+            </div>
+            <div className="featured-bottom"><span>{matchDate(featured.date)}</span>
+              <a href={'#match/'+featured.match_id}>Open Match Center <Icon name="arrow" /></a></div>
+          </> : <p>No imported matches in this scope.</p>}
+        </section>
+        <section className="archive-summary" aria-label="Imported archive">
+          <div className="eyebrow">Source coverage</div><h2>Imported archive</h2>
+          <div className="archive-numbers">
+            {[['Matches',result.data.counts.matches],['Teams',result.data.counts.teams],['Players',result.data.counts.players]].map(([label,value])=>
+              <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+          </div>
+          <div className="archive-coverage"><span>Event coverage</span><strong>{result.data.counts.matches_with_events} / {result.data.counts.matches}</strong></div>
+          <div className="coverage-track" aria-hidden="true"><i style={{width:(result.data.counts.matches ? 100*result.data.counts.matches_with_events/result.data.counts.matches : 0)+'%'}} /></div>
+          <p className="coverage-note">Provenance recorded for {result.data.counts.matches_with_provenance} of {result.data.counts.matches} matches</p>
+        </section>
+      </div>
       <section className="overview-recent">
         <div className="overview-section-title"><div><div className="eyebrow">Match archive</div><h2>Recent imported matches</h2></div>
           <a href="#matches" className="text-action">Match Explorer <Icon name="arrow" /></a></div>
