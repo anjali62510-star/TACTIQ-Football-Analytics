@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { profileHash, briefHash, scopedHash } from '../features/workspace/state'
 import { TacticalInsights } from '../features/insights/TacticalInsights'
 import { MatchTimeline } from '../features/timeline/MatchTimeline'
@@ -36,15 +36,70 @@ const matchSections = [
 ]
 function jumpToSection(target: string) {
   const element = document.getElementById(target)
+  if (!element) return () => {}
   if (element instanceof HTMLDetailsElement) element.open = true
-  element?.scrollIntoView({ block: 'start' })
-  element?.focus({ preventScroll: true })
+  const align = () => element.scrollIntoView({ block: 'start' })
+  align()
+  element.focus({ preventScroll: true })
+
+  // Earlier sections can expand as their requests finish. Keep the selected
+  // section aligned until layout settles or the reader takes control.
+  let frame = 0
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+    if (!frame) frame = window.requestAnimationFrame(() => { frame = 0; align() })
+  })
+  for (const [id] of matchSections) {
+    if (id === target) break
+    const preceding = document.getElementById(id)
+    if (preceding) observer?.observe(preceding)
+  }
+  const stop = () => {
+    observer?.disconnect()
+    if (frame) window.cancelAnimationFrame(frame)
+    window.clearTimeout(timeout)
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.removeEventListener(event, stop)
+  }
+  const timeout = window.setTimeout(stop, 15000)
+  for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(event, stop, { passive: true })
+  return stop
 }
 
 export function MatchCenter({ id }: { id: number }) {
   const section=new URLSearchParams(window.location.hash.split('?')[1] || '').get('section')
   const match = useResource<Match>(paths.match(id))
   const stats = useResource<MatchMetrics>(match.status === 'success' ? paths.metrics(id) : null)
+  const [activeSection, setActiveSection] = useState<string | null>(null)
+  const stopJump = useRef<(() => void) | null>(null)
+  function navigateToSection(target: string) {
+    stopJump.current?.()
+    stopJump.current = jumpToSection(target)
+  }
+  useEffect(() => () => { stopJump.current?.(); stopJump.current = null }, [id])
+  useEffect(() => {
+    if (match.status !== 'success') return
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const nav = document.querySelector('.match-jump-nav')
+      const threshold = Math.max(100, (nav?.getBoundingClientRect().bottom ?? 0) + 24)
+      let current: string | null = null
+      for (const [target] of matchSections) {
+        const element = document.getElementById(target)
+        if (element && element.getBoundingClientRect().top <= threshold) current = target
+      }
+      setActiveSection(current)
+    }
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update) }
+    schedule()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [match.status, id])
+
   useEffect(()=>{
     if(match.status==='success' && section==='insights') document.getElementById('match-insights')?.scrollIntoView()
   },[match.status,section])
@@ -67,11 +122,11 @@ export function MatchCenter({ id }: { id: number }) {
         <div className="scoreboard-foot">StatsBomb match reference <strong>{match.data.match_id}</strong></div>
       </Panel>
       <nav className="match-jump-nav" aria-label="Match workflows">
-        <div className="match-jump-links">{matchSections.map(([target,label])=><a key={target} href={'#'+target} onClick={e=>{
-          e.preventDefault(); jumpToSection(target)
+        <div className="match-jump-links">{matchSections.map(([target,label])=><a key={target} href={'#'+target} aria-current={activeSection === target ? 'location' : undefined} onClick={e=>{
+          e.preventDefault(); navigateToSection(target)
         }}>{label}</a>)}</div>
         <label className="match-jump-select">Jump to section
-          <select defaultValue="" onChange={e=>{ if(e.target.value) jumpToSection(e.target.value); e.target.value='' }}>
+          <select defaultValue="" onChange={e=>{ if(e.target.value) navigateToSection(e.target.value); e.target.value='' }}>
             <option value="">Choose a section</option>
             {matchSections.map(([target,label])=><option key={target} value={target}>{label}</option>)}
           </select>

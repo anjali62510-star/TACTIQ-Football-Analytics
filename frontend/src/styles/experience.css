@@ -162,3 +162,29 @@ legend { font-size: .8rem; font-weight: 650; color: var(--experience-muted); pad
 
 .compare-selector .field, .compare-selector .input-wrap, .compare-selector select, .compare-selector input { min-width: 0; width: 100%; max-width: 100%; }
 .compare-controls .compare-pair > *, .compare-results .compare-pair > * { min-width: 0; }
+
+/* Keep the match navigation legible as the reader moves through the workspace. */
+.match-jump-links a[aria-current="location"] {
+  color: #09598e; background: #e7f2fb; border-color: #c6dff1;
+}
+.workspace-overview .data-freshness {
+  background: transparent; border: 0; border-bottom: 1px solid var(--experience-line);
+  border-radius: 0; margin: 0; padding: 0 0 .65rem;
+}
+.scout-findings .scout-finding {
+  background: transparent; border: 0; border-top: 1px solid var(--experience-line);
+  border-radius: 0; padding: 1rem 0; margin: 0;
+}
+.scout-findings .scout-finding h3 { margin: 0 0 .35rem; font-size: 1.1rem; }
+.scout-findings .scout-finding ul {
+  padding: .5rem 0 0; margin: .4rem 0 0; list-style: none;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem;
+}
+.scout-findings .scout-finding li { margin: 0; font-size: .85rem; }
+.team-profile > .page-header, .player-profile > .page-header {
+  background: #f6f9fd; padding: clamp(1rem, 1.7vw, 1.5rem);
+}
+.team-trend-plot svg { max-width: 42rem; margin-inline: auto; }
+.team-trend-plot figcaption { justify-content: center; margin-top: .45rem; }
+.definition-item summary strong { text-transform: none; }
+.definition-item[open] { border-color: #b9d2e6; }

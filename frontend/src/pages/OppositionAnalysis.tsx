@@ -37,7 +37,7 @@ function Analysis({ report, scope }: { report:OppositionReport; scope:Scope }) {
       {s.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}
       <div className="opposition-actions"><a href={scopedHash('team/'+report.team_id,{competition:scope.competition?Number(scope.competition):null,season:scope.season?Number(scope.season):null})}>Open team profile</a></div>
     </Panel>
-    <Panel><SectionHeader title="Tactical observations" description="Deterministic findings across the selected sample." />
+    <Panel className="scout-findings"><SectionHeader title="Tactical observations" description="Deterministic findings across the selected sample." />
       {!s.findings.length && <StateMessage kind="empty" title="No recurring findings">At least two eligible matches are required.</StateMessage>}
       {s.findings.map(f => <article className="scout-finding" key={f.rule_id}><h3>{f.title}</h3>
         <p>{f.kind} · {f.matching_matches} / {f.sample_size} eligible · {f.coverage.selected} selected</p>

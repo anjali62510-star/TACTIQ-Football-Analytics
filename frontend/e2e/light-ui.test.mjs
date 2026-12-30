@@ -24,7 +24,7 @@ async function ready(url, process) {
   throw new Error('Local service unavailable')
 }
 
-test('light workspace keeps scoped data, navigation and responsive layouts usable', { timeout: 180000 }, async () => {
+test('light workspace keeps scoped data, navigation and responsive layouts usable', { timeout: 240000 }, async () => {
   const api = start(python, ['-m', 'uvicorn', 'backend.tactiq_api.app:app', '--host', '127.0.0.1', '--port', '18045'], root)
   const vite = start(process.execPath, [resolve(frontend, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '14145', '--strictPort'], frontend, { TACTIQ_DEV_API_TARGET: 'http://127.0.0.1:18045' })
   let browser
@@ -53,12 +53,20 @@ test('light workspace keeps scoped data, navigation and responsive layouts usabl
     assert.equal(await page.getByLabel('Dashboard competition').inputValue(), '43')
     assert.equal(await page.getByLabel('Dashboard season').inputValue(), '106')
     page.off('request', countDashboard)
+    await page.goto(base + '/#match/3869685')
+    const matchNav = page.getByRole('navigation', { name: 'Match workflows' })
+    await matchNav.getByRole('link', { name: 'Shot map', exact: true }).click()
+    await page.getByRole('heading', { name: 'Interactive shot map' }).waitFor({ timeout: 60000 })
+    await page.waitForFunction(() => document.querySelector('.match-jump-links a[aria-current="location"]')?.textContent === 'Shot map' && Math.abs(document.getElementById('match-shots').getBoundingClientRect().top - 88) < 30, null, { timeout: 20000 })
+    assert.ok(await page.locator('#match-shots').evaluate(el => Math.abs(el.getBoundingClientRect().top - 88) < 30))
+    await page.goto(base + '/#overview')
+    await page.getByRole('heading', { name: 'Imported archive' }).waitFor({ timeout: 60000 })
     await page.getByRole('button', { name: 'Collapse sidebar' }).click()
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Match Explorer', exact: true }).click()
     await page.getByRole('heading', { name: 'Match Explorer' }).waitFor()
     await page.getByRole('button', { name: 'Expand sidebar' }).click()
     await page.getByRole('combobox', { name: 'Search TACTIQ' }).fill('Argentina')
-    await page.getByRole('option').first().waitFor({ timeout: 30000 })
+    await page.getByRole('listbox', { name: 'Search results' }).getByRole('option').first().waitFor({ timeout: 60000 })
     await page.keyboard.press('Escape')
     for (const width of [820, 390]) {
       await page.setViewportSize({ width, height: 900 })
@@ -70,7 +78,7 @@ test('light workspace keeps scoped data, navigation and responsive layouts usabl
       }
     }
     await page.goto(base + '/#match/3869685')
-    await page.getByLabel('Jump to section').selectOption('match-lineups')
+    await page.getByLabel('Jump to section').selectOption('match-lineups', { timeout: 60000 })
     assert.equal(await page.locator('#match-lineups').evaluate(el => el.open), true)
     assert.equal(await page.getByText('Historical dataset').isVisible(), true)
     await page.getByRole('button', { name: 'Open navigation' }).click()

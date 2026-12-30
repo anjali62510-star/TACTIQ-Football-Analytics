@@ -5,6 +5,13 @@ import { Icon } from '../components/Icon'
 import { PageHeader, Panel, SearchInput, SectionHeader, StateMessage } from '../components/ui'
 
 interface MethodologyData { version:string; metrics:{id:string;version:string;definition:string;limitations:string;document:string}[] }
+function metricTitle(id: string) {
+  const labels: Record<string, string> = {
+    xg: 'Expected goals (xG)', shot_accuracy_pct: 'Shot accuracy (%)',
+    pass_completion_pct: 'Pass completion (%)',
+  }
+  return labels[id] || id.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase())
+}
 export function Methodology() {
   const result=useResource<MethodologyData>('/methodology')
   const [search,setSearch]=useState('')
@@ -22,7 +29,7 @@ export function Methodology() {
          <span role="status">{metrics.length} of {result.data.metrics.length} definitions</span></div>
        {!metrics.length?<StateMessage kind="empty" title="No matching definitions">Try a different search.</StateMessage>:
         <div className="definition-list">{metrics.map(m=><details className="definition-item" key={m.id}>
-          <summary><span><strong>{m.id.replaceAll('_',' ')}</strong><small>{m.version}</small></span><Icon name="chevron" /></summary>
+          <summary><span><strong>{metricTitle(m.id)}</strong><small>{m.version}</small></span><Icon name="chevron" /></summary>
           <div><h3>Definition</h3><p>{m.definition}</p><h3>Limitations</h3><p>{m.limitations}</p>
             <small>Source document · {m.document}</small></div>
         </details>)}</div>}</>}

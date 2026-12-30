@@ -30,7 +30,7 @@ function Report({ report }: { report:ScoutingReport }) {
         {report.excluded_count > report.exclusions.length && <p>First {report.exclusions.length} exclusions shown.</p>}</details>}
     </Panel>
     {!report.selected_matches ? <Panel><StateMessage kind="empty" title="No eligible matches">Adjust the scope.</StateMessage></Panel> : <>
-      <section className="scout-section"><h2>Recurring findings</h2>
+      <section className="scout-section scout-findings"><h2>Recurring findings</h2>
         {!report.findings.length && <Panel><StateMessage kind="empty" title="No recurring findings">
           At least two eligible matches and the configured thresholds are required.</StateMessage></Panel>}
         {report.findings.map(f => <article className="scout-finding" key={f.rule_id}>
