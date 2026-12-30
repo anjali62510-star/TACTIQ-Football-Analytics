@@ -3,7 +3,7 @@ import { apiHref, postJson, queryPath } from '../api/client'
 import { useResource } from '../api/useResource'
 import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
-import { Badge, Button, DataTable, PageHeader, Panel, SearchInput, SectionHeader, SelectField, StateMessage, StatCard, Tabs } from '../components/ui'
+import { Badge, Button, DataTable, PageHeader, Panel, SearchInput, SectionHeader, SelectField, StateMessage, Tabs } from '../components/ui'
 import type { Entity, Issue, Overview, Page, Provenance, Reliability, Report, Run } from '../features/quality/types'
 import '../features/quality/quality.css'
 
@@ -26,8 +26,8 @@ function OverviewPanel({data,run}:{data:Overview;run:string|null}) {
   const report=useResource<Report>(run?queryPath(base+'/report',{run_id:run}):null)
   return <div className="quality-stack">
     <Panel><SectionHeader eyebrow="Imported dataset" title="Source coverage" description="Counts reflect the local canonical database." />
-      <div className="quality-cards">{Object.entries(data.counts).map(([k,v])=><StatCard key={k} label={pretty(k)}
-        value={number(v)} note="Imported records" />)}</div>
+      <dl className="quality-inventory">{Object.entries(data.counts).map(([k,v])=><div key={k}>
+        <dt>{pretty(k)}</dt><dd>{number(v)}</dd></div>)}</dl>
       <dl className="source-facts">
         <div><dt>Matches with provenance</dt><dd>{number(data.matches_with_provenance)} / {number(data.counts.matches)}</dd></div>
         <div><dt>Source revisions</dt><dd>{data.source_revisions.length?data.source_revisions.join(', '):'Unavailable'}</dd></div>

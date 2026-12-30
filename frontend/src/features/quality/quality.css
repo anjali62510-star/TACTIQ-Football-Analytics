@@ -17,3 +17,15 @@
 .quality-tab .table-scroll {max-width: 100%;overflow: auto}
 @media(max-width:600px){.quality-filters {align-items: stretch;flex-direction: column}
 .quality-filters .field {flex: auto;width: 100%}.quality-workspace .tabs {overflow-x: auto;max-width: 100%}}
+
+.quality-inventory {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+  margin: .5rem 0 1rem; border-block: 1px solid #d8e3ed;
+}
+.quality-inventory > div { padding: .8rem .6rem; min-width: 0; }
+.quality-inventory dt { color: #52657b; font-size: .85rem; }
+.quality-inventory dd {
+  margin: .2rem 0 0; font-size: 1.5rem; font-weight: 650;
+  font-variant-numeric: tabular-nums; color: #17283f;
+}
+@media(max-width: 600px) { .quality-inventory { grid-template-columns: repeat(2,minmax(0,1fr)); } }
