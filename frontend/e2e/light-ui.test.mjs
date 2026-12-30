@@ -41,6 +41,18 @@ test('light workspace keeps scoped data, navigation and responsive layouts usabl
     await page.getByLabel('Dashboard season').selectOption('106')
     await page.getByRole('heading', { name: 'Goals by match' }).waitFor()
     assert.match(page.url(), /competition=43.*season=106/)
+    let dashboardRequests = 0
+    const countDashboard = request => { if (request.url().includes('/workspace/dashboard')) dashboardRequests++ }
+    page.on('request', countDashboard)
+    const fetched = await page.locator('.data-freshness time').getAttribute('datetime')
+    await page.getByRole('button', { name: 'Refresh displayed data' }).click()
+    await page.getByRole('heading', { name: 'Imported archive' }).waitFor()
+    await page.waitForFunction(previous => document.querySelector('.data-freshness time')?.getAttribute('datetime') !== previous &&
+      !!document.querySelector('.data-freshness time'), fetched)
+    assert.equal(dashboardRequests, 1)
+    assert.equal(await page.getByLabel('Dashboard competition').inputValue(), '43')
+    assert.equal(await page.getByLabel('Dashboard season').inputValue(), '106')
+    page.off('request', countDashboard)
     await page.getByRole('button', { name: 'Collapse sidebar' }).click()
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Match Explorer', exact: true }).click()
     await page.getByRole('heading', { name: 'Match Explorer' }).waitFor()
@@ -57,6 +69,10 @@ test('light workspace keeps scoped data, navigation and responsive layouts usabl
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, route + ' overflow at ' + width)
       }
     }
+    await page.goto(base + '/#match/3869685')
+    await page.getByLabel('Jump to section').selectOption('match-lineups')
+    assert.equal(await page.locator('#match-lineups').evaluate(el => el.open), true)
+    assert.equal(await page.getByText('Historical dataset').isVisible(), true)
     await page.getByRole('button', { name: 'Open navigation' }).click()
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Overview', exact: true }).click()
     await page.getByRole('heading', { name: 'Imported archive' }).waitFor({ timeout: 60000 })
