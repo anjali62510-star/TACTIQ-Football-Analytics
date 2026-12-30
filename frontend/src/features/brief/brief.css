@@ -31,3 +31,12 @@
   .brief-section h3, .brief-finding h4 { break-after: avoid; }
   .brief-section tr { break-inside: avoid; }
 }
+
+.brief-source-label { color: #52657b; font-size: .85rem; margin: .65rem 0 .3rem; }
+.brief-source-details { font-size: .85rem; color: #52657b; }
+.brief-source-details summary { cursor: pointer; color: #09598e; width: fit-content; }
+.brief-provenance-print { display: none; }
+@media print {
+  .brief-source-details { display: none; }
+  .brief-provenance-print { display: block; font-size: 9pt; overflow-wrap: anywhere; }
+}

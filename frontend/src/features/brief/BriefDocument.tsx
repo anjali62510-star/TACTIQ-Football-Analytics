@@ -56,7 +56,10 @@ export function BriefDocument({ report, selected }: { report: Brief; selected: R
     <article className="brief-document" aria-label="Intelligence report">
       <header className="brief-cover"><div className="eyebrow">TACTIQ / Intelligence Brief</div>
         <h2>{view.title}</h2><div className="brief-score">{view.score}</div><p>{view.context}</p>
-        <p className="brief-provenance">{view.provenance}</p></header>
+        <p className="brief-source-label">StatsBomb Open Data · Match {report.match.match_id}</p>
+        <details className="brief-source-details"><summary>Source details</summary>
+          <p className="brief-provenance">{view.provenance}</p></details>
+        <p className="brief-provenance-print">{view.provenance}</p></header>
       {view.sections.map(section => <section className="brief-section" key={section.id}>
         <h3>{section.title}</h3>
         {section.paragraphs.map((p, index) => <p key={index}>{p}</p>)}
