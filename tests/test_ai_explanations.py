@@ -18,8 +18,6 @@ from backend.tactiq_insights import generate
 
 ROOT = Path(__file__).resolve().parents[1] / "data" / "processed"
 CONFIG = AIConfig("openai", "test-model", 2, 6)
-SOURCE = {"source_revision": "test-revision", "snapshot_fingerprint": "test-fingerprint",
-          "canonical_version": "canonical-v2"}
 
 
 def selection(packet, allowed):
@@ -48,9 +46,11 @@ class ExplanationTests(unittest.TestCase):
         if not path.exists():
             raise unittest.SkipTest("Local canonical snapshot required")
         cls.doc = json.loads(path.read_text(encoding="utf-8-sig"))
+        cls.source = dict(source_revision=cls.doc["provenance"]["events"]["revision"],
+                          snapshot_fingerprint=cls.doc["input_fingerprint"], canonical_version=cls.doc["canonical_version"])
         cls.insights = generate(cls.doc, events_complete=True)["insights"]
         cls.insight = next(i for i in cls.insights if len(i["evidence"]) >= 2 and i["sample_size"] >= 3)
-        cls.packet = build_packet(cls.doc, SOURCE, cls.insight)
+        cls.packet = build_packet(cls.doc, cls.source, cls.insight)
         if cls.packet is None:
             raise AssertionError("Expected usable real-match evidence")
 
@@ -79,7 +79,7 @@ class ExplanationTests(unittest.TestCase):
         ):
             i = copy.deepcopy(self.insight)
             mutate(i)
-            self.assertIsNone(build_packet(self.doc, SOURCE, i))
+            self.assertIsNone(build_packet(self.doc, self.source, i))
         self.assertIsNone(build_packet(self.doc, None, self.insight))
         self.assertIsNone(build_packet(self.doc, {}, self.insight))
 
@@ -110,13 +110,14 @@ class ExplanationTests(unittest.TestCase):
         before = copy.deepcopy(self.insight)
         provider, guard = FakeProvider(), RequestGuard()
         async def run():
-            a = await explain(self.doc, SOURCE, self.insight, provider, CONFIG, guard)
-            b = await explain(self.doc, SOURCE, self.insight, provider, CONFIG, guard)
+            a = await explain(self.doc, self.source, self.insight, provider, CONFIG, guard)
+            b = await explain(self.doc, self.source, self.insight, provider, CONFIG, guard)
             self.assertEqual(a, b)
             self.assertEqual(provider.calls, 1)
-            changed = dict(SOURCE, snapshot_fingerprint="different")
-            await explain(self.doc, changed, self.insight, provider, CONFIG, guard)
-            self.assertEqual(provider.calls, 2)
+            changed = dict(self.source, snapshot_fingerprint="different")
+            rejected = await explain(self.doc, changed, self.insight, provider, CONFIG, guard)
+            self.assertEqual(rejected.status, "insufficient_evidence")
+            self.assertEqual(provider.calls, 1)
         asyncio.run(run())
         self.assertEqual(self.insight, before)
 
@@ -127,13 +128,15 @@ class ExplanationTests(unittest.TestCase):
         async def run():
             guard = RequestGuard()
             with self.assertRaises(ExplanationError) as err:
-                await explain(self.doc, SOURCE, self.insight, Slow(), AIConfig("test", "test", .01, 6), guard)
+                await explain(self.doc, self.source, self.insight, Slow(), AIConfig("test", "test", .01, 6), guard)
             self.assertEqual(err.exception.status, 504)
             guard = RequestGuard()
             provider = FakeProvider()
-            await explain(self.doc, SOURCE, self.insight, provider, AIConfig("test", "test", 2, 1), guard)
+            await explain(self.doc, self.source, self.insight, provider, AIConfig("test", "test", 2, 1), guard)
+            other = next(i for i in self.insights if i["insight_id"] != self.insight["insight_id"]
+                         and i["sample_size"] >= 3 and len(i["evidence"]) <= 24)
             with self.assertRaises(ExplanationError) as err:
-                await explain(self.doc, dict(SOURCE, snapshot_fingerprint="changed"), self.insight,
+                await explain(self.doc, self.source, other,
                               provider, AIConfig("test", "test", 2, 1), guard)
             self.assertEqual(err.exception.status, 429)
             response = await explain(self.doc, None, self.insight, provider, CONFIG, guard)
@@ -228,5 +231,5 @@ class ExplanationTests(unittest.TestCase):
             async def select(self, packet, allowed):
                 return dict(selection(packet, allowed).model_dump(), insight_id="wrong")
         with self.assertRaises(ExplanationError) as err:
-            asyncio.run(explain(self.doc, SOURCE, self.insight, Invalid(), CONFIG, RequestGuard()))
+            asyncio.run(explain(self.doc, self.source, self.insight, Invalid(), CONFIG, RequestGuard()))
         self.assertEqual(err.exception.code, "ai_invalid_output")
