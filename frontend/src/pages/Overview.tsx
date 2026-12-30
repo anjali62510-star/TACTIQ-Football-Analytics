@@ -81,6 +81,7 @@ export function Overview() {
           <p className="coverage-note">Provenance recorded for {result.data.counts.matches_with_provenance} of {result.data.counts.matches} matches</p>
         </section>
       </div>
+      <OverviewAnalytics matches={result.data.recent_matches} scope={scope} />
       <section className="overview-recent">
         <div className="overview-section-title"><div><div className="eyebrow">Match archive</div><h2>Recent imported matches</h2></div>
           <a href="#matches" className="text-action">Match Explorer <Icon name="arrow" /></a></div>
@@ -90,7 +91,6 @@ export function Overview() {
             <strong>{m.home_team_name || m.home_team_id} <b>{m.home_score ?? '—'} : {m.away_score ?? '—'}</b> {m.away_team_name || m.away_team_id}</strong>
             <span className="match-card-bottom">{matchDate(m.date)} <Icon name="arrow" /></span></a>)}</div>}
       </section>
-      <OverviewAnalytics matches={result.data.recent_matches} scope={scope} />
       <Panel className="overview-reliability"><SectionHeader title="Data reliability" description="Latest validation run across the quality workspace." />
         {result.data.quality?<p>{result.data.quality.match_ids.length} matches validated ·
           {' '+result.data.quality.severity_counts.critical+' critical, '+result.data.quality.severity_counts.warning+' warnings, '+

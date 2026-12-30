@@ -26,14 +26,6 @@ export function OverviewAnalytics({ matches, scope }: { matches: Match[]; scope:
   const max = Math.max(1, ...scored.map(m => (m.home_score ?? 0) + (m.away_score ?? 0)))
   const insight = insights.status === 'success' ? insights.data.items[0] : null
   return <div className="overview-trends">
-    <Panel><SectionHeader eyebrow="Recent matches" title="Goals by match" description="Combined recorded scores for the recent archive shown above." />
-      {scored.length ? scored.map(m => {
-        const goals = (m.home_score ?? 0) + (m.away_score ?? 0)
-        return <a className="trend-bar" href={'#match/' + m.match_id} key={m.match_id}>
-          <span>{m.home_team_name} · {m.away_team_name}</span><span className="trend-track"><i style={{ width: 100 * goals / max + '%' }} /></span><strong>{goals}</strong>
-        </a>
-      }) : <p className="muted">Recorded scores are unavailable.</p>}
-    </Panel>
     <Panel><SectionHeader eyebrow="Competition sample" title={overview.status === 'success' ? overview.data.competition_name || 'Competition' : 'Competition overview'}
       description={scope.competition ? 'Source-backed totals for the selected competition scope.' : 'Totals for the latest match’s competition and season.'} />
       {overview.status === 'success' ? <div className="overview-metric-grid">{[
@@ -49,6 +41,14 @@ export function OverviewAnalytics({ matches, scope }: { matches: Match[]; scope:
         <a href={matchSection(latest.match_id, 'insights')}>Inspect match evidence</a></> :
         <p className="muted" role="status">{insights.status === 'error' ? 'Insights could not be loaded.' : !latest ? 'No match available.' : insights.status === 'success' ? 'No qualifying observation in this match.' : 'Loading insights…'}</p>}
       {insights.status === 'error' && <button className="button" onClick={insights.retry}>Retry</button>}
+    </Panel>
+    <Panel><SectionHeader eyebrow="Recent matches" title="Goals by match" description="Combined recorded scores for the recent match archive below." />
+      {scored.length ? scored.map(m => {
+        const goals = (m.home_score ?? 0) + (m.away_score ?? 0)
+        return <a className="trend-bar" href={'#match/' + m.match_id} key={m.match_id}>
+          <span>{m.home_team_name} · {m.away_team_name}</span><span className="trend-track"><i style={{ width: 100 * goals / max + '%' }} /></span><strong>{goals}</strong>
+        </a>
+      }) : <p className="muted">Recorded scores are unavailable.</p>}
     </Panel>
   </div>
 }
