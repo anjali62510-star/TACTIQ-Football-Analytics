@@ -9,7 +9,7 @@ export const labels: Record<string,string> = { playing_seconds:'Estimated playin
 export function label(key:string) { return labels[key] || key.replaceAll('_',' ').replace(/^./, s => s.toUpperCase()) }
 export function value(n:number|null|undefined, digits=0) { return n == null ? 'Unavailable' : n.toFixed(digits) }
 export interface Filters { q:string; team:string; competition:string; season:string; position:string; minimum:string; minutes:string; sort:string; order:string; offset:number }
-export const defaults: Filters = { q:'',team:'',competition:'',season:'',position:'',minimum:'0',minutes:'',sort:'name',order:'asc',offset:0 }
+export const defaults: Filters = { q:'',team:'',competition:'',season:'',position:'',minimum:'1',minutes:'',sort:'name',order:'asc',offset:0 }
 export function readFilters(hash:string): Filters {
   const p = new URLSearchParams(hash.split('?')[1] || '')
   const f = {...defaults}
@@ -25,7 +25,7 @@ export function readFilters(hash:string): Filters {
 export function filterQuery(f:Filters) {
   return { q:f.q || undefined, team_id:f.team ? Number(f.team) : undefined,
     competition_id:f.competition ? Number(f.competition) : undefined, season_id:f.season ? Number(f.season) : undefined,
-    position:f.position || undefined, min_appearances:Number(f.minimum || 0),
+    position:f.position || undefined, min_appearances:Number(f.minimum || 1),
     min_estimated_minutes:f.minutes ? Number(f.minutes) : undefined, sort:f.sort, order:f.order, limit:24, offset:f.offset }
 }
 export function directoryHash(f:Filters) {

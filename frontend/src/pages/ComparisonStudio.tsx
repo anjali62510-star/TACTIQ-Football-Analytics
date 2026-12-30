@@ -7,7 +7,7 @@ import { RequestState } from '../components/RequestState'
 import { Button, PageHeader, Panel, SectionHeader, SelectField, StateMessage } from '../components/ui'
 import { EntitySelector } from '../features/comparison/EntitySelector'
 import { ComparisonResults } from '../features/comparison/ComparisonResults'
-import { comparisonHash, comparisonPath, readComparison } from '../features/comparison/state'
+import { comparisonHash, comparisonPath, readComparison, validComparisonContext } from '../features/comparison/state'
 import type { ComparisonResult, ComparisonState } from '../features/comparison/state'
 
 export function ComparisonStudio() {
@@ -57,7 +57,7 @@ export function ComparisonStudio() {
             ...(seasons.status === 'success' ? seasons.data.items.map(c => ({ value:String(c.season_id),label:c.name || 'Season ' + c.season_id })) : [])]} />
         <label className="compare-field">From date <input type="date" value={s.from} onChange={e => update({ from:e.target.value })} /></label>
         <label className="compare-field">To date <input type="date" value={s.to} onChange={e => update({ to:e.target.value })} /></label>
-        <label className="compare-field">Latest matches per entity <input type="number" min="1" max="200" placeholder="All matches"
+        <label className="compare-field">Latest listed matches per entity <input type="number" min="1" max="200" placeholder="All matches"
           value={s.limit} onChange={e => update({ limit:e.target.value })} /></label>
       </div>
       {[competitions, ...(s.competition ? [seasons] : [])].map((r,i) => r.status === 'error' &&
@@ -70,6 +70,8 @@ export function ComparisonStudio() {
     {!ready && !parsed.issue && <Panel><StateMessage kind="empty" title="Choose two entities">Select a team or player on each side to compare.</StateMessage></Panel>}
     {ready && result.status === 'loading' && <Panel><RequestState status="loading" retry={result.retry} /></Panel>}
     {ready && result.status === 'error' && <Panel><RequestState status="error" message={result.message} retry={result.retry} /></Panel>}
-    {ready && result.status === 'success' && <ComparisonResults data={result.data} />}
+    {ready && result.status === 'success' && (validComparisonContext(result.data)
+      ? <ComparisonResults data={result.data} />
+      : <Panel><StateMessage kind="error" title="Comparison context unavailable">The response could not be validated.</StateMessage></Panel>)}
   </>
 }

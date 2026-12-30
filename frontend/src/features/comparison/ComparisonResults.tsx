@@ -2,6 +2,7 @@ import type { ComparisonEntity, ComparisonResult, Mode } from './state'
 import { barPercent, metricValue } from './state'
 import { playingTime } from '../players/types'
 import { Panel, SectionHeader } from '../../components/ui'
+import { SampleDetails } from './SampleDetails'
 
 type Metric = [string, string, number?, string?, string?]
 const teamGroups: { title:string; metrics:Metric[] }[] = [
@@ -35,6 +36,7 @@ function Sample({ entity:e, mode }: { entity:ComparisonEntity; mode:Mode }) {
       <p>Home {metricValue(c.home_wins)} W / {metricValue(c.home_draws)} D / {metricValue(c.home_losses)} L</p>
       <p>Away {metricValue(c.away_wins)} W / {metricValue(c.away_draws)} D / {metricValue(c.away_losses)} L</p></> :
       <p>{metricValue(c.appearances)} appearances · {metricValue(c.starts)} starts · {playingTime(c.playing_seconds ?? null)}</p>}
+    <SampleDetails context={e.sample_context} exposure={e.exposure} />
     {e.sample.undated_matches > 0 && <p className="coverage-warning">{e.sample.undated_matches} undated matches</p>}
   </div>
 }
@@ -61,8 +63,12 @@ export function ComparisonResults({ data }: { data:ComparisonResult }) {
     <Panel><SectionHeader eyebrow="Selected sample" title="Comparison context" />
       <div className="compare-pair"><Sample entity={data.left} mode={data.mode} /><Sample entity={data.right} mode={data.mode} /></div>
       {(!data.left.sample.matches || !data.right.sample.matches) && <p className="coverage-warning">One or both selections have no matches in this scope. Metrics are unavailable.</p>}
-      {data.sample_windows_differ && <p className="coverage-warning">The selected match dates or sample sizes differ. Totals may reflect different playing windows.</p>}
-      <p className="compare-note">Source {data.source} · {data.left.metric_version} / {data.right.metric_version}. No per-90 normalization is applied.</p>
+      {data.quality && <div className="compare-note"><p>{data.quality.status === 'incomplete' ? 'Incomplete context' :
+        data.quality.status === 'context_differences' ? 'Context differences' : 'Descriptive context'} · No opponent adjustment.
+        {' '}{data.quality.shared_opponent_ids.length} shared opponents.</p>
+        {data.quality.warnings.map(w => <p className="coverage-warning" key={w.code}>{w.message}</p>)}</div>}
+      {!data.quality && data.sample_windows_differ && <p className="coverage-warning">The selected match dates or sample sizes differ. Totals may reflect different playing windows.</p>}
+      <p className="compare-note">Source {data.source} · {data.left.metric_version} / {data.right.metric_version}. Charts show totals. Estimated per-90 rates appear where available.</p>
     </Panel>
     <Chart data={data} />
     <div className="compare-metric-grid">{groups.map(g => <Panel key={g.title}><SectionHeader title={g.title} />
@@ -70,7 +76,8 @@ export function ComparisonResults({ data }: { data:ComparisonResult }) {
       {g.metrics.map(([key,label,digits,unit,definition]) => <div className="compare-metric-row" key={key}>
         <div><strong>{label}</strong>{definition && <small>{definition}</small>}</div>
         {[data.left,data.right].map(e => <div key={e.id}><strong>{metricValue(e.metrics[key],digits,unit)}</strong>
-          <small>{e.coverage[key] ?? 0} / {e.sample.matches} match values</small></div>)}
+          <small>{e.coverage[key] ?? 0} / {e.sample_context?.context_matches ?? e.sample.matches} context match values</small>
+          {e.exposure && key in e.exposure.per_90 && <small>{metricValue(e.exposure.per_90[key], 2)} per 90</small>}</div>)}
       </div>)}
     </Panel>)}</div>
     <Panel><SectionHeader title="Source and coverage" description="Match-value coverage counts defined match-level values. Missing totals remain unavailable." />

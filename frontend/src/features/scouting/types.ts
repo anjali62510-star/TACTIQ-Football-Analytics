@@ -11,7 +11,9 @@ export interface EvidenceRef { match_id:number; source_revision:string|null; sna
   metric:string; value:number; matches_rule:boolean; event_ids:string[] }
 export interface Finding { kind:'recurrence'|'variation'; rule_id:string; title:string; team_id:number; sample_size:number; matching_matches:number
   coverage:{ eligible:number; selected:number }; evidence:EvidenceRef[]; methodology:string }
-export interface ScoutingReport { team_id:number; team_name:string|null; version:string; selected_matches:number
+export interface ScoutingReport {
+  sample_context?: import('../comparison/types').SampleContext|null
+  team_id:number; team_name:string|null; version:string; selected_matches:number
   excluded_count:number; exclusions:{match_id:number;reason:string}[]; competitions:{competition_id:number;season_id:number;matches:number}[]
   metrics:Record<string,MetricAggregate>; derived:Record<string,number|null>
   variability:Record<string,Record<string,number>|null>

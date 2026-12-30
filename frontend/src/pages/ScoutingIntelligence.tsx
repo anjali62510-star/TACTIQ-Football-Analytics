@@ -9,6 +9,7 @@ import type { TeamDirectoryItem } from '../features/teams/types'
 import { analysisPath, catalogPath, metricLabel, metricText, readScouting, scoutingHash } from '../features/scouting/state'
 import { Fingerprints, MatchTrend } from '../features/scouting/ScoutingCharts'
 import type { Scope, ScopeMatch, ScoutingReport } from '../features/scouting/types'
+import { SampleDetails } from '../features/comparison/SampleDetails'
 import '../features/scouting/scouting.css'
 
 const groups = [
@@ -24,6 +25,7 @@ function Report({ report }: { report:ScoutingReport }) {
       <a href={'#team/'+report.team_id}>Open team profile</a>
       <a href={window.location.hash.replace(/^#scouting/,'#opposition')}>Open opposition analysis</a>
       <p className="scout-note">{report.competitions.map(c => 'Competition '+c.competition_id+' / season '+c.season_id+' · '+c.matches+' matches').join(' | ') || 'No selected competition scope.'}</p>
+      <SampleDetails context={report.sample_context} />
       {report.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}
       {!!report.excluded_count && <details><summary>Excluded matches</summary><ul>{report.exclusions.map(e =>
         <li key={e.match_id}><a href={'#match/'+e.match_id}>Match {e.match_id}</a> · {e.reason}</li>)}</ul>

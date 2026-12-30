@@ -61,7 +61,8 @@ export function PlayerProfile({ id }: { id: number }) {
         </Panel>
         <div className="player-metric-grid">{groups.map(group => <Panel key={group.title}>
           <SectionHeader title={group.title} /><dl className="player-metric-list">{group.fields.map(([key,label,digits,suffix]) =>
-            <div key={key}><dt>{label}</dt><dd>{playerValue(stats.data.metrics[key], digits, suffix)}</dd></div>)}</dl>
+            <div key={key}><dt>{label}</dt><dd>{playerValue(stats.data.metrics[key], digits, suffix)}
+              {stats.data.exposure && key in stats.data.exposure.per_90 && <small> · {playerValue(stats.data.exposure.per_90[key],2)} / 90 est.</small>}</dd></div>)}</dl>
         </Panel>)}</div>
         <Panel><SectionHeader eyebrow="Visual analysis" title="Performance breakdown"
           description="Archive totals. Bars use a separate scale within each category." />

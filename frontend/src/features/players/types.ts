@@ -31,6 +31,7 @@ export interface PlayerMetrics {
   shot_accuracy_pct: number | null
 }
 export interface PlayerAggregate {
+  exposure?: import('../comparison/types').Exposure|null
   player_id: number; metric_version: string; warnings: string[]; metrics: PlayerMetrics
   participation: { listed_matches: number; appearances: number | null; starts: number | null
     substituted_on: number | null; substituted_off: number | null; playing_seconds: number | null }
@@ -38,6 +39,7 @@ export interface PlayerAggregate {
 export interface PlayerPerformance {
   match_id: number; date: string | null; competition_id: number; competition_name: string | null
   season_id: number; team_id: number; team_name: string | null; opponent_id: number; opponent_name: string | null
+  appearance_status?: 'confirmed'|'listed'|'unknown'|null
   started: boolean | null; substituted_on: boolean | null; substituted_off: boolean | null
   playing_seconds: number | null; metrics: PlayerMetrics; warnings: string[]
 }
@@ -49,6 +51,8 @@ export function playingTime(seconds: number | null) {
   return seconds == null ? 'Unavailable' : (seconds / 60).toFixed(1) + ' min'
 }
 export function appearance(row: PlayerPerformance) {
+  if (row.appearance_status === 'unknown') return 'Unavailable'
+  if (row.appearance_status === 'confirmed' && row.started !== true && row.substituted_on !== true) return 'Confirmed · role unavailable'
   return row.started === true ? 'Started' : row.substituted_on === true ? 'Substitute appearance' :
     row.started === false && row.substituted_on === false ? 'Listed only' : 'Unavailable'
 }

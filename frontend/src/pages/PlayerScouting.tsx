@@ -9,6 +9,7 @@ import type { PlayerTeam } from '../features/players/types'
 import { defaults, directoryHash, directoryPath, label, playerHash, readFilters, readPlayerHash, reportPath, sorts, value } from '../features/playerScouting/state'
 import type { Filters } from '../features/playerScouting/state'
 import type { PlayerReport, ScoutPlayer } from '../features/playerScouting/types'
+import { SampleDetails } from '../features/comparison/SampleDetails'
 import '../features/playerScouting/playerScouting.css'
 
 const options = (items:{value:string;label:string}[]) => items
@@ -127,13 +128,15 @@ function Report({ id, filters, selected }: { id:number; filters:Filters; selecte
         ['Starts',value(r.participation.starts)],
         ['Estimated minutes',value(r.participation.playing_seconds == null ? null : r.participation.playing_seconds/60,1)],
       ].map(([k,v]) => <StatCard key={k} label={k} value={v} note="Selected scope" />)}</div>
+      <SampleDetails context={r.sample_context} exposure={r.exposure} />
       {r.warnings.map(w => <p className="scout-note" key={w}>{w}</p>)}
       {r.participation.unknown_appearances > 0 && <p className="coverage-warning">Some appearances could not be classified.</p>}
     </Panel>
     {groups.map(([title,keys]) => <Panel key={title}><SectionHeader title={title+' breakdown'} />
-      <DataTable caption={title+' player metrics'} headings={['Metric','Total','Per appearance','Eligible','Range / SD']}
+      <DataTable caption={title+' player metrics'} headings={['Metric','Total','Per appearance','Per 90 est.','Eligible','Range / SD']}
         rows={keys.map(k => { const m = r.metrics[k], c = r.consistency[k], digits = k.includes('xg') ? 2 : 1
           return [label(k),value(m?.total,k.includes('xg') ? 2 : 0),value(m?.per_appearance,digits),
+            value(r.exposure?.per_90[k],2),
             m ? m.eligible_matches+' / '+m.appearances : 'Unavailable',
             c ? value(c.minimum,digits)+'–'+value(c.maximum,digits)+' / '+value(c.population_sd,digits) : 'Unavailable'] })} />
       {title === 'Passing' && <p>Pass completion: {value(r.derived.pass_completion_pct,1)}{r.derived.pass_completion_pct != null ? '%' : ''}</p>}
@@ -149,7 +152,8 @@ function Report({ id, filters, selected }: { id:number; filters:Filters; selecte
     <Panel><SectionHeader title="Source evidence" />
       <DataTable caption="Player source matches" headings={['Match','Position','Participation','Estimated minutes','Source revision']}
         rows={r.matches.map(m => [<a href={'#match/'+m.match_id}>{m.date || m.match_id} vs {m.opponent_name || m.opponent_id}</a>,
-          m.positions.join(', ') || 'Unavailable',m.started === true ? 'Started' : m.substituted_on === true ? 'Substitute' :
+          m.positions.join(', ') || 'Unavailable',m.appearance_status === 'unknown' ? 'Unavailable' :
+          m.appearance_status === 'confirmed' && m.started !== true && m.substituted_on !== true ? 'Confirmed · role unavailable' : m.started === true ? 'Started' : m.substituted_on === true ? 'Substitute' :
           m.started === false && m.substituted_on === false ? 'Listed only' : 'Unavailable',
           value(m.playing_seconds == null ? null : m.playing_seconds/60,1),
           <span title={m.snapshot_fingerprint || ''}>{m.source_revision || 'Unavailable'}</span>])} />

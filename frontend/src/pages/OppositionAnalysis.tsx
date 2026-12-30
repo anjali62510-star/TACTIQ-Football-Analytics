@@ -10,6 +10,7 @@ import { catalogPath, metricLabel, metricText } from '../features/scouting/state
 import { emptyScope } from '../features/scouting/types'
 import type { Scope, ScopeMatch } from '../features/scouting/types'
 import { Fingerprints, MatchTrend } from '../features/scouting/ScoutingCharts'
+import { SampleDetails } from '../features/comparison/SampleDetails'
 import { AIExplanation } from '../features/insights/AIExplanation'
 import { oppositionHash, oppositionPath, readOpposition } from '../features/opposition/state'
 import type { OppositionReport } from '../features/opposition/types'
@@ -34,6 +35,7 @@ function Analysis({ report, scope }: { report:OppositionReport; scope:Scope }) {
         {['goals_scored','shots','xg','non_penalty_xg'].map(k => <StatCard key={k} label={metricLabel(k)}
           value={metricText(s.metrics[k]?.per_match,2)} note="Per selected match" />)}
       </div>
+      <SampleDetails context={s.sample_context} />
       {s.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}
       <div className="opposition-actions"><a href={scopedHash('team/'+report.team_id,{competition:scope.competition?Number(scope.competition):null,season:scope.season?Number(scope.season):null})}>Open team profile</a></div>
     </Panel>

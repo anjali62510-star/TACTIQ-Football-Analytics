@@ -1,3 +1,5 @@
+import { validSampleContext, validQuality, validExposure } from './types'
+import type { Exposure, SampleContext, ComparisonQuality } from './types'
 export type Mode = 'team' | 'player'
 export interface ComparisonState {
   mode: Mode; left: string; right: string; competition: string; season: string
@@ -7,11 +9,13 @@ export interface ComparisonSource {
   match_id: number; date: string | null; source_revision: string | null; input_fingerprint: string | null
 }
 export interface ComparisonEntity {
+  sample_context?: SampleContext | null; exposure?: Exposure | null
   id: number; name: string | null; metric_version: string; metrics: Record<string,number | null>
   context: Record<string,number | null>; coverage: Record<string,number>; warnings: string[]
   sample: { matches: number; first_date: string | null; last_date: string | null; undated_matches: number; sources: ComparisonSource[] }
 }
 export interface ComparisonResult {
+  quality?: ComparisonQuality | null
   mode: Mode; left: ComparisonEntity; right: ComparisonEntity; source: string; sample_windows_differ: boolean
 }
 export const emptyComparison = (): ComparisonState => ({
@@ -51,4 +55,9 @@ export function metricValue(value: number | null | undefined, digits = 0, unit =
 }
 export function barPercent(value: number | null, max: number) {
   return value == null || max <= 0 ? 0 : Math.max(0, Math.min(100, 100 * value / max))
+}
+
+export function validComparisonContext(data:ComparisonResult) {
+  return (!data.quality || validQuality(data.quality)) && [data.left,data.right].every(e =>
+    (!e.sample_context || validSampleContext(e.sample_context)) && (!e.exposure || validExposure(e.exposure)))
 }
