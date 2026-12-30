@@ -2,8 +2,9 @@
 .network-home { color: var(--color-cyan); }
 .network-away { color: var(--color-amber); }
 .network-arrow { fill: currentColor; }
-.network-link { stroke: currentColor; fill: none; opacity: .32; }
-.network-link--active { opacity: .9; }
+.network-link { stroke: currentColor; fill: none; opacity: .18; }
+.network-pitch--selected .network-link { opacity: .07; }
+.network-pitch--selected .network-link--active { opacity: .85; }
 .network-node { cursor: pointer; outline: none; }
 .network-hit { fill: transparent; }
 .network-dot { fill: currentColor; stroke: var(--color-bg); stroke-width: .6; }

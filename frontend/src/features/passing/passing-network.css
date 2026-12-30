@@ -30,3 +30,8 @@
   .network-information { grid-template-columns: minmax(0, 1fr); }
   .network-controls .field { width: 100%; }
 }
+
+.network-stat-grid { border-block: 1px solid #d8e3ed; gap: .25rem; }
+.network-stat-grid .network-stat {
+  background: transparent; border: 0; border-radius: 0; padding: .65rem .5rem;
+}

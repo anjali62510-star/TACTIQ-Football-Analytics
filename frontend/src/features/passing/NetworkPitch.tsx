@@ -8,7 +8,7 @@ export function NetworkPitch({ nodes, edges, homeId, selected, onSelect, highlig
   onSelect: (id: number) => void; highlighted: number[]
 }) {
   const links = drawableEdges(nodes, edges)
-  return <svg className="network-pitch" viewBox="-3 -3 126 86" role="group" aria-label="Directed passing network, both teams attacking right">
+  return <svg className={'network-pitch' + (selected !== null ? ' network-pitch--selected' : '')} viewBox="-3 -3 126 86" role="group" aria-label="Directed passing network, both teams attacking right">
     <defs>{['home', 'away'].map(side => <marker key={side} id={'network-arrow-' + side} viewBox="0 0 5 5"
       refX="4.5" refY="2.5" markerWidth="3" markerHeight="3" markerUnits="userSpaceOnUse" orient="auto">
       <path className={'network-arrow network-' + side} d="M0 0 L5 2.5 L0 5 Z" /></marker>)}</defs>

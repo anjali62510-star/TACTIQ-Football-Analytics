@@ -27,3 +27,8 @@
   .shot-detail { grid-template-columns: minmax(0, 1fr); }
   .pitch-frame { padding: 0; }
 }
+
+.shot-stat-grid { border-block: 1px solid #d8e3ed; gap: .25rem; }
+.shot-stat-grid .shot-stat {
+  background: transparent; border: 0; border-radius: 0; padding: .65rem .5rem;
+}
