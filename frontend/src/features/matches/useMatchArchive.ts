@@ -20,12 +20,14 @@ export function useMatchArchive(active: boolean) {
   const cache = useRef<Match[] | null>(null)
   const [resource, setResource] = useState<Resource<Match[]>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [fetchedAt, setFetchedAt] = useState<number | undefined>()
   useEffect(() => {
     if (!active || cache.current !== null) return
     const controller = new AbortController()
     setResource({ status: 'loading' })
     fetchArchive(controller.signal).then(data => {
       if (!controller.signal.aborted) {
+        setFetchedAt(Date.now())
         cache.current = data
         setResource({ status: 'success', data })
       }
@@ -36,8 +38,9 @@ export function useMatchArchive(active: boolean) {
   }, [active, attempt])
   const reload = () => {
     cache.current = null
+    setFetchedAt(undefined)
     setResource({ status: 'loading' })
     setAttempt(a => a + 1)
   }
-  return { ...resource, retry: reload }
+  return { ...resource, fetchedAt, refresh: reload, retry: reload }
 }

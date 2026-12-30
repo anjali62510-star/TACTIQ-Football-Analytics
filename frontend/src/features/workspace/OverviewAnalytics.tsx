@@ -6,6 +6,14 @@ import type { InsightPage } from '../insights/types'
 import { matchSection, scopedHash } from './state'
 import type { WorkspaceScope } from './state'
 
+export function overviewResourcePaths(matches: Match[], scope: WorkspaceScope) {
+  const latest = matches[0]
+  const competition = scope.competition ?? latest?.competition_id
+  const season = scope.season ?? (scope.competition ? null : latest?.season_id)
+  return [competition ? '/competition-intelligence/' + competition + (season ? '?season_id=' + season : '') : null,
+    latest ? '/matches/' + latest.match_id + '/insights?limit=1' : null]
+}
+
 export function OverviewAnalytics({ matches, scope }: { matches: Match[]; scope: WorkspaceScope }) {
   const latest = matches[0]
   const competition = scope.competition ?? latest?.competition_id
