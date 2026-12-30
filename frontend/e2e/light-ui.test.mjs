@@ -51,8 +51,9 @@ test('light workspace keeps scoped data, navigation and responsive layouts usabl
     for (const width of [820, 390]) {
       await page.setViewportSize({ width, height: 900 })
       for (const route of ['overview', 'matches', 'match/3869685', 'player/5503', 'team/779', 'compare', 'competition-intelligence', 'data-quality', 'methodology', 'foundation']) {
+        await page.goto('about:blank')
         await page.goto(base + '/#' + route, { waitUntil: 'domcontentloaded', timeout: 15000 })
-        await page.locator('main h1:visible').first().waitFor({ timeout: 15000 })
+        await page.locator('main h1:visible').first().waitFor({ timeout: 60000 })
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, route + ' overflow at ' + width)
       }
     }

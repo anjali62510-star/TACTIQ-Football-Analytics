@@ -275,6 +275,7 @@ test('real SQLite match workspace in desktop and mobile browsers', { timeout: 90
   let releaseShots
   const shotGate = new Promise(resolve => { releaseShots = resolve })
   await shotPage.route('**/api/v1/matches/3869685/shots*', async route => { await shotGate; await route.abort() })
+  await shotPage.goto('about:blank')
   await shotPage.goto('http://127.0.0.1:14173/#match/3869685')
   const shotPanel = shotPage.locator('.shot-analysis')
   await shotPanel.getByRole('status', { name: 'Loading preview' }).waitFor()
