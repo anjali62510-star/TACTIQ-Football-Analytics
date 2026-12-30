@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 
 from backend.tactiq_analytics.passing import calculate_passing_analytics
 from backend.tactiq_analytics.player import COUNTS, METRIC_VERSION, calculate_player_metrics
+from backend.tactiq_analytics.sample_context import appearance, exposure
 from backend.tactiq_db.models import Competition, Lineup, Match, Player, PositionInterval, Season, Team
 
 from .analytics_service import load_snapshot
@@ -92,7 +93,8 @@ def performance(session, player_id, match, *, snapshot_source=None, competition_
     return {"match_id": match["match_id"], "date": match["date"], "competition_id": match["competition_id"],
             "competition_name": competition_names.get(match["competition_id"]) if competition_names is not None else competition.name if competition else None, "season_id": match["season_id"],
             "team_id": tid, "team_name": teams.get(tid), "opponent_id": opponent, "opponent_name": teams.get(opponent),
-            "started": row["started"], "substituted_on": row["substituted_on"],
+            "started": row["started"], "appearance_status": row["appearance_status"],
+            "side": "home" if tid == match["home_team_id"] else "away", "substituted_on": row["substituted_on"],
             "substituted_off": row["substituted_off"], "playing_seconds": row["playing_seconds"],
             "metrics": metrics, "warnings": result["warnings"]}
 
@@ -112,25 +114,26 @@ def aggregate(session, player_id, **filters):
 def combine(player_id, rows):
     def total(values):
         return None if any(v is None for v in values) else sum(values)
+    played = [r for r in rows if appearance(r) is True]
+    unknown = any(appearance(r) is None for r in rows)
     metrics = {}
     for field in TOTAL_FIELDS:
-        values = [r["metrics"].get(field) for r in rows]
-        metrics[field] = None if any(v is None for v in values) else (
+        values = [r["metrics"].get(field) for r in played]
+        metrics[field] = None if not played or unknown or any(v is None for v in values) else (
             math.fsum(values) if field in ("xg", "non_penalty_xg") else sum(values))
     classified = (None if metrics["completed_passes"] is None or metrics["incomplete_passes"] is None else
                   metrics["completed_passes"] + metrics["incomplete_passes"])
     metrics["pass_completion_pct"] = 100 * metrics["completed_passes"] / classified if classified else None
     metrics["shot_accuracy_pct"] = (100 * metrics["shots_on_target"] / metrics["shots"]
         if metrics["shots"] and metrics["shots_on_target"] is not None and metrics["unclassified_shots"] == 0 else None)
-    appearances = [True if r["started"] is True or r["substituted_on"] is True else
-                   False if r["started"] is False and r["substituted_on"] is False else None for r in rows]
+    appearances = [appearance(r) for r in rows]
     participation = {"listed_matches": len(rows), "appearances": total(appearances),
                      "starts": total([r["started"] for r in rows]),
                      "substituted_on": total([r["substituted_on"] for r in rows]),
                      "substituted_off": total([r["substituted_off"] for r in rows]),
                      "playing_seconds": total([r["playing_seconds"] for r in rows])}
     return {"player_id": player_id, "metric_version": METRIC_VERSION, "participation": participation,
-            "metrics": metrics, "warnings": list(dict.fromkeys(w for r in rows for w in r["warnings"]))}
+            "exposure": exposure(rows, metrics), "metrics": metrics, "warnings": list(dict.fromkeys(w for r in rows for w in r["warnings"]))}
 
 def teams(session, limit, offset):
     stmt = select(Team.team_id, Team.name).join(Lineup, Team.team_id == Lineup.team_id).distinct()

@@ -6,6 +6,7 @@ from backend.tactiq_analytics.shot_map import build_shot_map
 from backend.tactiq_analytics.passing import build_pass_map, summarize as pass_summary
 
 from . import team_service
+from backend.tactiq_analytics.sample_context import sample_context
 from .analytics_service import load_snapshots
 from .catalog import with_names
 
@@ -91,6 +92,7 @@ def analyze(session, team_id, *, competition_id=None, season_id=None, side=None,
     if any(r["source_revision"] is None for r in rows):
         warnings.append("Some matches lack source provenance.")
     return dict(team_id=team_id, team_name=identity["name"], version=VERSION,
+        sample_context=sample_context(rows, "team"),
         scope={"competition_id":competition_id,"season_id":season_id,"side":side,
                "min_matches":(thresholds or TrendThresholds()).min_matches,
                "recurrence":(thresholds or TrendThresholds()).recurrence,

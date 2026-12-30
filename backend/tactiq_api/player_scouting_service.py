@@ -4,6 +4,7 @@ from sqlalchemy import select
 from backend.tactiq_analytics.player import calculate_player_metrics
 from backend.tactiq_analytics.passing import calculate_passing_analytics
 from backend.tactiq_analytics.player_scouting import summarize, appearance
+from backend.tactiq_analytics.sample_context import sample_context
 from backend.tactiq_db.models import Lineup, Match, Player, PositionInterval, Team, Competition, Season, CompetitionSeason
 from .analytics_service import load_snapshots
 from .read_service import ResourceNotFound
@@ -64,7 +65,9 @@ def match_rows(session, match_ids, *, team_id=None):
                     "competition_id": match["competition_id"], "season_id": match["season_id"],
                     "team_id": tid, "team_name": names.get(tid), "opponent_id": opponent,
                     "opponent_name": names.get(opponent), "positions": sorted(positions[pid]),
-                    "started": player["started"], "substituted_on": player["substituted_on"],
+                    "started": player["started"], "appearance_status": player["appearance_status"],
+                    "side": "home" if tid == match["home_team_id"] else "away",
+                    "substituted_on": player["substituted_on"],
                     "substituted_off": player["substituted_off"], "playing_seconds": player["playing_seconds"],
                     "metrics": metrics, "source_revision": source.get("source_revision") if source else None,
                     "snapshot_fingerprint": source.get("snapshot_fingerprint") if source else None,
@@ -99,6 +102,7 @@ def report(session, player_id, **scope):
     if len({(r["competition_id"], r["season_id"]) for r in rows}) > 1:
         warnings.append("Multiple competition or season scopes are pooled. Interpret comparisons with care.")
     return {"player_id": player_id, "name": player.name, **summarize(rows),
+            "sample_context": sample_context(rows, "player"),
             "matches": rows, "scope": scope,
             "warnings": warnings}
 
@@ -108,7 +112,7 @@ SORTS = ("name", "appearances", "playing_seconds", "goals", "assists", "shots", 
 
 
 def directory(session, *, limit, offset, q=None, team_id=None, competition_id=None, season_id=None,
-              position=None, min_appearances=0, min_estimated_minutes=None, sort="name", order="asc"):
+              position=None, min_appearances=1, min_estimated_minutes=None, sort="name", order="asc"):
     if sort not in SORTS or order not in ("asc", "desc"):
         raise ScoutingFilterError("Unsupported sort.")
     scope = scope_matches(session, team_id=team_id, competition_id=competition_id, season_id=season_id)

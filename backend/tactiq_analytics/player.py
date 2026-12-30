@@ -203,12 +203,24 @@ def calculate_player_metrics(snapshot: dict, *, events_complete: bool) -> dict:
 
     players = []
     for pid, tid in sorted(roster.items(), key=lambda item: (item[1], item[0])):
-        started = pid in starts[tid] if tid in starts else None
         on_times, off_times = on[pid], off[pid]
-        reliable = sub_complete and started is not None
-        sub_on = bool(on_times) if reliable else None
-        sub_off = bool(off_times) if reliable else None
-        duration = None
+        xi = starts.get(tid)
+        started = (True if xi is not None and pid in xi else
+                   False if (xi is not None and len(xi) == 11) or on_times else None)
+        sub_on = True if on_times else False if sub_complete and started is not None else None
+        sub_off = True if off_times else False if sub_complete and started is not None else None
+        activity = any(e.get("event_type_name") not in ("Bad Behaviour", "Foul Committed")
+                       for _, e in buckets[(tid, pid)])
+        if len(on_times) > 1 or len(off_times) > 1 or (started is True and on_times):
+            status = "unknown"
+        elif started is True or sub_on is True or sub_off is True:
+            status = "confirmed"
+        elif started is False and sub_on is False and sub_off is False and not activity and pid not in intervals:
+            status = "listed"
+        else:
+            status = "unknown"
+        reliable = sub_complete and started is not None and status == "confirmed"
+        duration = 0.0 if status == "listed" else None
         if reliable and clock and len(on_times) <= 1 and len(off_times) <= 1:
             if started and not on_times:
                 begin = 0
@@ -231,7 +243,8 @@ def calculate_player_metrics(snapshot: dict, *, events_complete: bool) -> dict:
                 duration = 0.0
         players.append({"team_id": tid, "player_id": pid, "player_name": names.get(pid),
                         "started": started, "substituted_on": sub_on, "substituted_off": sub_off,
-                        "playing_seconds": duration, "metrics": metrics(buckets[(tid, pid)])})
+                        "playing_seconds": duration, "appearance_status": status,
+                        "metrics": metrics(buckets[(tid, pid)])})
     unattributed = [{"team_id": tid, "metrics": metrics(buckets[(tid, None)])}
                     for tid in sorted(teams)]
     warnings = list(team_result["warnings"])

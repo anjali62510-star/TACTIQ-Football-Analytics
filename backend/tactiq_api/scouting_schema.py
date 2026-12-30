@@ -2,6 +2,7 @@
 from datetime import date
 from typing import Literal
 from pydantic import BaseModel
+from .context_schema import SampleContext
 
 Number = int | float
 
@@ -77,6 +78,7 @@ class Exclusion(BaseModel):
     reason: str
 
 class ScoutingReport(BaseModel):
+    sample_context: SampleContext | None = None
     team_id: int
     team_name: str | None
     version: str

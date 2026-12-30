@@ -10,12 +10,7 @@ FIELDS = ("goals", "assists", "shots", "shots_on_target", "xg", "non_penalty_xg"
           "yellow_cards", "red_cards")
 
 
-def appearance(row):
-    if row["started"] is True or row["substituted_on"] is True:
-        return True
-    if row["started"] is False and row["substituted_on"] is False:
-        return False
-    return None
+from .sample_context import appearance, exposure
 
 
 def summarize(rows):
@@ -59,5 +54,6 @@ def summarize(rows):
                              "eligible_matches": len(eligible), "selected_appearances": len(played),
                              "rule": "At least two eligible appearances, each with a value above zero.",
                              "evidence": [{"match_id": mid, "value": v} for mid, v in eligible]})
+    totals = {k: v["total"] for k, v in metrics.items()}
     return {"version": VERSION, "participation": participation, "metrics": metrics, "derived": derived,
-            "consistency": consistency, "findings": findings}
+            "exposure": exposure(rows, totals), "consistency": consistency, "findings": findings}

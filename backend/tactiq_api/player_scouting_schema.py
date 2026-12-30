@@ -1,6 +1,8 @@
 """Response contracts for player scouting."""
 from datetime import date
 from pydantic import BaseModel
+from typing import Literal
+from .context_schema import Exposure, SampleContext
 
 Number = int | float
 
@@ -45,6 +47,8 @@ class DirectoryPage(BaseModel):
 
 
 class MatchPerformance(BaseModel):
+    appearance_status: Literal["confirmed", "listed", "unknown"] | None = None
+    side: Literal["home", "away"] | None = None
     match_id: int
     date: date | None
     competition_id: int
@@ -85,6 +89,8 @@ class Finding(BaseModel):
 
 
 class PlayerReport(BaseModel):
+    exposure: Exposure | None = None
+    sample_context: SampleContext | None = None
     player_id: int
     name: str | None
     version: str

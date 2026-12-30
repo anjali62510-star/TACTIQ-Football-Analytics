@@ -3,6 +3,7 @@ from datetime import date
 from typing import Any, Generic, TypeVar, Literal
 
 from pydantic import BaseModel
+from .context_schema import Exposure, SampleContext, ComparisonQuality
 
 T = TypeVar("T")
 
@@ -176,6 +177,7 @@ class PlayerParticipation(BaseModel):
 
 
 class PlayerAggregate(BaseModel):
+    exposure: Exposure | None = None
     player_id: int
     metric_version: str
     participation: PlayerParticipation
@@ -184,6 +186,8 @@ class PlayerAggregate(BaseModel):
 
 
 class PlayerPerformance(BaseModel):
+    appearance_status: Literal["confirmed", "listed", "unknown"] | None = None
+    side: Literal["home", "away"] | None = None
     match_id: int
     date: date | None
     competition_id: int
@@ -310,6 +314,8 @@ class ComparisonSample(BaseModel):
 
 
 class ComparisonEntity(BaseModel):
+    sample_context: SampleContext | None = None
+    exposure: Exposure | None = None
     id: int
     name: str | None
     metric_version: str
@@ -321,6 +327,7 @@ class ComparisonEntity(BaseModel):
 
 
 class ComparisonOut(BaseModel):
+    quality: ComparisonQuality | None = None
     mode: Literal["team", "player"]
     scope: ComparisonScope
     left: ComparisonEntity

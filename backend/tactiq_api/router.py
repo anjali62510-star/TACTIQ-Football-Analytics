@@ -224,7 +224,7 @@ def scout_directory(db: DB, limit: Limit = 24, offset: Offset = 0,
                     q: Annotated[str | None, Query(max_length=100)] = None,
                     team_id: IdFilter = None, competition_id: IdFilter = None, season_id: IdFilter = None,
                     position: Annotated[str | None, Query(max_length=100)] = None,
-                    min_appearances: Annotated[int, Query(ge=0, le=100)] = 0,
+                    min_appearances: Annotated[int, Query(ge=0, le=100)] = 1,
                     min_estimated_minutes: Annotated[float | None, Query(ge=0, le=20000)] = None,
                     sort: str = "name", order: Literal["asc", "desc"] = "asc"):
     try:
