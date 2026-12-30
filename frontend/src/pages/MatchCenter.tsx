@@ -6,7 +6,8 @@ import { PassingNetwork } from '../features/passing/PassingNetwork'
 import { ShotAnalysis } from '../features/shots/ShotAnalysis'
 import { paths } from '../api/client'
 import type { Match, MatchMetrics, TeamMetrics } from '../api/client'
-import { useResource } from '../api/useResource'
+import { refreshResourceScope, useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Icon } from '../components/Icon'
 import { EntityMark } from '../components/EntityMark'
@@ -28,6 +29,18 @@ export function metricValue(team: TeamMetrics, key: MetricKey, digits = 0, suffi
   return value == null || !Number.isFinite(value) ? 'Unavailable' : value.toFixed(digits) + suffix
 }
 
+const matchSections = [
+  ['match-stats','Match statistics'], ['match-insights','Tactical insights'],
+  ['match-timeline','Timeline'], ['match-shots','Shot map'],
+  ['match-passing','Passing network'], ['match-lineups','Lineups'],
+]
+function jumpToSection(target: string) {
+  const element = document.getElementById(target)
+  if (element instanceof HTMLDetailsElement) element.open = true
+  element?.scrollIntoView({ block: 'start' })
+  element?.focus({ preventScroll: true })
+}
+
 export function MatchCenter({ id }: { id: number }) {
   const section=new URLSearchParams(window.location.hash.split('?')[1] || '').get('section')
   const match = useResource<Match>(paths.match(id))
@@ -41,6 +54,8 @@ export function MatchCenter({ id }: { id: number }) {
     {match.status === 'error' && <Panel><RequestState status="error" message={match.message} retry={match.retry} /></Panel>}
     {match.status === 'success' && <>
       <PageHeader eyebrow="Match workspace / 02" title="Match Center" description="Source-backed match context and team performance." />
+      <DataFreshness status={stats.status} fetchedAt={stats.fetchedAt}
+        onRefresh={()=>refreshResourceScope('/matches/'+id+'/', [stats.resourcePath])} />
       <Panel className="scoreboard">
         <div className="scoreboard-meta"><Badge tone="cyan">{match.data.competition_name || 'Competition unavailable'}</Badge>
           <span>{match.data.season_name || 'Season unavailable'} · {matchDate(match.data.date)}</span></div>
@@ -52,31 +67,18 @@ export function MatchCenter({ id }: { id: number }) {
         <div className="scoreboard-foot">StatsBomb match reference <strong>{match.data.match_id}</strong></div>
       </Panel>
       <nav className="match-jump-nav" aria-label="Match workflows">
-        {[
-          ['match-stats','Match statistics'], ['match-insights','Tactical insights'],
-          ['match-shots','Shot map'], ['match-passing','Passing network'], ['match-timeline','Timeline'],
-        ].map(([target,label])=><a key={target} href={'#'+target} onClick={e=>{
-          e.preventDefault(); document.getElementById(target)?.scrollIntoView({block:'start'})
-        }}>{label}</a>)}
+        <div className="match-jump-links">{matchSections.map(([target,label])=><a key={target} href={'#'+target} onClick={e=>{
+          e.preventDefault(); jumpToSection(target)
+        }}>{label}</a>)}</div>
+        <label className="match-jump-select">Jump to section
+          <select defaultValue="" onChange={e=>{ if(e.target.value) jumpToSection(e.target.value); e.target.value='' }}>
+            <option value="">Choose a section</option>
+            {matchSections.map(([target,label])=><option key={target} value={target}>{label}</option>)}
+          </select>
+        </label>
         <a href={briefHash(id)}>Create intelligence brief</a>
       </nav>
-      <details className="panel lineup-disclosure">
-        <summary><span className="lineup-icon"><Icon name="team" /></span>
-          <span><strong>Match lineups</strong><small>Players listed in the source match</small></span>
-          <Icon name="chevron" className="lineup-chevron" /></summary>
-        {stats.status==='success' && <div className="lineup-teams">
-          {[match.data.home_team_id,match.data.away_team_id].map(teamId=><div key={teamId}>
-            <h3>{teamId===match.data.home_team_id ? teamName(match.data.home_team_name,teamId) : teamName(match.data.away_team_name,teamId)}</h3>
-            <div className="lineup-players">{(stats.data.player.players as {team_id:number;player_id:number;player_name:string|null}[]).filter(p=>p.team_id===teamId).map(p=>
-              <a key={p.player_id} href={profileHash('player',p.player_id,
-                {competition:match.data.competition_id,season:match.data.season_id},p.team_id)}>
-                {p.player_name || 'Player '+p.player_id}</a>)}</div>
-          </div>)}
-        </div>}
-        {stats.status==='loading' && <p role="status">Loading lineups…</p>}
-        {stats.status==='error' && <RequestState status="error" message={stats.message} retry={stats.retry} />}
-      </details>
-      <div id="match-stats" className="match-section-anchor"><Panel className="comparison-panel">
+      <div id="match-stats" tabIndex={-1} className="match-section-anchor"><Panel className="comparison-panel">
         <SectionHeader eyebrow="Team performance" title="Match statistics"
           description="Calculated from recorded events and the source match score." />
         {stats.status === 'loading' && <RequestState status="loading" retry={stats.retry} />}
@@ -103,10 +105,26 @@ export function MatchCenter({ id }: { id: number }) {
           </>
         })()}
       </Panel></div>
-      <div id="match-insights" className="match-section-anchor"><TacticalInsights key={'TacticalInsights:' + id} match={match.data} /></div>
-      <div id="match-timeline" className="match-section-anchor"><MatchTimeline key={'MatchTimeline:' + id} match={match.data} /></div>
-      <div id="match-shots" className="match-section-anchor"><ShotAnalysis key={'ShotAnalysis:' + id} match={match.data} /></div>
-      <div id="match-passing" className="match-section-anchor"><PassingNetwork key={'PassingNetwork:' + id} match={match.data} /></div>
+      <div id="match-insights" tabIndex={-1} className="match-section-anchor"><TacticalInsights key={'TacticalInsights:' + id} match={match.data} /></div>
+      <div id="match-timeline" tabIndex={-1} className="match-section-anchor"><MatchTimeline key={'MatchTimeline:' + id} match={match.data} /></div>
+      <div id="match-shots" tabIndex={-1} className="match-section-anchor"><ShotAnalysis key={'ShotAnalysis:' + id} match={match.data} /></div>
+      <div id="match-passing" tabIndex={-1} className="match-section-anchor"><PassingNetwork key={'PassingNetwork:' + id} match={match.data} /></div>
+      <details id="match-lineups" tabIndex={-1} className="panel lineup-disclosure match-section-anchor">
+        <summary><span className="lineup-icon"><Icon name="team" /></span>
+          <span><strong>Match lineups</strong><small>Players listed in the source match</small></span>
+          <Icon name="chevron" className="lineup-chevron" /></summary>
+        {stats.status==='success' && <div className="lineup-teams">
+          {[match.data.home_team_id,match.data.away_team_id].map(teamId=><div key={teamId}>
+            <h3>{teamId===match.data.home_team_id ? teamName(match.data.home_team_name,teamId) : teamName(match.data.away_team_name,teamId)}</h3>
+            <div className="lineup-players">{(stats.data.player.players as {team_id:number;player_id:number;player_name:string|null}[]).filter(p=>p.team_id===teamId).map(p=>
+              <a key={p.player_id} href={profileHash('player',p.player_id,
+                {competition:match.data.competition_id,season:match.data.season_id},p.team_id)}>
+                {p.player_name || 'Player '+p.player_id}</a>)}</div>
+          </div>)}
+        </div>}
+        {stats.status==='loading' && <p role="status">Loading lineups…</p>}
+        {stats.status==='error' && <RequestState status="error" message={stats.message} retry={stats.retry} />}
+      </details>
     </>}
   </>
 }

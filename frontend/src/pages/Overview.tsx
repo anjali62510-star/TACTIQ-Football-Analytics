@@ -1,5 +1,6 @@
 import { queryPath } from '../api/client'
-import { useResource } from '../api/useResource'
+import { refreshResources, useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../components/Icon'
@@ -7,7 +8,7 @@ import { EntityMark } from '../components/EntityMark'
 import { Panel, SectionHeader, SelectField, StateMessage } from '../components/ui'
 import { readWorkspace, scopedHash, workspaceHash } from '../features/workspace/state'
 import type { Dashboard } from '../features/workspace/types'
-import { OverviewAnalytics } from '../features/workspace/OverviewAnalytics'
+import { OverviewAnalytics, overviewResourcePaths } from '../features/workspace/OverviewAnalytics'
 import { matchDate } from './MatchExplorer'
 import '../features/workspace/workspace.css'
 import '../styles/overview.css'
@@ -24,8 +25,9 @@ const workspaces: { label:string; route:string; description:string; icon:IconNam
 
 export function Overview() {
   const scope=readWorkspace(window.location.hash)
-  const result=useResource<Dashboard>(queryPath('/workspace/dashboard',{
-    competition_id:scope.competition || undefined,season_id:scope.season || undefined}))
+  const dashboardPath=queryPath('/workspace/dashboard',{
+    competition_id:scope.competition || undefined,season_id:scope.season || undefined})
+  const result=useResource<Dashboard>(dashboardPath)
   const featured=result.status==='success' ? result.data.recent_matches[0] : null
   function change(competition:number|null,season:number|null) { window.location.hash=workspaceHash({competition,season}) }
   return <div className="workspace-overview">
@@ -35,6 +37,7 @@ export function Overview() {
         <p>Match evidence, performance trends and tactical observations.</p></div>
       <a className="button button--secondary overview-explore" href="#matches">Explore matches <Icon name="arrow" /></a>
     </header>
+    <DataFreshness fetchedAt={result.fetchedAt} status={result.status} onRefresh={()=>refreshResources([dashboardPath, ...overviewResourcePaths(result.status === 'success' ? result.data.recent_matches : [], scope)])} />
     {result.status==='loading' && <Panel><RequestState status="loading" retry={result.retry} /></Panel>}
     {result.status==='error' && <Panel><RequestState status="error" message={result.message} retry={result.retry} />
       {scope.competition && <a href="#overview">Clear scope</a>}</Panel>}

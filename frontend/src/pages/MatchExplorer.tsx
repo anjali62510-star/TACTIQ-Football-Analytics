@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Icon } from '../components/Icon'
 import { Badge, Button, PageHeader, Panel, SearchInput, SelectField, StateMessage } from '../components/ui'
@@ -73,6 +74,7 @@ export function MatchExplorer({ selected, active }: { selected: number | null; a
   return <>
     <PageHeader eyebrow="Match workspace / 01" title="Match Explorer"
       description="Search the match archive, refine your view and open a source-backed Match Center." />
+    <DataFreshness status={archive.status} fetchedAt={archive.fetchedAt} onRefresh={archive.refresh} />
     <Panel className="explorer-panel">
       <div className="explorer-toolbar">
         <div><div className="eyebrow">Match archive</div><h2>Discover matches</h2></div>

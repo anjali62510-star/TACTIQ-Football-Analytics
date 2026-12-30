@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { navigation } from '../navigation'
+import { navigation, navigationGroups } from '../navigation'
 import { GlobalSearch } from '../features/workspace/GlobalSearch'
 import { ReferenceLinks } from '../features/workspace/ReferenceLinks'
 import { BrandMark, Icon } from './Icon'
@@ -51,7 +51,7 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
       <button ref={closeRef} className="sidebar-close" type="button" onClick={closeMenu} aria-label="Close navigation"><Icon name="close" /></button>
       <div className="sidebar-scroll">
         <nav aria-label="Main navigation">
-          {['Workspace', 'Analysis', 'Reference'].map(group => <div className="nav-group" key={group}>
+          {navigationGroups.map(group => <div className="nav-group" key={group}>
             <div className="nav-heading">{group}</div>
             {navigation.filter(item => item.group === group).map(item => <a key={item.id}
               className={'nav-link' + (page === item.id ? ' nav-link--active' : '')}
@@ -76,7 +76,7 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
               <strong>{current?.label || 'Workspace'}</strong>}</nav>
         </div>
         <GlobalSearch />
-        <span className="topbar-context" title="Imported StatsBomb Open Data. Historical matches do not update live."><span className="status-dot" /> Historical dataset</span>
+        <span className="topbar-context" title="Imported StatsBomb Open Data. Historical matches do not update live."><span className="status-dot" /> Historical dataset <span className="live-context">· Live feed unavailable</span></span>
       </header>
       <main id="main-content" tabIndex={-1} className="main-content">{children}
         {['matches','teams','players','compare','competition-intelligence','opposition','scouting','player-scouting','brief'].includes(page) && <ReferenceLinks />}

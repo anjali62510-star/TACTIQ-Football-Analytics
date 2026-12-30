@@ -6,6 +6,7 @@ import './styles/app.css'
 import './styles/product.css'
 import './styles/light-system.css'
 import './styles/editorial.css'
+import './styles/experience.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Application root is missing')
