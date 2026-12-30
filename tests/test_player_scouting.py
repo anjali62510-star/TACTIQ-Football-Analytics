@@ -71,6 +71,12 @@ class PlayerScoutingTests(unittest.TestCase):
         for pid, rows in self.rows.items():
             self.assertEqual(len(rows), len({r["match_id"] for r in rows}))
 
+    def test_default_directory_excludes_unconfirmed_players(self):
+        with self.factory() as session:
+            page = directory(session, limit=100, offset=0, team_id=779)
+            self.assertTrue(page["items"])
+            self.assertTrue(all(p["participation"]["confirmed_appearances"] >= 1 for p in page["items"]))
+
     def test_filters_sort_and_pagination(self):
         with self.factory() as session:
             page = directory(session, limit=3, offset=0, team_id=779, min_appearances=2, sort="goals", order="desc")

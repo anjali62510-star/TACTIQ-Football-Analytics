@@ -14,7 +14,7 @@ test('scouting URLs preserve filters, player and match identity', () => {
   assert.deepEqual(parsed.matches,[3869685,3869519])
   assert.equal(parsed.filters.team,'779')
   assert.match(s.reportPath(parsed.id,filters,parsed.matches),/match_id=3869685&match_id=3869519/)
-  assert.match(s.directoryPath(filters),/min_appearances=0/)
+  assert.match(s.directoryPath(filters),/min_appearances=1/)
 })
 
 test('unknown metrics and invalid URL sorting stay explicit', () => {

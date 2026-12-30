@@ -95,7 +95,7 @@ class PlayerProfileTests(unittest.TestCase):
 
     def test_null_propagation(self):
         from backend.tactiq_api import player_service as service
-        row = {"metrics": {"goals": 1, "xg": None}, "started": None, "substituted_on": None,
+        row = {"metrics": {"goals": 1, "xg": None}, "started": True, "substituted_on": False,
                "substituted_off": None, "playing_seconds": None, "warnings": []}
         with patch.object(service, "performances", return_value=[{}, {}]), patch.object(service, "performance", return_value=row):
             result = service.aggregate(None, 1)

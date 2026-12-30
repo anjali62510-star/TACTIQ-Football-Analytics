@@ -84,7 +84,8 @@ class PlayerMetricsTests(unittest.TestCase):
         self.assertTrue(p[13]["substituted_on"])
         self.assertFalse(p[13]["started"])
         self.assertEqual(p[13]["playing_seconds"], 300)
-        self.assertEqual(p[14]["playing_seconds"], 0)
+        self.assertIsNone(p[14]["playing_seconds"])
+        self.assertEqual(p[14]["appearance_status"], "unknown")
         self.assertEqual(p[14]["metrics"]["shots"], 0)
 
     def test_attack_passing_and_own_goals(self):
