@@ -28,7 +28,7 @@ The packet includes match and competition context, team and player IDs, insight 
 
 The provider returns an insight ID, evidence indices, entity IDs, periods, zones and one allowed interpretation code. Validation requires the original insight ID, every evidence index exactly once, unique supported references, valid periods and zones, and an allowed interpretation. Extra fields are rejected. Missing metric values cannot become zero. Factual values are copied from the packet. Hypothesis text comes from a restricted server vocabulary and is explicitly labeled as possible interpretation.
 
-The public response contains status, evidence fingerprint, and an explanation with insight ID, summary, evidence explanation, tactical interpretation, limitations, confidence label, provider, model and UTC generation time. Confidence is a coverage and sample heuristic. Incomplete coverage is Limited. Complete samples of at least 30 with two or more evidence rows are High, samples of at least 10 are Moderate, and smaller samples are Limited. These labels are not statistical confidence intervals.
+The public response contains status, evidence fingerprint, and an explanation with insight ID, summary, evidence explanation, tactical interpretation, limitations, confidence label, provider, model and UTC generation time. Confidence is qualified for the claim scope. Current single-match explanations are Limited.
 
 ## Reliability and cost
 
@@ -39,3 +39,15 @@ The service sends the packet to the configured external provider with response s
 ## Verification
 
 Offline tests use a fake provider or a mocked SDK boundary. They do not verify an external model response or require a paid key. Use a configured server credential and compatible model to verify live generation separately. The deterministic renderer remains responsible for all numerical claims.
+
+## Evidence integrity and scope
+
+The explanation boundary regenerates the default deterministic insight rules from the supplied match snapshot and compares the complete insight to the matching authoritative rule output. Metric names, values, units, formulas, entity IDs, periods, event references, rule identity and match scope must agree. Altered, unsupported, non-finite and null numerical claims are rejected as insufficient evidence. Missing source metrics remain null in analytics. Rules using non-default thresholds are not independently verified by this boundary.
+
+Database snapshots carry a private copy of the ingestion-run provenance and source metadata. The verifier checks the supplied source against that binding, checks revision consistency and the match-specific event and lineup source paths, and recomputes the existing input fingerprint from the recorded source hashes and normalization version. This verifies metadata consistency, not the contents of the original remote files or the integrity of a database against an independently trusted copy. The database and its ingestion records remain trusted inputs.
+
+Structural checks reject duplicate event IDs, mismatched match or player references, missing specialized records and unresolved event links. Recorded retrieval timestamps indicate recorded retrieval metadata. They do not prove successful retrieval of the original bytes at audit time. The current ingestion records do not carry an authoritative expected event count. Observed counts are reported with event coverage marked unverified. The count comparison helper accepts an authoritative expected count when one is supplied by a future trusted source. A matching source hash alone does not prove complete ingestion. A future ingestion revision could record the parsed source event count and verified file hash with an explicit provenance contract.
+
+Current explanations are single-match descriptions. Their confidence label is Limited even with many events or evidence rows. Metric coverage and event counts do not establish multi-match recurrence or statistical significance. Cross-match explanation confidence is unsupported until distinct match and confirmed-appearance coverage can be verified. Event locations do not establish tracking, intent or causation.
+
+Provider timeout, unavailable configuration, invalid output and provider errors retain the existing sanitized error responses. The deterministic insight endpoint remains available independently. No failed provider response is rendered as an AI explanation. No automatic replacement is represented as provider-generated content.
