@@ -17,7 +17,7 @@ export function createBriefPdf(view: BriefView, documentTitle = 'Intelligence Br
     autoTable(doc, { startY:y, margin:{ left:margin, right:margin, top:20, bottom:20 },
       head:[[pdfText(title)]], body:rows.map(r => [pdfText(r)]), theme:'plain',
       styles:{ fontSize:9, cellPadding:2, overflow:'linebreak', textColor:[35,48,65] },
-      headStyles:{ fillColor:[17,26,43], textColor:[0,229,255], fontSize:11 },
+      headStyles:{ fillColor:[230,240,249], textColor:[23,40,63], fontSize:11 },
       rowPageBreak:'auto' })
     y = (doc as jsPDF & { lastAutoTable: { finalY:number } }).lastAutoTable.finalY + 6
   }
@@ -29,7 +29,7 @@ export function createBriefPdf(view: BriefView, documentTitle = 'Intelligence Br
       autoTable(doc, { startY:y, margin:{ left:margin, right:margin, top:20, bottom:20 },
         head:[table.headers.map(pdfText)], body:table.rows.map(r => r.map(pdfText)),
         styles:{ fontSize:8, cellPadding:2, overflow:'linebreak' },
-        headStyles:{ fillColor:[17,26,43], textColor:[255,255,255] }, rowPageBreak:'auto' })
+        headStyles:{ fillColor:[36,68,99], textColor:[255,255,255] }, rowPageBreak:'auto' })
       y = (doc as jsPDF & { lastAutoTable: { finalY:number } }).lastAutoTable.finalY + 6
     }
     for (const finding of section.findings) block(finding.title, finding.lines)

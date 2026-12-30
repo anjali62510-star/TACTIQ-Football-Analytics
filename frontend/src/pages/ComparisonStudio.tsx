@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Button, PageHeader, Panel, SectionHeader, SelectField, StateMessage } from '../components/ui'
 import { EntitySelector } from '../features/comparison/EntitySelector'
@@ -35,6 +36,7 @@ export function ComparisonStudio() {
   return <>
     <PageHeader eyebrow="Analysis / Comparison workspace" title="Comparison Studio"
       description="Compare two source-backed teams or players within the same selected scope." />
+    {ready && <DataFreshness status={result.status} fetchedAt={result.fetchedAt} onRefresh={result.refresh} />}
     <Panel className="compare-controls">
       <SectionHeader eyebrow="Selection" title="Build a comparison" />
       <div className="compare-modes" aria-label="Comparison mode">

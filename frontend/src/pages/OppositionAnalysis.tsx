@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { paths } from '../api/client'
 import type { Page, Competition, Season } from '../api/client'
 import { useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Badge, Button, DataTable, PageHeader, Panel, SectionHeader, SelectField, StateMessage, StatCard } from '../components/ui'
 import type { TeamDirectoryItem } from '../features/teams/types'
@@ -36,6 +37,23 @@ function Analysis({ report, scope }: { report:OppositionReport; scope:Scope }) {
       {s.warnings.map(w => <p className="coverage-warning" key={w}>{w}</p>)}
       <div className="opposition-actions"><a href={scopedHash('team/'+report.team_id,{competition:scope.competition?Number(scope.competition):null,season:scope.season?Number(scope.season):null})}>Open team profile</a></div>
     </Panel>
+    <Panel><SectionHeader title="Tactical observations" description="Deterministic findings across the selected sample." />
+      {!s.findings.length && <StateMessage kind="empty" title="No recurring findings">At least two eligible matches are required.</StateMessage>}
+      {s.findings.map(f => <article className="scout-finding" key={f.rule_id}><h3>{f.title}</h3>
+        <p>{f.kind} · {f.matching_matches} / {f.sample_size} eligible · {f.coverage.selected} selected</p>
+        <p>{f.methodology}</p><ul>{f.evidence.map(e => <li key={e.match_id}>
+          <a href={'#match/'+e.match_id}>Match {e.match_id}</a> · {metricLabel(e.metric).replace(/:\s*/g, ': ')} {metricText(e.value,2)}
+          {' · '}{e.matches_rule ? 'Meets rule' : 'Outside rule'}</li>)}</ul></article>)}
+      <details><summary>Source-match observations and optional AI explanations</summary>
+        {report.match_observations.map(i => <article className="scout-finding" key={i.insight_id}>
+          <Badge tone="cyan">{i.category} · single match</Badge><h3>{i.title}</h3><p>{i.explanation}</p>
+          <a href={'#match/'+i.match_id}>Match {i.match_id}</a>
+          <ul>{i.evidence.map((e,n) => <li key={n}>{metricLabel(e.metric).replace(/:\s*/g, ': ')} · {metricText(e.value,2)} {e.unit}</li>)}</ul>
+          <p className="scout-note">Sample {i.sample_size} {i.sample_unit} · {i.coverage_complete ? 'Complete rule coverage' : 'Incomplete coverage'}</p>
+          <AIExplanation matchId={i.match_id} insightId={i.insight_id} />
+        </article>)}
+      </details>
+    </Panel>
     {groups.map(([title,keys]) => <Panel key={title}><SectionHeader title={title+' analysis'} />
       <DataTable caption={title+' aggregate'} headings={['Metric','Total','Per match','Eligible']}
         rows={keys.map(k => { const m=s.metrics[k]; return [metricLabel(k),metricText(m?.total,2),
@@ -62,23 +80,6 @@ function Analysis({ report, scope }: { report:OppositionReport; scope:Scope }) {
       <p className="scout-note">Locations describe recorded actions. They do not establish formations or intent.</p>
       <Fingerprints report={s} /></section>
     <section className="scout-section"><h2>Match trends</h2><MatchTrend report={s} /></section>
-    <Panel><SectionHeader title="Tactical observations" description="Deterministic findings across the selected sample." />
-      {!s.findings.length && <StateMessage kind="empty" title="No recurring findings">At least two eligible matches are required.</StateMessage>}
-      {s.findings.map(f => <article className="scout-finding" key={f.rule_id}><h3>{f.title}</h3>
-        <p>{f.kind} · {f.matching_matches} / {f.sample_size} eligible · {f.coverage.selected} selected</p>
-        <p>{f.methodology}</p><ul>{f.evidence.map(e => <li key={e.match_id}>
-          <a href={'#match/'+e.match_id}>Match {e.match_id}</a> · {metricLabel(e.metric)} {metricText(e.value,2)}
-          {' · '}{e.matches_rule ? 'Meets rule' : 'Outside rule'}</li>)}</ul></article>)}
-      <details><summary>Source-match observations and optional AI explanations</summary>
-        {report.match_observations.map(i => <article className="scout-finding" key={i.insight_id}>
-          <Badge tone="cyan">{i.category} · single match</Badge><h3>{i.title}</h3><p>{i.explanation}</p>
-          <a href={'#match/'+i.match_id}>Match {i.match_id}</a>
-          <ul>{i.evidence.map((e,n) => <li key={n}>{metricLabel(e.metric)} · {metricText(e.value,2)} {e.unit}</li>)}</ul>
-          <p className="scout-note">Sample {i.sample_size} {i.sample_unit} · {i.coverage_complete ? 'Complete rule coverage' : 'Incomplete coverage'}</p>
-          <AIExplanation matchId={i.match_id} insightId={i.insight_id} />
-        </article>)}
-      </details>
-    </Panel>
     <Panel><SectionHeader title="Key contributors" description="Recorded contribution thresholds, listed alphabetically." />
       {!report.contributors.length && <StateMessage kind="empty" title="No qualifying contributors">No complete metric meets the selection rules.</StateMessage>}
       <div className="opposition-player-grid">{report.contributors.map(p => <article className="player-card" key={p.player_id}>
@@ -132,6 +133,7 @@ export function OppositionAnalysis() {
   return <>
     <PageHeader eyebrow="Analysis / Match preparation" title="Opposition Analysis"
       description="Review historical opponent performances and prepare an evidence-backed brief." />
+    {submitted && <DataFreshness status={result.status} fetchedAt={result.fetchedAt} onRefresh={result.refresh} />}
     <Panel className="scout-controls opposition-workspace-controls">
       <div className="scout-filters">
         <SelectField label="Opponent team" value={scope.team} disabled={teams.status !== 'success'}

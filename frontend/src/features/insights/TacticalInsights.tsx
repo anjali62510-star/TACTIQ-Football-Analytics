@@ -33,11 +33,13 @@ export function InsightCard({ insight: i }: { insight: Insight }) {
   return <article className="insight-card">
     <div className="insight-badges"><Badge tone="cyan">{label(i.category)}</Badge>
       <Badge tone={i.significance === 'strong' ? 'amber' : 'neutral'}>{label(i.significance)}</Badge></div>
+    <div className="evidence-label">Rule-based observation</div>
     <h3>{i.title}</h3><p>{i.explanation}</p>
     <div className="insight-entities">
       {i.team_id != null && <TeamLink id={i.team_id} name={i.team_name} />}
       {i.player_id != null && <PlayerLink id={i.player_id} name={i.player_name} />}
     </div>
+    <div className="evidence-label">Calculated evidence</div>
     <div className="insight-values">{i.evidence.map((e, index) => <div key={index}>
       <span>{label(e.metric)}{e.period != null ? ' · Half/period ' + e.period : ''}{e.zone ? ' · ' + e.zone : ''}{e.entity_id != null ? ' · ID ' + e.entity_id : ''}</span>
       <strong>{evidenceValue(e)}</strong>

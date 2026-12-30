@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Button, DataTable, PageHeader, Panel, SectionHeader, SelectField, StateMessage, StatCard } from '../components/ui'
 import type { TeamDirectoryItem } from '../features/teams/types'
@@ -29,6 +30,22 @@ function Report({ report }: { report:ScoutingReport }) {
         {report.excluded_count > report.exclusions.length && <p>First {report.exclusions.length} exclusions shown.</p>}</details>}
     </Panel>
     {!report.selected_matches ? <Panel><StateMessage kind="empty" title="No eligible matches">Adjust the scope.</StateMessage></Panel> : <>
+      <section className="scout-section"><h2>Recurring findings</h2>
+        {!report.findings.length && <Panel><StateMessage kind="empty" title="No recurring findings">
+          At least two eligible matches and the configured thresholds are required.</StateMessage></Panel>}
+        {report.findings.map(f => <article className="scout-finding" key={f.rule_id}>
+          <h3>{f.title}</h3><p>{f.matching_matches} / {f.sample_size} eligible matches · {f.coverage.selected} selected</p>
+          <p>{f.methodology}</p><ul>{f.evidence.map(e => <li key={e.match_id}>
+            <a href={'#match/'+e.match_id}>Match {e.match_id}</a> · {metricLabel(e.metric).replace(/:\s*/g, ': ')}: {metricText(e.value,2)}
+            {' · '}{f.kind === 'variation' ? 'Contributes to range' : e.matches_rule ? 'Meets rule' : 'Does not meet rule'}
+            {(e.source_revision || e.snapshot_fingerprint || e.event_ids.length > 0) && <details className="scout-source-details">
+              <summary>Source identifiers</summary>
+              {e.source_revision && <p>Revision · {e.source_revision}</p>}
+              {e.snapshot_fingerprint && <p>Snapshot · {e.snapshot_fingerprint}</p>}
+              {e.event_ids.length > 0 && <p>Events · {e.event_ids.join(', ')}</p>}
+            </details>}
+          </li>)}</ul></article>)}
+      </section>
       <section className="scout-section"><h2>Aggregate performance</h2>
         <div className="scout-cards">{Object.entries(report.derived).map(([key,value]) => <StatCard key={key}
           label={metricLabel(key)} value={metricText(value,2)+(key === 'pass_completion_pct' && value != null ? '%' : '')}
@@ -44,19 +61,6 @@ function Report({ report }: { report:ScoutingReport }) {
           Identified progression may be incomplete. It is not a complete progressive-pass total.</p>
         <Fingerprints report={report} /></section>
       <section className="scout-section"><h2>Match-to-match trends</h2><MatchTrend report={report} /></section>
-      <section className="scout-section"><h2>Recurring findings</h2>
-        {!report.findings.length && <Panel><StateMessage kind="empty" title="No recurring findings">
-          At least two eligible matches and the configured thresholds are required.</StateMessage></Panel>}
-        {report.findings.map(f => <article className="scout-finding" key={f.rule_id}>
-          <h3>{f.title}</h3><p>{f.matching_matches} / {f.sample_size} eligible matches · {f.coverage.selected} selected</p>
-          <p>{f.methodology}</p><ul>{f.evidence.map(e => <li key={e.match_id}>
-            <a href={'#match/'+e.match_id}>Match {e.match_id}</a> · {metricLabel(e.metric)}: {metricText(e.value,2)}
-            {' · '}{f.kind === 'variation' ? 'Contributes to range' : e.matches_rule ? 'Meets rule' : 'Does not meet rule'}
-            {e.source_revision && <span className="scout-note"> · Revision {e.source_revision}</span>}
-            {e.snapshot_fingerprint && <span className="scout-note"> � Snapshot {e.snapshot_fingerprint}</span>}
-            {e.event_ids.length > 0 && <span className="scout-note"> · Events {e.event_ids.join(', ')}</span>}
-          </li>)}</ul></article>)}
-      </section>
       <Panel className="scout-section"><SectionHeader title="Selected match evidence" />
         <DataTable caption="Selected match evidence" headings={['Match','Scope','Venue','Source']}
           rows={report.matches.map(r => [<a href={'#match/'+r.match_id}>vs {r.opponent_name || r.opponent_id} · {r.date || r.match_id}</a>,
@@ -108,6 +112,7 @@ export function ScoutingIntelligence() {
   return <>
     <PageHeader eyebrow="Analysis / Cross-match workspace" title="Scouting Intelligence"
       description="Inspect recurring event-based patterns across selected real matches." />
+    {submitted && <DataFreshness status={report.status} fetchedAt={report.fetchedAt} onRefresh={report.refresh} />}
     <Panel className="scout-controls">
       <div className="scout-filters">
         <SelectField label="Scouting team" value={scope.team} disabled={teams.status !== 'success'}

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { scopedHash } from '../features/workspace/state'
 import { queryPath, paths } from '../api/client'
 import type { Page, Season } from '../api/client'
-import { useResource } from '../api/useResource'
+import { refreshResourceScope, useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Button, DataTable, PageHeader, Panel, SearchInput, SectionHeader, SelectField, StateMessage, StatCard } from '../components/ui'
 import { competitionHash, competitionPath, label, readCompetition, sorts, tabs, value } from '../features/competition/state'
@@ -165,6 +166,8 @@ export function CompetitionIntelligence() {
   return <>
     <PageHeader eyebrow="Analysis / Tournament workspace" title="Competition Intelligence"
       description="Explore imported competition samples, leaderboards and evidence-backed trends." />
+    {scope.competition && <DataFreshness status={overview.status} fetchedAt={overview.fetchedAt}
+      onRefresh={()=>refreshResourceScope('/competition-intelligence/'+scope.competition+'/', [overview.resourcePath])} />}
     <div className={scope.competition ? "competition-workbench" : "competition-workbench competition-workbench--discovery"}>
     <Discovery scope={scope} />
     {scope.competition && <Panel className="competition-content">

@@ -3,9 +3,10 @@ import { readWorkspace, profileHash, teamWorkflow, scopedHash } from '../feature
 import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
-import { useResource } from '../api/useResource'
+import { refreshResources, useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
-import { Button, DataTable, PageHeader, Panel, SectionHeader, SelectField, StateMessage, StatCard } from '../components/ui'
+import { Button, DataTable, PageHeader, Panel, SectionHeader, SelectField, StateMessage } from '../components/ui'
 import { TeamCharts } from '../features/teams/TeamCharts'
 import { TeamLink } from '../features/teams/TeamLink'
 import { teamScore, teamValue } from '../features/teams/types'
@@ -49,22 +50,12 @@ export function TeamProfile({ id }: { id: number }) {
     {identity.status === 'success' && <div className="team-profile">
       <PageHeader identity="team" eyebrow={'Team profile / ' + id} title={identity.data.name || 'Team ' + id}
         description="Recorded match results and event-derived performance." />
+      <DataFreshness status={stats.status} fetchedAt={stats.fetchedAt}
+        onRefresh={()=>refreshResources([stats.resourcePath,history.resourcePath,roster.resourcePath])} />
       <nav className="reference-links" aria-label="Team workflows">
         <a href={teamWorkflow('scouting',id,workspace)}>Team scouting</a>
         <a href={teamWorkflow('opposition',id,workspace)}>Opposition analysis</a>
       </nav>
-      <Panel><SectionHeader title="Listed players" description="Players listed for this team in the selected scope." />
-        {roster.status==='loading' && <RequestState status="loading" retry={roster.retry} />}
-        {roster.status==='error' && <RequestState status="error" message={roster.message} retry={roster.retry} />}
-        {roster.status==='success' && <>
-          {!roster.data.items.length?<StateMessage kind="empty" title="No listed players">Change the scope to view players.</StateMessage>:
-            <div className="workspace-cards">{roster.data.items.map(p=><a key={p.player_id} href={profileHash('player',p.player_id,workspace,id)}>
-              {p.name || 'Player '+p.player_id}</a>)}</div>}
-          <div className="team-pagination"><Button disabled={!rosterOffset} onClick={()=>setRosterOffset(Math.max(0,rosterOffset-20))}>Previous players</Button>
-            <span>{roster.data.total} listed players</span><Button disabled={rosterOffset+20>=roster.data.total}
-              onClick={()=>setRosterOffset(rosterOffset+20)}>Next players</Button></div>
-        </>}
-      </Panel>
       <Panel><div className="team-filters">
         <SelectField label="Competition" value={competition} disabled={competitions.status !== 'success'}
           onChange={v => { window.location.hash=profileHash('team',id,{competition:v?Number(v):null,season:null}) }}
@@ -80,12 +71,19 @@ export function TeamProfile({ id }: { id: number }) {
       {stats.status === 'error' && <Panel><RequestState status="error" message={stats.message} retry={stats.retry} /></Panel>}
       {stats.status === 'success' && <>
         <Panel><SectionHeader eyebrow="Recorded results" title="Match record" description="Totals for the selected competition and season scope." />
-          <div className="team-stat-grid">
-            {([['Matches',stats.data.matches],['Wins',stats.data.wins],['Draws',stats.data.draws],['Losses',stats.data.losses],
-              ['Goals scored',stats.data.metrics.goals_scored],['Goals conceded',stats.data.metrics.goals_conceded],
-              ['Goal difference',stats.data.metrics.goal_difference],['Home matches',stats.data.home_matches],['Away matches',stats.data.away_matches]] as [string,number|null][]).map(([label,v]) =>
-                <StatCard key={label} label={label} value={teamValue(v)} note="Selected scope" />)}
+          <div className="team-record-summary">
+            <div className="record-total"><span>Matches</span><strong>{teamValue(stats.data.matches)}</strong></div>
+            <dl className="record-outcomes">
+              {([['Wins',stats.data.wins],['Draws',stats.data.draws],['Losses',stats.data.losses]] as [string,number|null][])
+                .map(([label,value])=><div key={label}><dt>{label}</dt><dd>{teamValue(value)}</dd></div>)}
+            </dl>
           </div>
+          <dl className="record-detail">
+            {([['Goals scored',stats.data.metrics.goals_scored],['Goals conceded',stats.data.metrics.goals_conceded],
+              ['Goal difference',stats.data.metrics.goal_difference],['Home matches',stats.data.home_matches],
+              ['Away matches',stats.data.away_matches]] as [string,number|null][])
+              .map(([label,value])=><div key={label}><dt>{label}</dt><dd>{teamValue(value)}</dd></div>)}
+          </dl>
           <p className="team-note">Results use the stored match score. Shootout winners are not inferred.</p>
         </Panel>
         <div className="team-metric-grid">{groups.map(g => <Panel key={g.title}><SectionHeader title={g.title} />
@@ -120,6 +118,18 @@ export function TeamProfile({ id }: { id: number }) {
           <div className="team-pagination"><Button disabled={!offset} onClick={() => setOffset(Math.max(0,offset-SIZE))}>Previous</Button>
             <span>{history.data.total ? offset+1 : 0}–{Math.min(offset+SIZE,history.data.total)} of {history.data.total}</span>
             <Button disabled={offset+SIZE >= history.data.total} onClick={() => setOffset(offset+SIZE)}>Next</Button></div>
+        </>}
+      </Panel>
+      <Panel className="team-roster"><SectionHeader title="Listed players" description="Players listed for this team in the selected scope." />
+        {roster.status==='loading' && <RequestState status="loading" retry={roster.retry} />}
+        {roster.status==='error' && <RequestState status="error" message={roster.message} retry={roster.retry} />}
+        {roster.status==='success' && <>
+          {!roster.data.items.length?<StateMessage kind="empty" title="No listed players">Change the scope to view players.</StateMessage>:
+            <div className="workspace-cards">{roster.data.items.map(p=><a key={p.player_id} href={profileHash('player',p.player_id,workspace,id)}>
+              {p.name || 'Player '+p.player_id}</a>)}</div>}
+          <div className="team-pagination"><Button disabled={!rosterOffset} onClick={()=>setRosterOffset(Math.max(0,rosterOffset-20))}>Previous players</Button>
+            <span>{roster.data.total} listed players</span><Button disabled={rosterOffset+20>=roster.data.total}
+              onClick={()=>setRosterOffset(rosterOffset+20)}>Next players</Button></div>
         </>}
       </Panel>
     </div>}

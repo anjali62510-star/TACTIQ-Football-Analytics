@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Competition, Page, Season } from '../api/client'
 import { useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Badge, Button, DataTable, PageHeader, Panel, SearchInput, SectionHeader, SelectField, StateMessage, StatCard } from '../components/ui'
 import type { PlayerTeam } from '../features/players/types'
@@ -40,6 +41,7 @@ function Directory() {
   return <>
     <PageHeader eyebrow="Analysis / Player intelligence" title="Player Scouting Intelligence"
       description="Explore recorded performances across selected matches, with source-backed coverage." />
+    <DataFreshness status={result.status} fetchedAt={result.fetchedAt} onRefresh={result.refresh} />
     <Panel className="ps-filters">
       <SectionHeader eyebrow="Discovery" title="Player directory" />
       <form onSubmit={e => { e.preventDefault(); apply(draft) }}>
@@ -107,6 +109,7 @@ function Report({ id, filters, selected }: { id:number; filters:Filters; selecte
   return <>
     <PageHeader eyebrow="Analysis / Player scouting" title={r.name || 'Player '+id}
       description="Cross-match performance and evidence from the selected source records." />
+    <DataFreshness status={result.status} fetchedAt={result.fetchedAt} onRefresh={result.refresh} />
     <div className="ps-actions"><a href={directoryHash(filters)}>Back to scouting directory</a><a href={'#player/'+id}>Open player profile</a></div>
     <Panel className="ps-filters"><SectionHeader title="Match selection" description="Only matches listing this player are available." />
       <div className="ps-selection">{r.matches.map(m => <label key={m.match_id}><input type="checkbox" checked={ids.includes(m.match_id)}

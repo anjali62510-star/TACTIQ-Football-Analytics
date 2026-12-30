@@ -3,9 +3,10 @@ import { readWorkspace, playerWorkflow, positiveId, profileHash, scopedHash } fr
 import { useState } from 'react'
 import { paths } from '../api/client'
 import type { Page } from '../api/client'
-import { useResource } from '../api/useResource'
+import { refreshResources, useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
-import { Badge, Button, DataTable, PageHeader, Panel, SectionHeader, StateMessage, StatCard } from '../components/ui'
+import { Badge, Button, DataTable, PageHeader, Panel, SectionHeader, StateMessage } from '../components/ui'
 import { PlayerCharts } from '../features/players/PlayerCharts'
 import { appearance, playerValue, playingTime } from '../features/players/types'
 import type { PlayerAggregate, PlayerIdentity, PlayerMetrics, PlayerPerformance } from '../features/players/types'
@@ -33,6 +34,8 @@ export function PlayerProfile({ id }: { id: number }) {
     {identity.status === 'success' && <div className="player-profile">
       <PageHeader identity="player" eyebrow={'Player profile / ' + id} title={identity.data.name || 'Player ' + id}
         description="Source-backed player performance across recorded matches." />
+      <DataFreshness status={stats.status} fetchedAt={stats.fetchedAt}
+        onRefresh={()=>refreshResources([stats.resourcePath,history.resourcePath])} />
       <nav className="reference-links" aria-label="Player workflows">
         <a href={playerWorkflow(id,scope,team)}>Player scouting</a>
         <span>{team?'Team '+team+' · ':''}{scope.competition?'Competition '+scope.competition:'All competitions'} · {scope.season?'Season '+scope.season:'All seasons'}</span>
@@ -44,14 +47,16 @@ export function PlayerProfile({ id }: { id: number }) {
       {stats.status === 'error' && <Panel><RequestState status="error" message={stats.message} retry={stats.retry} /></Panel>}
       {stats.status === 'success' && <>
         <Panel><SectionHeader eyebrow="Archive participation" title="Playing record" description="Totals across listed matches in the selected scope." />
-          <div className="player-stat-grid">
-            <StatCard label="Appearances" value={playerValue(stats.data.participation.appearances)} note="Starts or substitutions on" />
-            <StatCard label="Starts" value={playerValue(stats.data.participation.starts)} note="Source starting lineups" />
-            <StatCard label="Substituted on" value={playerValue(stats.data.participation.substituted_on)} note="Recorded substitutions" />
-            <StatCard label="Substituted off" value={playerValue(stats.data.participation.substituted_off)} note="Recorded substitutions" />
-            <StatCard label="Playing time" value={playingTime(stats.data.participation.playing_seconds)} note="Event-clock estimate" />
-            <StatCard label="Listed matches" value={playerValue(stats.data.participation.listed_matches)} note="Includes unused substitutes" />
-          </div>
+          <dl className="participation-strip">
+            {[
+              ['Appearances',playerValue(stats.data.participation.appearances),'Starts or substitutions on'],
+              ['Starts',playerValue(stats.data.participation.starts),'Source starting lineups'],
+              ['Substituted on',playerValue(stats.data.participation.substituted_on),'Recorded substitutions'],
+              ['Substituted off',playerValue(stats.data.participation.substituted_off),'Recorded substitutions'],
+              ['Playing time',playingTime(stats.data.participation.playing_seconds),'Event-clock estimate'],
+              ['Listed matches',playerValue(stats.data.participation.listed_matches),'Includes unused substitutes'],
+            ].map(([label,value,note])=><div key={label}><dt>{label}</dt><dd>{value}</dd><small>{note}</small></div>)}
+          </dl>
           <p className="player-note">Playing time uses recorded period boundaries, substitutions and dismissals. Missing boundaries or ambiguous records make estimates unavailable. It includes recorded added time.</p>
         </Panel>
         <div className="player-metric-grid">{groups.map(group => <Panel key={group.title}>

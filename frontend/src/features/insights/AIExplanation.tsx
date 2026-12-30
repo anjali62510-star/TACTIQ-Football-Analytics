@@ -15,6 +15,7 @@ interface ExplanationResponse {
 
 export function ExplanationContent({ explanation: e }: { explanation: Explanation }) {
   return <div className="ai-explanation">
+    <div className="evidence-label">Generated interpretation</div>
     <h4>AI explanation</h4>
     <p>{e.summary}</p>
     <h5>Numerical evidence</h5><p>{e.evidence_explanation}</p>

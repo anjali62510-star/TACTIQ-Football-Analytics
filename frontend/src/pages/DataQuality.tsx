@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { apiHref, postJson, queryPath } from '../api/client'
 import { useResource } from '../api/useResource'
+import { DataFreshness } from '../components/DataFreshness'
 import { RequestState } from '../components/RequestState'
 import { Badge, Button, DataTable, PageHeader, Panel, SearchInput, SectionHeader, SelectField, StateMessage, StatCard, Tabs } from '../components/ui'
 import type { Entity, Issue, Overview, Page, Provenance, Reliability, Report, Run } from '../features/quality/types'
@@ -44,8 +45,8 @@ function OverviewPanel({data,run}:{data:Overview;run:string|null}) {
     <Panel><SectionHeader title="Validation summary" description="Issue groups from the selected validation run." />
       {!run?<Empty title="No validation run">Run validation to inspect deterministic checks.</Empty>:
         report.status!=='success'?<Feedback resource={report} />:<>
-          <div className="quality-cards">{Object.entries(report.data.severity_counts).map(([k,v])=><StatCard key={k}
-            label={pretty(k)} value={number(v)} note="Issue groups" />)}</div>
+          <div className="quality-cards severity-summary">{Object.entries(report.data.severity_counts).map(([k,v])=>
+            <div key={k} className={'severity-item severity-item--'+k}><span>{pretty(k)}</span><strong>{number(v)}</strong><small>Issue groups</small></div>)}</div>
           <p>Validated {report.data.match_ids.length} matches · {report.data.generated_at}</p>
           <DataTable caption="Match coverage" headings={['Match','Events','Shots','Passes','Missing xG','Unclassified passes']}
             rows={report.data.audits.map(a=>[<a href={'#match/'+a.match_id}>{a.match_id}</a>,number(a.events),
@@ -158,6 +159,7 @@ export function DataQuality() {
   return <div className="quality-workspace">
     <PageHeader eyebrow="Reference workspace" title="Data Quality & Reliability"
       description="Inspect source coverage, deterministic integrity checks and analytics traceability." />
+    <DataFreshness status={overview.status} fetchedAt={overview.fetchedAt} onRefresh={overview.refresh} />
     <Panel className="quality-controls"><div className="quality-filters">
       <SearchInput label="Match ID (optional)" value={scope} onChange={setScope} placeholder="Entire dataset" />
       <Button variant="primary" disabled={busy} onClick={validate}>{busy?'Validating…':'Run validation'}</Button>
