@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .pipeline import atomic_write, ingest_match
-from .source import MATCHES, SourceError, read_source
+from .source import MATCHES, SourceError, match_scope, read_source
 
 CANONICAL_VERSION = "2"
 
@@ -129,11 +129,11 @@ def project(snapshot: dict, match: dict, competition: dict) -> dict:
     }
 
 
-def export_match(root: Path, mid: int) -> dict:
-    result = ingest_match(root, mid)
+def export_match(root: Path, mid: int, manifest=None) -> dict:
+    result = ingest_match(root, mid) if manifest is None else ingest_match(root, mid, manifest)
     if result["errors"]:
         raise ValueError(f"Day 4 ingestion failed: {result['errors'][:3]}")
-    cid, sid = MATCHES[mid]
+    cid, sid = match_scope(mid, manifest)
     matches, _ = read_source(root, f"matches/{cid}/{sid}.json")
     competitions, _ = read_source(root, "competitions.json")
     match = next(m for m in matches if m["match_id"] == mid)
@@ -157,13 +157,24 @@ def export_match(root: Path, mid: int) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Export canonical TACTIQ records")
-    parser.add_argument("--storage", type=Path, default=Path("data"))
-    parser.add_argument("--match", type=int, choices=sorted(MATCHES), action="append")
+    parser.add_argument("--storage", type=Path)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--match", type=int, choices=sorted(MATCHES), action="append")
+    selection.add_argument("--manifest", type=Path)
     args = parser.parse_args()
     failed = False
-    for mid in dict.fromkeys(args.match or MATCHES):
+    try:
+        from .manifest import external_storage, load_manifest, preflight
+        manifest = load_manifest(args.manifest) if args.manifest else None
+        args.storage = external_storage(args.storage) if manifest else (args.storage or Path("data"))
+        if manifest:
+            print(json.dumps({"preflight": preflight(args.storage, manifest)}), flush=True)
+    except (ValueError, OSError, SourceError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    for mid in dict.fromkeys(manifest.match_ids if manifest else (args.match or MATCHES)):
         try:
-            print(json.dumps(export_match(args.storage, mid)))
+            print(json.dumps(export_match(args.storage, mid, manifest)))
         except (SourceError, ValueError, OSError, KeyError, StopIteration) as exc:
             failed = True
             print(f"Match {mid}: {exc}", file=sys.stderr)

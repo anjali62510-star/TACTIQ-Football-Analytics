@@ -3,13 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import tempfile
 from pathlib import Path
 from typing import Any
 
 from .normalize import VERSION, normalize_event, normalize_lineups
-from .source import match_sources
+from .source import match_scope, match_sources
 from .validation import Diagnostics, integer, validate_events, validate_lineups
 
 
@@ -46,16 +44,9 @@ def validate_match(documents: dict, match_id: int, competition: int, season: int
 
 
 def atomic_write(path: Path, payload: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-            handle.write("\n")
-        os.replace(temp, path)
-    finally:
-        if os.path.exists(temp):
-            os.unlink(temp)
+    from .source import publish_bytes
+    raw = (json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+    publish_bytes(path, raw)
 
 
 def process_documents(root: Path, match_id: int, competition: int, season: int,
@@ -99,8 +90,7 @@ def process_documents(root: Path, match_id: int, competition: int, season: int,
     return result
 
 
-def ingest_match(root: Path, match_id: int) -> dict:
-    from .source import MATCHES
-    documents, provenance = match_sources(root, match_id)
-    competition, season = MATCHES[match_id]
+def ingest_match(root: Path, match_id: int, manifest=None) -> dict:
+    competition, season = match_scope(match_id, manifest)
+    documents, provenance = match_sources(root, match_id, manifest)
     return process_documents(root, match_id, competition, season, documents, provenance)

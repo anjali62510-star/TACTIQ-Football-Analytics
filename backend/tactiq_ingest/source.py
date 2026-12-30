@@ -1,8 +1,10 @@
-"""Retrieve pinned StatsBomb files and preserve their original bytes."""
+"""Retrieve pinned StatsBomb files without replacing cached source bytes."""
 from __future__ import annotations
 
 import hashlib
 import json
+import os
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -17,57 +19,82 @@ class SourceError(RuntimeError):
     """A source file could not be retrieved or verified."""
 
 
-def read_source(root: Path, relative: str) -> tuple[object, dict]:
-    """Read a cached pinned file or retrieve it once. Never replace raw bytes."""
-    path = root / "raw" / REVISION / relative
-    metadata = path.with_suffix(".meta.json")
-    url = BASE_URL + relative
-    if path.exists():
-        if not metadata.exists():
-            raise SourceError(f"Missing provenance for {path}")
-        try:
-            raw = path.read_bytes()
-            info = json.loads(metadata.read_text(encoding="utf-8"))
-            if info["sha256"] != hashlib.sha256(raw).hexdigest() or info["url"] != url:
-                raise SourceError(f"Cached file provenance mismatch: {path}")
-            return json.loads(raw), info
-        except (ValueError, KeyError, OSError) as exc:
-            raise SourceError(f"Invalid cached file: {path}") from exc
+def publish_bytes(path: Path, data: bytes) -> None:
+    """Publish a complete file without replacing an existing destination."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.link(temp, path)
+    except OSError as exc:
+        raise SourceError(f"Could not publish {path} without replacing existing data") from exc
+    finally:
+        os.unlink(temp)
+
+
+def fetch_bytes(url: str) -> bytes:
     try:
         with urlopen(url, timeout=60) as response:
             raw = response.read()
-        data = json.loads(raw)
+        json.loads(raw)
+        return raw
     except (HTTPError, URLError, TimeoutError, ValueError, OSError) as exc:
-        raise SourceError(f"Could not retrieve valid JSON from {url}: {exc}") from exc
-    info = {
-        "url": url,
-        "revision": REVISION,
-        "sha256": hashlib.sha256(raw).hexdigest(),
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
-    }
-    path.parent.mkdir(parents=True, exist_ok=True)
+        raise SourceError(f"Could not retrieve valid JSON from {url}") from exc
+
+
+def read_source(root: Path, relative: str) -> tuple[object, dict]:
+    """Verify cached pairs. Recover a missing partner only from matching pinned bytes."""
+    path = root / "raw" / REVISION / relative
+    metadata = path.with_suffix(".meta.json")
+    url = BASE_URL + relative
+    info = None
     try:
-        with path.open("xb") as handle:
-            handle.write(raw)
-        with metadata.open("x", encoding="utf-8") as handle:
-            json.dump(info, handle, indent=2)
-            handle.write("\n")
-    except OSError as exc:
-        raise SourceError(f"Could not preserve source file {path}: {exc}") from exc
-    return data, info
+        if metadata.exists():
+            info = json.loads(metadata.read_text(encoding="utf-8"))
+            if (not isinstance(info, dict) or info.get("url") != url
+                    or info.get("revision") != REVISION
+                    or not isinstance(info.get("sha256"), str)
+                    or len(info["sha256"]) != 64):
+                raise SourceError(f"Invalid cached provenance: {metadata}")
+        if path.exists():
+            raw = path.read_bytes()
+            if info is not None:
+                if hashlib.sha256(raw).hexdigest() != info["sha256"]:
+                    raise SourceError(f"Cached checksum mismatch: {path}")
+                return json.loads(raw), info
+            # A crash between publications left raw bytes without metadata.
+            # Recover only if the pinned source confirms the exact bytes.
+            if fetch_bytes(url) != raw:
+                raise SourceError(f"Incomplete or conflicting cached source: {path}")
+        else:
+            raw = fetch_bytes(url)
+            if info is not None and hashlib.sha256(raw).hexdigest() != info["sha256"]:
+                raise SourceError(f"Cached metadata conflicts with pinned source: {metadata}")
+            publish_bytes(path, raw)
+        if info is None:
+            info = {"url": url, "revision": REVISION, "sha256": hashlib.sha256(raw).hexdigest(),
+                    "retrieved_at": datetime.now(timezone.utc).isoformat()}
+            publish_bytes(metadata, (json.dumps(info, indent=2) + "\n").encode("utf-8"))
+        return json.loads(raw), info
+    except (ValueError, KeyError, OSError) as exc:
+        raise SourceError(f"Invalid cached source: {path}") from exc
 
 
-def match_sources(root: Path, match_id: int) -> tuple[dict, dict]:
-    """Return source documents and provenance for one supported match."""
+def match_scope(match_id: int, manifest=None) -> tuple[int, int]:
+    if manifest is not None:
+        return manifest.scope(match_id)
     if match_id not in MATCHES:
         raise SourceError(f"Unsupported match ID: {match_id}")
-    competition, season = MATCHES[match_id]
-    paths = {
-        "competitions": "competitions.json",
-        "matches": f"matches/{competition}/{season}.json",
-        "events": f"events/{match_id}.json",
-        "lineups": f"lineups/{match_id}.json",
-    }
+    return MATCHES[match_id]
+
+
+def match_sources(root: Path, match_id: int, manifest=None) -> tuple[dict, dict]:
+    competition, season = match_scope(match_id, manifest)
+    paths = {"competitions": "competitions.json", "matches": f"matches/{competition}/{season}.json",
+             "events": f"events/{match_id}.json", "lineups": f"lineups/{match_id}.json"}
     documents, provenance = {}, {}
     for key, relative in paths.items():
         documents[key], provenance[key] = read_source(root, relative)
