@@ -5,6 +5,7 @@ import math
 from datetime import datetime, timezone
 
 from .contracts import Explanation, ExplanationError, Selection
+from .verification import verify_insight
 
 PACKET_VERSION = "explanation-evidence-1"
 MAX_PACKET_BYTES = 24000
@@ -46,6 +47,9 @@ def allowed_interpretations(insight):
 
 
 def build_packet(snapshot, source, insight):
+    verification = verify_insight(snapshot, source, insight)
+    if verification is None:
+        return None
     match = snapshot["match"]
     teams = {t["team_id"] for t in snapshot["teams"]}
     players = {p["player_id"] for p in snapshot["players"]}
@@ -83,6 +87,7 @@ def build_packet(snapshot, source, insight):
               "sample_unit": insight["sample_unit"], "coverage_complete": insight["coverage_complete"],
               "coverage": insight.get("coverage"), "methodology": insight.get("methodology"),
               "limitations": insight["limitations"],
+              "verification": verification, "claim_scope": "single_match",
               "source": {k: source.get(k) for k in ("source_revision", "snapshot_fingerprint", "canonical_version")}}
     encoded = json.dumps(packet, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     if len(encoded) > MAX_PACKET_BYTES:
@@ -96,11 +101,9 @@ def fingerprint(packet):
 
 
 def confidence(packet):
-    if not packet["coverage_complete"]:
-        return "Limited"
-    if packet["sample_size"] >= 30 and len(packet["evidence"]) >= 2:
-        return "High"
-    return "Moderate" if packet["sample_size"] >= 10 else "Limited"
+    # Current explanation contracts describe one match. Event volume cannot
+    # establish confidence in a persistent tactical pattern.
+    return "Limited"
 
 
 def validate_selection(packet, allowed, selection):

@@ -39,6 +39,9 @@ def load_snapshots(session, match_ids):
                 source["snapshot_fingerprint"] = (run["provenance"] or {}).get("snapshot_fingerprint")
             snapshot = {"match": match, "teams": [teams[t] for t in sorted(
                 (match["home_team_id"], match["away_team_id"]))], "players": []}
+            if source is not None:
+                snapshot["_evidence_source"] = dict(source)
+                snapshot["_evidence_provenance"] = (run["provenance"] or {}).get("sources")
             result[mid] = (snapshot, source)
         for name, model in (("lineups", Lineup), ("position_intervals", PositionInterval), ("events", Event),
                             ("passes", Pass), ("shots", Shot), ("substitutions", Substitution),
