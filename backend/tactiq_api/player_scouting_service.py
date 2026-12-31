@@ -1,9 +1,12 @@
 """Read-only player scouting orchestration over imported match snapshots."""
+from backend.tactiq_ingest.coverage import events_usable
+from .snapshot_scope import snapshot_request, calculated
 from collections import defaultdict
 from sqlalchemy import select
 from backend.tactiq_analytics.player import calculate_player_metrics
 from backend.tactiq_analytics.passing import calculate_passing_analytics
 from backend.tactiq_analytics.player_scouting import summarize, appearance
+from backend.tactiq_analytics.selection import validate_selection
 from backend.tactiq_analytics.sample_context import sample_context
 from backend.tactiq_db.models import Lineup, Match, Player, PositionInterval, Team, Competition, Season, CompetitionSeason
 from .analytics_service import load_snapshots
@@ -40,9 +43,9 @@ def match_rows(session, match_ids, *, team_id=None):
     for start in range(0, len(ids), 5):
         snapshots = load_snapshots(session, ids[start:start+5])
         for mid, (doc, source) in snapshots.items():
-            complete = source is not None
-            player_data = calculate_player_metrics(doc, events_complete=complete)
-            passing = calculate_passing_analytics(doc, events_complete=complete)
+            complete = events_usable(source)
+            player_data = calculated(doc, complete, "players", lambda: calculate_player_metrics(doc, events_complete=complete))
+            passing = calculated(doc, complete, "passing", lambda: calculate_passing_analytics(doc, events_complete=complete))
             passes = {(r["team_id"], r["player_id"]): r["metrics"] for r in passing["players"]}
             match = doc["match"]
             names = {t["team_id"]: t.get("name") for t in doc["teams"]}
@@ -69,7 +72,7 @@ def match_rows(session, match_ids, *, team_id=None):
                     "side": "home" if tid == match["home_team_id"] else "away",
                     "substituted_on": player["substituted_on"],
                     "substituted_off": player["substituted_off"], "playing_seconds": player["playing_seconds"],
-                    "metrics": metrics, "source_revision": source.get("source_revision") if source else None,
+                    "metrics": metrics, "source_coverage": (source or {}).get("event_coverage_status", "unverified"), "source_revision": source.get("source_revision") if source else None,
                     "snapshot_fingerprint": source.get("snapshot_fingerprint") if source else None,
                     "warnings": player_data["warnings"]})
     for rows in result.values():
@@ -87,15 +90,14 @@ def selected_rows(session, player_id, *, team_id=None, competition_id=None, seas
         roster_stmt = roster_stmt.where(Lineup.team_id == team_id)
     roster = set(session.scalars(roster_stmt))
     eligible = scope & roster
-    if match_ids is not None:
-        if not match_ids or len(match_ids) > 100 or len(set(match_ids)) != len(match_ids) or not set(match_ids) <= eligible:
-            raise ScoutingFilterError("Select distinct matches belonging to the player and scope.")
-        eligible = set(match_ids)
-    if len(eligible) > 100:
-        raise ScoutingFilterError("Narrow the scope to at most 100 matches.")
+    try:
+        eligible = validate_selection(eligible, match_ids)
+    except ValueError as exc:
+        raise ScoutingFilterError(str(exc)) from exc
     return player, match_rows(session, eligible, team_id=team_id).get(player_id, [])
 
 
+@snapshot_request
 def report(session, player_id, **scope):
     player, rows = selected_rows(session, player_id, **scope)
     warnings = ["Playing time is estimated from event clocks. Findings describe the selected sample only."]
@@ -111,13 +113,16 @@ SORTS = ("name", "appearances", "playing_seconds", "goals", "assists", "shots", 
          "goal_contribution", "passes_attempted", "tackles")
 
 
+@snapshot_request
 def directory(session, *, limit, offset, q=None, team_id=None, competition_id=None, season_id=None,
               position=None, min_appearances=1, min_estimated_minutes=None, sort="name", order="asc"):
     if sort not in SORTS or order not in ("asc", "desc"):
         raise ScoutingFilterError("Unsupported sort.")
     scope = scope_matches(session, team_id=team_id, competition_id=competition_id, season_id=season_id)
-    if len(scope) > 100:
-        raise ScoutingFilterError("Narrow the scope to at most 100 matches.")
+    try:
+        validate_selection(scope)
+    except ValueError as exc:
+        raise ScoutingFilterError(str(exc)) from exc
     if position is not None and session.scalar(select(PositionInterval.position).where(
             PositionInterval.position == position).limit(1)) is None:
         raise ScoutingFilterError("Unknown recorded position.")

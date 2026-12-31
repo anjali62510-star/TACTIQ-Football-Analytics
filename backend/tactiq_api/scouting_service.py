@@ -1,4 +1,7 @@
 """Read-only selection and orchestration for cross-match scouting."""
+from backend.tactiq_ingest.coverage import events_usable
+from .snapshot_scope import snapshot_request
+from backend.tactiq_analytics.selection import validate_selection, configured_limit
 from backend.tactiq_analytics.cross_match import aggregate, VERSION
 from backend.tactiq_analytics.scouting_spatial import summarize as spatial_summary, combine as spatial_combine
 from backend.tactiq_analytics.scouting_trends import detect, TrendThresholds
@@ -38,22 +41,19 @@ def reason(row, competition_id, season_id, side):
 
 def match_page(session, team_id, limit, offset, competition_id=None, season_id=None, side=None):
     rows = [r for r in catalog(session, team_id) if not reason(r, competition_id, season_id, side)]
-    return {"items":rows[offset:offset+limit], "total":len(rows), "limit":limit, "offset":offset}
+    return {"items":rows[offset:offset+limit], "total":len(rows), "limit":limit, "offset":offset, "selection_limit":configured_limit()}
 
 
+@snapshot_request
 def analyze(session, team_id, *, competition_id=None, season_id=None, side=None, match_ids=None,
             thresholds=None):
     identity = team_service.identity(session, team_id)
     all_rows = catalog(session, team_id)
     eligible = [r for r in all_rows if not reason(r, competition_id, season_id, side)]
-    if match_ids is not None:
-        if not match_ids or len(match_ids) > 100 or len(set(match_ids)) != len(match_ids):
-            raise ScoutingInputError("Select 1–100 distinct matches.")
-        if not set(match_ids) <= {r["match_id"] for r in eligible}:
-            raise ScoutingInputError("Selected matches must belong to this team and scope.")
-    selected_ids = set(match_ids) if match_ids is not None else {r["match_id"] for r in eligible}
-    if len(selected_ids) > 100:
-        raise ScoutingInputError("Narrow the scope to at most 100 matches.")
+    try:
+        selected_ids = validate_selection((r["match_id"] for r in eligible), match_ids)
+    except ValueError as exc:
+        raise ScoutingInputError(str(exc)) from exc
     selected = [r for r in eligible if r["match_id"] in selected_ids]
     exclusions = []
     for row in all_rows:
@@ -71,11 +71,12 @@ def analyze(session, team_id, *, competition_id=None, season_id=None, side=None,
             if team_id not in (doc["match"]["home_team_id"], doc["match"]["away_team_id"]):
                 raise ScoutingInputError("Match team does not match the requested scope.")
             performance = team_service.performance(session, team_id, doc["match"], snapshot_source=(doc, source))
-            shots = build_shot_map(doc, events_complete=source is not None, team_id=team_id)
-            passes = build_pass_map(doc, events_complete=source is not None, team_id=team_id)
+            shots = build_shot_map(doc, events_complete=events_usable(source), team_id=team_id)
+            passes = build_pass_map(doc, events_complete=events_usable(source), team_id=team_id)
             passing = pass_summary(passes["records"], passes["coverage_complete"])
             metrics = dict(performance["metrics"], through_balls=passing["through_balls"], crosses=passing["crosses"])
             rows.append(dict(row, metrics=metrics, spatial=spatial_summary(team_id, shots, passes),
+                source_coverage=(source or {}).get("event_coverage_status", "unverified"),
                 source_revision=source.get("source_revision") if source else None,
                 snapshot_fingerprint=source.get("snapshot_fingerprint") if source else None,
                 warnings=list(dict.fromkeys(performance["warnings"] + shots["warnings"] + passes["warnings"]))))
@@ -93,7 +94,7 @@ def analyze(session, team_id, *, competition_id=None, season_id=None, side=None,
         warnings.append("Some matches lack source provenance.")
     return dict(team_id=team_id, team_name=identity["name"], version=VERSION,
         sample_context=sample_context(rows, "team"),
-        scope={"competition_id":competition_id,"season_id":season_id,"side":side,
+        scope={"match_limit":configured_limit(), "competition_id":competition_id,"season_id":season_id,"side":side,
                "min_matches":(thresholds or TrendThresholds()).min_matches,
                "recurrence":(thresholds or TrendThresholds()).recurrence,
                "high_shots":(thresholds or TrendThresholds()).high_shots,

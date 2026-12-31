@@ -1,4 +1,5 @@
 """Read-only intelligence briefs assembled from existing match analytics."""
+from backend.tactiq_ingest.coverage import events_usable
 from backend.tactiq_analytics.team import calculate_team_metrics
 from backend.tactiq_analytics.player import calculate_player_metrics
 from backend.tactiq_analytics.shots import calculate_shot_analytics
@@ -30,7 +31,7 @@ def table(headers, rows):
 def assemble(session, match_id, sections=None):
     doc, source = load_snapshot(session, match_id)
     match = with_names(session, [doc["match"]])[0]
-    complete = source is not None
+    complete = events_usable(source)
     team = calculate_team_metrics(doc, events_complete=complete)
     players = calculate_player_metrics(doc, events_complete=complete)
     shots = calculate_shot_analytics(doc, events_complete=complete)

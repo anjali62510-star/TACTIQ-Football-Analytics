@@ -6,7 +6,7 @@ const positive = (v:string|null) => v && /^\d+$/.test(v) && Number.isSafeInteger
 export function readScouting(hash:string):{ scope:Scope; matches:number[]|null; run:boolean } {
   const params = new URLSearchParams(hash.replace(/^#?scouting\??/, ''))
   const side = params.get('side')
-  const matches = [...new Set(params.getAll('match').map(positive).filter(Boolean).map(Number))].slice(0,100)
+  const matches = [...new Set(params.getAll('match').map(positive).filter(Boolean).map(Number))]
   return { scope:{ ...emptyScope, team:positive(params.get('team')), competition:positive(params.get('competition')),
     season:positive(params.get('season')), side:side === 'home' || side === 'away' ? side : '' },
     matches:matches.length ? matches : null, run:params.get('run') === '1' && !!positive(params.get('team')) }

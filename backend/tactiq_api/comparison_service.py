@@ -1,8 +1,10 @@
 """Compare existing profile analytics within one explicit, shared scope."""
+from .snapshot_scope import snapshot_request
 from sqlalchemy import select
 
 from backend.tactiq_db.models import Competition, CompetitionSeason, Season
 from . import analytics_service, player_service, team_service
+from backend.tactiq_analytics.selection import validate_selection
 from backend.tactiq_analytics.sample_context import appearance, sample_context, compare_context
 
 
@@ -26,7 +28,12 @@ def select_matches(records, date_from, date_to, sample_limit):
     # Existing services return newest first, with undated matches last.
     rows = [r for r in records if (date_from is None or r["date"] is not None and r["date"] >= date_from)
             and (date_to is None or r["date"] is not None and r["date"] <= date_to)]
-    return rows[:sample_limit] if sample_limit is not None else rows
+    chosen = rows[:sample_limit] if sample_limit is not None else rows
+    try:
+        validate_selection(range(len(chosen)))
+    except ValueError as exc:
+        raise ComparisonFilterError(str(exc)) from exc
+    return chosen
 
 
 def prepare(session, mode, entity_id, scope):
@@ -60,6 +67,7 @@ def compare_entity(session, mode, entity_id, prepared, snapshots, competition_na
         version = combined["metric_version"]
     for r, m in zip(rows, selected):
         r["source_available"] = snapshots[m["match_id"]][1] is not None
+        r["source_coverage"] = (snapshots[m["match_id"]][1] or {}).get("event_coverage_status", "unverified")
     sample_details = sample_context(rows, mode)
     player_exposure = combined.get("exposure") if mode == "player" else None
     if not rows:
@@ -80,6 +88,7 @@ def compare_entity(session, mode, entity_id, prepared, snapshots, competition_na
             "warnings": list(dict.fromkeys(w for r in rows for w in r["warnings"]))}
 
 
+@snapshot_request
 def compare(session, mode, left_id, right_id, **scope):
     if left_id == right_id:
         raise ComparisonFilterError("Choose two different entities.")

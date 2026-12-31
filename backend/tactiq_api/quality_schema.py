@@ -1,5 +1,6 @@
 """Data quality API contracts."""
 from typing import Literal
+from typing import Any
 from pydantic import BaseModel
 
 Severity = Literal["critical", "warning", "informational"]
@@ -109,7 +110,7 @@ class Reliability(BaseModel):
 
 class ProvenanceRecord(BaseModel):
     identifiers: dict[str, str | int | None]
-    source: dict[str, str | None] | None
+    source: dict[str, Any] | None
     links: list[dict[str, str]]
     methodology: list[str]
 

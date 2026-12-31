@@ -117,16 +117,17 @@ export function OppositionAnalysis() {
   const teams=useResource<Page<TeamDirectoryItem>>('/teams?limit=200')
   const comps=useResource<Page<Competition>>(paths.competitions())
   const seasons=useResource<Page<Season>>(scope.competition ? paths.seasons(Number(scope.competition)) : null)
-  const catalog=useResource<Page<ScopeMatch>>(catalogPath(scope))
+  const catalog=useResource<Page<ScopeMatch> & { selection_limit:number }>(catalogPath(scope))
   const result=useResource<OppositionReport>(submitted)
   function change(patch:Partial<Scope>) {
     setScope(s => ({...s,...patch})); setSelected(null); setSubmitted(null); setBriefPath(null)
   }
+  const selectionLimit = catalog.status === 'success' ? catalog.data.selection_limit : 200
   const available=catalog.status === 'success' ? catalog.data.items : []
-  const ids=selected ?? (catalog.status === 'success' && catalog.data.total <= 100 ? available.map(m => m.match_id) : [])
+  const ids=selected ?? (catalog.status === 'success' && catalog.data.total <= selectionLimit && catalog.data.total === available.length ? available.map(m => m.match_id) : [])
   function toggle(id:number) { setSelected(ids.includes(id) ? ids.filter(i => i !== id) : [...ids,id]); setSubmitted(null); setBriefPath(null) }
   function run() {
-    if (!ids.length || ids.length>100) return
+    if (!ids.length || ids.length>selectionLimit) return
     const path=oppositionPath(scope,ids)
     if (path === submitted) result.retry()
     setSubmitted(path); setBriefPath(null)
@@ -155,12 +156,13 @@ export function OppositionAnalysis() {
       {scope.team && catalog.status === 'loading' && <RequestState status="loading" retry={catalog.retry} />}
       {scope.team && catalog.status === 'success' && <fieldset><legend>{ids.length} selected · {catalog.data.total} available</legend>
         {!available.length && <p>No historical matches in this scope.</p>}
-        {catalog.data.total > 100 && <p className="coverage-warning">Select up to 100 matches. Narrow the scope if needed.</p>}
-        <div className="scout-actions"><Button disabled={catalog.data.total>100} onClick={() => {
+        {catalog.data.total > available.length && <p className="coverage-warning">Showing the first 200 matches. Narrow the scope to access others.</p>}
+        {catalog.data.total > selectionLimit && <p className="coverage-warning">Select up to {selectionLimit} matches. Narrow the scope if needed.</p>}
+        <div className="scout-actions"><Button disabled={catalog.data.total>selectionLimit || catalog.data.total > available.length} onClick={() => {
           setSelected(available.map(m => m.match_id)); setSubmitted(null); setBriefPath(null) }}>Select all</Button>
           <Button onClick={() => { setSelected([]); setSubmitted(null); setBriefPath(null) }}>Clear selection</Button></div>
         <div className="scout-matches">{available.map(m => <label key={m.match_id}><input type="checkbox"
-          checked={ids.includes(m.match_id)} disabled={!ids.includes(m.match_id) && ids.length>=100}
+          checked={ids.includes(m.match_id)} disabled={!ids.includes(m.match_id) && ids.length>=selectionLimit}
           onChange={() => toggle(m.match_id)} />{m.date || m.match_id} · vs {m.opponent_name || m.opponent_id} · {m.side} · {m.season_name || m.season_id}</label>)}</div>
       </fieldset>}
       <div className="scout-actions"><Button variant="primary" disabled={!ids.length} onClick={run}>Analyze opposition</Button></div>

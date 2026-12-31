@@ -1,5 +1,6 @@
 """Structured report contract shared by preview and export."""
 from typing import Literal
+from typing import Any
 from pydantic import BaseModel
 from .schemas import MatchOut
 from .insights_schema import TacticalInsight
@@ -20,6 +21,6 @@ class ReportSection(BaseModel):
 
 class IntelligenceBrief(BaseModel):
     match: MatchOut
-    source: dict[str, str | None] | None
+    source: dict[str, Any] | None
     report_version: str
     sections: list[ReportSection]

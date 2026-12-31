@@ -1,4 +1,6 @@
 """Team profiles over stored matches and existing deterministic analytics."""
+from backend.tactiq_ingest.coverage import events_usable
+from .snapshot_scope import snapshot_request, calculated
 import math
 
 from sqlalchemy import func, or_, select
@@ -77,11 +79,11 @@ def result(match, team_id):
 
 def performance(session, team_id, match, *, snapshot_source=None, competition_names=None):
     doc, source = snapshot_source if snapshot_source is not None else load_snapshot(session, match["match_id"])
-    complete = source is not None
-    team = calculate_team_metrics(doc, events_complete=complete)
-    shot = calculate_shot_analytics(doc, events_complete=complete)
-    passing = calculate_passing_analytics(doc, events_complete=complete, team_id=team_id)
-    players = calculate_player_metrics(doc, events_complete=complete)
+    complete = events_usable(source)
+    team = calculated(doc, complete, "team", lambda: calculate_team_metrics(doc, events_complete=complete))
+    shot = calculated(doc, complete, "shots", lambda: calculate_shot_analytics(doc, events_complete=complete))
+    passing = calculated(doc, complete, "passing", lambda: calculate_passing_analytics(doc, events_complete=complete))
+    players = calculated(doc, complete, "players", lambda: calculate_player_metrics(doc, events_complete=complete))
     t = next(r for r in team["teams"] if r["team_id"] == team_id)
     s = next(r["metrics"] for r in shot["teams"] if r["team_id"] == team_id)
     p = next(r["metrics"] for r in passing["teams"] if r["team_id"] == team_id)
@@ -132,6 +134,7 @@ def combine(rows):
             "metrics": finish(metrics)}
 
 
+@snapshot_request
 def aggregate(session, team_id, **filters):
     records = matches(session, team_id, **filters)
     rows = [performance(session, team_id, m) for m in records]

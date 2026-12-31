@@ -2,6 +2,7 @@
 from datetime import date
 from typing import Literal, Annotated
 
+from backend.tactiq_analytics.selection import HARD_LIMIT
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Path as ApiPath
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -47,7 +48,7 @@ def seasons(competition_id: int, db: DB, limit: Limit = 50, offset: Offset = 0):
 def comparison(db: DB, mode: Literal["team", "player"], left_id: Annotated[int, Query(ge=1)],
                right_id: Annotated[int, Query(ge=1)], competition_id: IdFilter = None,
                season_id: IdFilter = None, date_from: date | None = None, date_to: date | None = None,
-               sample_limit: Annotated[int | None, Query(ge=1, le=200)] = None):
+               sample_limit: Annotated[int | None, Query(ge=1, le=HARD_LIMIT)] = None):
     try:
         return comparison_service.compare(db, mode, left_id, right_id, competition_id=competition_id,
             season_id=season_id, date_from=date_from, date_to=date_to, sample_limit=sample_limit)
@@ -200,7 +201,7 @@ def scouting_matches(team_id: Annotated[int, ApiPath(ge=1)], db: DB, limit: Limi
 @router.get("/teams/{team_id}/scouting", response_model=ScoutingReport, tags=["scouting"])
 def scouting(team_id: Annotated[int, ApiPath(ge=1)], db: DB, competition_id: IdFilter = None,
              season_id: IdFilter = None, side: Literal["home", "away"] | None = None,
-             match_id: Annotated[list[int] | None, Query(max_length=100)] = None,
+             match_id: Annotated[list[int] | None, Query(max_length=HARD_LIMIT)] = None,
              min_matches: Annotated[int, Query(ge=2, le=10)] = 2,
              recurrence: Annotated[float, Query(gt=.5, le=1)] = .6,
              high_shots: Annotated[int, Query(ge=2, le=100)] = 10,
@@ -249,14 +250,14 @@ def scout_report(db, player_id, team_id, competition_id, season_id, match_id):
 @router.get("/player-scouting/{player_id}", response_model=ScoutReport, tags=["player scouting"])
 def scout_player(player_id: Annotated[int, ApiPath(ge=1)], db: DB, team_id: IdFilter = None,
                  competition_id: IdFilter = None, season_id: IdFilter = None,
-                 match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+                 match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=HARD_LIMIT)] = None):
     return scout_report(db, player_id, team_id, competition_id, season_id, match_id)
 
 
 @router.get("/player-scouting/{player_id}/matches", response_model=ScoutHistory, tags=["player scouting"])
 def scout_history(player_id: Annotated[int, ApiPath(ge=1)], db: DB, limit: Limit = 50, offset: Offset = 0,
                   team_id: IdFilter = None, competition_id: IdFilter = None, season_id: IdFilter = None,
-                  match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+                  match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=HARD_LIMIT)] = None):
     rows = scout_report(db, player_id, team_id, competition_id, season_id, match_id)["matches"]
     return dict(items=rows[offset:offset+limit], total=len(rows), limit=limit, offset=offset)
 
@@ -264,7 +265,7 @@ def scout_history(player_id: Annotated[int, ApiPath(ge=1)], db: DB, limit: Limit
 @router.get("/player-scouting/{player_id}/evidence", response_model=ScoutEvidence, tags=["player scouting"])
 def scout_evidence(player_id: Annotated[int, ApiPath(ge=1)], db: DB, team_id: IdFilter = None,
                    competition_id: IdFilter = None, season_id: IdFilter = None,
-                   match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+                   match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=HARD_LIMIT)] = None):
     result = scout_report(db, player_id, team_id, competition_id, season_id, match_id)
     return {k: result[k] for k in ("player_id", "participation", "findings", "matches", "warnings")}
 
@@ -276,7 +277,7 @@ from .opposition_schema import OppositionReport
 @router.get("/opposition/{team_id}", response_model=OppositionReport, tags=["opposition"])
 def opposition(team_id: Annotated[int, ApiPath(ge=1)], db: DB, competition_id: IdFilter = None,
                season_id: IdFilter = None, side: Literal["home", "away"] | None = None,
-               match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+               match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=HARD_LIMIT)] = None):
     try:
         return opposition_service.analyze(db, team_id, competition_id=competition_id,
             season_id=season_id, side=side, match_ids=match_id)
@@ -291,7 +292,7 @@ from .opposition_schema import PreparationBrief
 @router.get("/opposition/{team_id}/brief", response_model=PreparationBrief, tags=["opposition"])
 def opposition_preparation_brief(team_id: Annotated[int, ApiPath(ge=1)], db: DB,
         competition_id: IdFilter = None, season_id: IdFilter = None, side: Literal["home", "away"] | None = None,
-        match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=100)] = None):
+        match_id: Annotated[list[Annotated[int, Query(ge=1)]] | None, Query(max_length=HARD_LIMIT)] = None):
     try:
         return opposition_brief.assemble(db, team_id, competition_id=competition_id,
             season_id=season_id, side=side, match_ids=match_id)

@@ -36,7 +36,7 @@ function Report({ report }: { report:ScoutingReport }) {
         {!report.findings.length && <Panel><StateMessage kind="empty" title="No recurring findings">
           At least two eligible matches and the configured thresholds are required.</StateMessage></Panel>}
         {report.findings.map(f => <article className="scout-finding" key={f.rule_id}>
-          <h3>{f.title}</h3><p>{f.matching_matches} / {f.sample_size} eligible matches · {f.coverage.selected} selected</p>
+          <h3>{f.title}</h3><p>Descriptive observation · {f.matching_matches} / {f.sample_size} eligible matches · {f.coverage.selected} selected</p>
           <p>{f.methodology}</p><ul>{f.evidence.map(e => <li key={e.match_id}>
             <a href={'#match/'+e.match_id}>Match {e.match_id}</a> · {metricLabel(e.metric).replace(/:\s*/g, ': ')}: {metricText(e.value,2)}
             {' · '}{f.kind === 'variation' ? 'Contributes to range' : e.matches_rule ? 'Meets rule' : 'Does not meet rule'}
@@ -92,19 +92,20 @@ export function ScoutingIntelligence() {
   const teams = useResource<Page<TeamDirectoryItem>>('/teams?limit=200')
   const competitions = useResource<Page<Competition>>(paths.competitions())
   const seasons = useResource<Page<Season>>(scope.competition ? paths.seasons(Number(scope.competition)) : null)
-  const catalog = useResource<Page<ScopeMatch>>(catalogPath(scope))
+  const catalog = useResource<Page<ScopeMatch> & { selection_limit:number }>(catalogPath(scope))
   const report = useResource<ScoutingReport>(submitted)
   function change(patch:Partial<Scope>) {
     setScope(s => ({ ...s, ...patch })); setSelected(null); setSubmitted(null)
   }
+  const selectionLimit = catalog.status === 'success' ? catalog.data.selection_limit : 200
   const available = catalog.status === 'success' ? catalog.data.items : []
-  const ids = selected ?? (catalog.status === 'success' && catalog.data.total <= 100 ? available.map(r => r.match_id) : [])
+  const ids = selected ?? (catalog.status === 'success' && catalog.data.total <= selectionLimit && catalog.data.total === available.length ? available.map(r => r.match_id) : [])
   function toggle(id:number) {
     setSelected(ids.includes(id) ? ids.filter(v => v !== id) : [...ids,id])
     setSubmitted(null)
   }
   function run() {
-    if (!ids.length || ids.length > 100) return
+    if (!ids.length || ids.length > selectionLimit) return
     const path = analysisPath(scope,ids)
     const hash = scoutingHash(scope,ids)
     if (submitted === path) report.retry()
@@ -136,14 +137,14 @@ export function ScoutingIntelligence() {
       {catalog.status === 'success' && scope.team && <fieldset><legend>Eligible matches · {ids.length} selected</legend>
         {!available.length && <p>No matches in this scope.</p>}
         {catalog.data.total > available.length && <p className="coverage-warning">Showing the first 200 matches. Narrow the scope to access others.</p>}
-        {catalog.data.total > 100 && <p className="coverage-warning">Select up to 100 matches or narrow the scope.</p>}
-        <div className="scout-actions"><Button disabled={catalog.data.total > 100} onClick={() => { setSelected(available.map(r => r.match_id)); setSubmitted(null) }}>Select all</Button>
+        {catalog.data.total > selectionLimit && <p className="coverage-warning">Select up to {selectionLimit} matches or narrow the scope.</p>}
+        <div className="scout-actions"><Button disabled={catalog.data.total > selectionLimit || catalog.data.total > available.length} onClick={() => { setSelected(available.map(r => r.match_id)); setSubmitted(null) }}>Select all</Button>
           <Button onClick={() => { setSelected([]); setSubmitted(null) }}>Clear selection</Button></div>
         <div className="scout-matches">{available.map(r => <label key={r.match_id}><input type="checkbox"
-          checked={ids.includes(r.match_id)} disabled={!ids.includes(r.match_id) && ids.length >= 100}
+          checked={ids.includes(r.match_id)} disabled={!ids.includes(r.match_id) && ids.length >= selectionLimit}
           onChange={() => toggle(r.match_id)} />{r.date || r.match_id} · vs {r.opponent_name || r.opponent_id} · {r.side} · {r.competition_name || r.competition_id} / {r.season_name || r.season_id}</label>)}</div>
       </fieldset>}
-      <div className="scout-actions"><Button variant="primary" disabled={!ids.length || ids.length > 100} onClick={run}>
+      <div className="scout-actions"><Button variant="primary" disabled={!ids.length || ids.length > selectionLimit} onClick={run}>
         {submitted ? 'Refresh analysis' : 'Analyze matches'}</Button></div>
     </Panel>
     {!scope.team && <Panel><StateMessage kind="empty" title="Choose a team">Select a team to inspect its imported matches.</StateMessage></Panel>}

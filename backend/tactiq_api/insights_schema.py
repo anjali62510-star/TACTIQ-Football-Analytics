@@ -1,5 +1,6 @@
 """Typed response for evidence-backed match observations."""
 from typing import Literal
+from typing import Any
 from pydantic import BaseModel
 
 Category = Literal["attacking", "passing", "defensive", "match_control", "player"]
@@ -49,7 +50,7 @@ class TacticalInsight(BaseModel):
 
 class InsightPage(BaseModel):
     match_id: int
-    source: dict[str, str | None] | None
+    source: dict[str, Any] | None
     rule_version: str
     thresholds: dict[str, int | float]
     warnings: list[str]

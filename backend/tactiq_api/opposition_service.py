@@ -1,4 +1,6 @@
 """Read-only opposition preparation over existing scouting and insight services."""
+from backend.tactiq_ingest.coverage import events_usable
+from .snapshot_scope import snapshot_request
 from sqlalchemy import select
 from backend.tactiq_analytics.opposition import preparation_metrics, contributors
 from backend.tactiq_api import scouting_service, player_scouting_service
@@ -7,6 +9,7 @@ from backend.tactiq_db.models import Player
 from backend.tactiq_insights import generate
 
 
+@snapshot_request
 def analyze(session, team_id, *, competition_id=None, season_id=None, side=None, match_ids=None):
     player_scouting_service.validate_scope(session, team_id, competition_id, season_id)
     catalog = scouting_service.catalog(session, team_id)
@@ -27,7 +30,7 @@ def analyze(session, team_id, *, competition_id=None, season_id=None, side=None,
     for start in range(0, len(ids), 5):
         snapshots = load_snapshots(session, ids[start:start+5])
         for mid, (doc, source) in snapshots.items():
-            result = generate(doc, events_complete=source is not None)
+            result = generate(doc, events_complete=events_usable(source))
             candidates = [i for i in result["insights"] if i["team_id"] == team_id and
                           i["category"] in ("attacking", "passing", "defensive") and i["player_id"] is None]
             candidates.sort(key=lambda i: (i["significance"] != "strong", i["rule_id"], i["insight_id"]))

@@ -11,9 +11,11 @@ from backend.tactiq_db.models import (Match, Event, EventLink, IngestionRun, Lin
                                       PositionInterval, Shot, Substitution, Team)
 
 from .read_service import ResourceNotFound
+from .snapshot_scope import current, MAX_SNAPSHOTS
+from backend.tactiq_ingest.coverage import coverage_status, events_usable
 
 
-def load_snapshots(session, match_ids):
+def _load_snapshots(session, match_ids):
     """Load canonical inputs in batches for shared comparison requests."""
     ids = list(dict.fromkeys(match_ids))
     result = {}
@@ -40,6 +42,8 @@ def load_snapshots(session, match_ids):
             snapshot = {"match": match, "teams": [teams[t] for t in sorted(
                 (match["home_team_id"], match["away_team_id"]))], "players": []}
             if source is not None:
+                if (run["provenance"] or {}).get("coverage") is not None:
+                    source["coverage"] = dict(run["provenance"]["coverage"])
                 snapshot["_evidence_source"] = dict(source)
                 snapshot["_evidence_provenance"] = (run["provenance"] or {}).get("sources")
             result[mid] = (snapshot, source)
@@ -57,11 +61,42 @@ def load_snapshots(session, match_ids):
         for mid in matches:
             snapshot = result[mid][0]
             snapshot["players"] = [players[pid] for pid in sorted({r["player_id"] for r in snapshot["lineups"]})]
+            if result[mid][1] is not None:
+                result[mid][1]["event_coverage_status"] = coverage_status(result[mid][1], snapshot["events"])
+                snapshot["_evidence_source"] = dict(result[mid][1])
             snapshot["events"].sort(key=lambda e: (e["event_index"], e["event_id"]))
             order = {e["event_id"]: e["event_index"] for e in snapshot["events"]}
             for name in ("passes", "shots", "substitutions"):
                 snapshot[name].sort(key=lambda r: (order[r["event_id"]], r["event_id"]))
-    return result
+    return {mid: result[mid] for mid in ids if mid in result}
+
+
+def load_snapshots(session, match_ids):
+    """Reuse read-only snapshots only within an explicitly bounded request scope."""
+    ids = list(dict.fromkeys(match_ids))
+    scope = current()
+    if scope is None:
+        return _load_snapshots(session, ids)
+    result, missing = {}, []
+    transaction = session.get_transaction()
+    for mid in ids:
+        key = (session, transaction, mid)
+        if key in scope.items:
+            result[mid] = scope.items[key]
+            scope.items.move_to_end(key)
+            scope.hits += 1
+        else:
+            missing.append(mid)
+            scope.misses += 1
+    if missing:
+        loaded = _load_snapshots(session, missing)
+        transaction = session.get_transaction()
+        for mid, value in loaded.items():
+            result[mid] = value
+            scope.items[(session, transaction, mid)] = value
+            while len(scope.items) > MAX_SNAPSHOTS:
+                scope.items.popitem(last=False)
+    return {mid: result[mid] for mid in ids if mid in result}
 
 
 def load_snapshot(session, match_id):
@@ -73,7 +108,7 @@ def load_snapshot(session, match_id):
 
 def metrics(session, match_id):
     doc, source = load_snapshot(session, match_id)
-    complete = source is not None
+    complete = events_usable(source)
     return {"match_id": match_id, "source": source,
             "team": calculate_team_metrics(doc, events_complete=complete),
             "player": calculate_player_metrics(doc, events_complete=complete),
@@ -83,7 +118,7 @@ def metrics(session, match_id):
 
 def shots(session, match_id, side=None, category=None):
     doc, source = load_snapshot(session, match_id)
-    complete = source is not None
+    complete = events_usable(source)
     shot_map = build_shot_map(doc, events_complete=complete)
     analytics = calculate_shot_analytics(doc, events_complete=complete)
     records = [r for r in shot_map["records"] if (side is None or r["side"] == side)
@@ -100,7 +135,7 @@ def shots(session, match_id, side=None, category=None):
 
 def network(session, match_id, limit, offset, team_id=None, player_id=None, min_volume=1):
     doc, source = load_snapshot(session, match_id)
-    data = build_network_view(doc, events_complete=source is not None, team_id=team_id,
+    data = build_network_view(doc, events_complete=events_usable(source), team_id=team_id,
                               player_id=player_id, min_volume=min_volume)
     data["source"] = source
     edges = data["edges"]

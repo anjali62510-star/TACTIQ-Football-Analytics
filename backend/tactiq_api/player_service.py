@@ -1,4 +1,6 @@
 """Player directory and profiles over stored lineups and existing match analytics."""
+from backend.tactiq_ingest.coverage import events_usable
+from .snapshot_scope import snapshot_request, calculated
 from collections import defaultdict
 import math
 
@@ -77,9 +79,9 @@ def performances(session, player_id, **filters):
 
 def performance(session, player_id, match, *, snapshot_source=None, competition_names=None):
     snapshot, source = snapshot_source if snapshot_source is not None else load_snapshot(session, match["match_id"])
-    result = calculate_player_metrics(snapshot, events_complete=source is not None)
+    result = calculated(snapshot, events_usable(source), "players", lambda: calculate_player_metrics(snapshot, events_complete=events_usable(source)))
     row = next(p for p in result["players"] if p["player_id"] == player_id)
-    passing = calculate_passing_analytics(snapshot, events_complete=source is not None)
+    passing = calculated(snapshot, events_usable(source), "passing", lambda: calculate_passing_analytics(snapshot, events_complete=events_usable(source)))
     pass_row = next((p for p in passing["players"] if p["player_id"] == player_id), None)
     progressive = (pass_row["metrics"]["progressive_passes"] if pass_row else
                    0 if passing["coverage_complete"] else None)
@@ -105,6 +107,7 @@ def history(session, player_id, limit, offset, **filters):
             "total": len(matches), "limit": limit, "offset": offset}
 
 
+@snapshot_request
 def aggregate(session, player_id, **filters):
     matches = performances(session, player_id, **filters)
     rows = [performance(session, player_id, m) for m in matches]
