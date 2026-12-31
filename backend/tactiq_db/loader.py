@@ -37,6 +37,10 @@ def canonical_rows(doc: dict) -> tuple[dict[str, list[dict]], str, str]:
                 or match["season_id"] != season["season_id"]
                 or season["competition_id"] != comp["competition_id"]):
             raise LoadError("Competition or season mismatch")
+        coverage = doc.get("coverage")
+        if coverage is not None:
+            from backend.tactiq_ingest.coverage import validate_coverage
+            validate_coverage(coverage, mid, doc["events"], doc["provenance"])
         provenance = doc["provenance"]
         revisions = {entry["revision"] for entry in provenance.values()}
         if len(revisions) != 1 or not next(iter(revisions), None):
@@ -172,7 +176,8 @@ def verify_run(run, doc: dict, revision: str, digest: str) -> None:
             or stored_hashes != incoming_hashes
             or provenance.get("snapshot_fingerprint") != doc["input_fingerprint"]
             or run["normalization_version"] != doc["normalization_version"]
-            or run["canonical_version"] != doc["canonical_version"]):
+            or run["canonical_version"] != doc["canonical_version"]
+            or provenance.get("coverage") != doc.get("coverage")):
         raise LoadError("Conflicting source provenance or version")
 
 
@@ -212,7 +217,8 @@ def load_match(factory, doc: dict, dry_run: bool = False) -> dict:
                     "match_id": mid, "source_revision": revision, "input_fingerprint": digest,
                     "normalization_version": doc["normalization_version"],
                     "canonical_version": doc["canonical_version"],
-                    "provenance": {"sources": doc["provenance"], "snapshot_fingerprint": doc["input_fingerprint"]},
+                    "provenance": {"sources": doc["provenance"], "snapshot_fingerprint": doc["input_fingerprint"],
+                                   **({"coverage": doc["coverage"]} if "coverage" in doc else {})},
                     "created_at": datetime.now(timezone.utc),
                 })
                 verify_match(session, rows, mid)

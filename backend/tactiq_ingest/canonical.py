@@ -111,6 +111,7 @@ def project(snapshot: dict, match: dict, competition: dict) -> dict:
                                   "replacement_player_id": replacement, "outcome": sub.get("outcome"),
                                   "attributes": without(sub, {"replacement", "outcome"})})
     return {
+        **({"coverage": snapshot["coverage"]} if "coverage" in snapshot else {}),
         "canonical_version": CANONICAL_VERSION,
         "normalization_version": snapshot["normalization_version"],
         "input_fingerprint": snapshot["fingerprint"],

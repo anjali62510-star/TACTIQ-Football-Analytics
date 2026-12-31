@@ -80,7 +80,13 @@ def process_documents(root: Path, match_id: int, competition: int, season: int,
             return result
         result["skipped"] = len(events)
         return result
-    snapshot = {"match_id": match_id, "competition_id": competition, "season_id": season,
+    coverage = {"version": "source-counts-1", "match_id": match_id,
+                "retrieval": "recorded", "parsing": "passed", "normalization": "passed",
+                "parsed_events": len(events), "normalized_events": len(normalized),
+                "unique_event_ids": len({e["event_id"] for e in normalized}),
+                "source_sha256": provenance.get("events", {}).get("sha256"),
+                "authoritative_expected_events": None}
+    snapshot = {"coverage": coverage, "match_id": match_id, "competition_id": competition, "season_id": season,
                 "normalization_version": VERSION, "fingerprint": fingerprint,
                 "provenance": provenance, "events": normalized,
                 "lineups": normalize_lineups(documents["lineups"], match_id),
