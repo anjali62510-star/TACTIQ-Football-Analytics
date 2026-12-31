@@ -47,6 +47,7 @@ def sample_context(rows, mode):
             "unknown_opponents": sum(r.get("opponent_id") is None for r in selected),
             "opponents": [{"id": k, "name": names.get(k), "matches": n} for k,n in sorted(opponents.items())],
             "dates": dates, "undated": len(selected) - len(dates),
+            "source_reconciliation": dict(Counter(r.get("source_coverage", "unverified") for r in selected)),
             "event_coverage": "unverified",  # No authoritative expected counts in current ingestion records.
             "missing_provenance": sum(r.get("source_available", r.get("source_revision", True) is not None) is False for r in selected)}
 

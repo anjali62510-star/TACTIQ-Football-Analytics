@@ -1,7 +1,7 @@
 export interface SampleContext {
   selected_matches:number; context_matches:number; unknown_appearances:number; home:number; away:number
   unknown_venue:number; unknown_opponents:number; opponents:{id:number;name:string|null;matches:number}[]
-  dates:string[]; undated:number; missing_provenance:number; event_coverage:'unverified'
+  dates:string[]; undated:number; missing_provenance:number; event_coverage:'unverified'; source_reconciliation?:Record<string,number>
 }
 export interface Exposure {
   selected_matches:number; confirmed_appearances:number; unknown_appearances:number

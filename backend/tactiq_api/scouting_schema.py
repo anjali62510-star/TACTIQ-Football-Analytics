@@ -18,6 +18,7 @@ class ScopeMatch(BaseModel):
     opponent_name: str | None
 
 class MatchPage(BaseModel):
+    selection_limit: int = 200
     items: list[ScopeMatch]
     total: int
     limit: int
@@ -47,6 +48,7 @@ class SpatialSummary(BaseModel):
     selected_matches: int
 
 class MatchAnalysis(ScopeMatch):
+    source_coverage: str = "unverified"
     source_revision: str | None
     snapshot_fingerprint: str | None
     metrics: dict[str, Number | None]
@@ -63,6 +65,9 @@ class EvidenceRef(BaseModel):
     event_ids: list[str] = []
 
 class TrendFinding(BaseModel):
+    qualification: str = "descriptive_variation"
+    confidence: str = "descriptive"
+    thresholds: dict[str, int | float] = {}
     kind: Literal["recurrence", "variation"]
     rule_id: str
     title: str

@@ -31,6 +31,7 @@ class SampleContext(BaseModel):
     dates: list[str]
     undated: int
     missing_provenance: int
+    source_reconciliation: dict[str, int] = {}
     event_coverage: Literal["unverified"]
 
 
