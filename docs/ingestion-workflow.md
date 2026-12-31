@@ -99,3 +99,7 @@ StatsBomb and use its logo for published analyses as required by the
 [repository terms](https://github.com/hudl/open-data/blob/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb/README.md).
 Commercial exploitation and third-party redistribution require separate review
 and appropriate permission.
+
+## Source count reconciliation
+
+New snapshots record parsed, normalized and unique event counts with the pinned event checksum. Canonical loading reconciles counts before committing. Existing snapshots remain unchanged. Parsed-source reconciliation cannot establish independent upstream completeness. See [multi-match coverage](methodology/multi-match-coverage.md).

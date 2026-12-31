@@ -42,3 +42,7 @@ The [AI explanation layer](../methodology/ai-explanations.md) consumes determini
 ## Product integration
 
 The Overview and search routes aggregate existing records through the workspace API. They do not introduce source entities or analytics formulas. Workspace URLs retain selected competition and season where that scope is meaningful. See [product integration](../frontend/product-integration.md) and [workspace API](../api/overview.md).
+
+## Multi-match analytical requests
+
+Bounded request-local snapshot and calculation reuse supports repeated analytical paths. See [coverage and scalability](../methodology/multi-match-coverage.md) for invalidation, limits and measurement.

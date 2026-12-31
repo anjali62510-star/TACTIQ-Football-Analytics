@@ -94,3 +94,7 @@ Passing channels and progression describe recorded events. They cannot establish
 ## Optional explanations
 
 [AI explanations](ai-explanations.md) add a labeled tactical hypothesis to an existing observation. The server renders numerical evidence from deterministic values and rejects unsupported references. Confidence describes evidence coverage and sample size, with no claim of statistical certainty.
+
+## Cross-match observations
+
+See [multi-match coverage](multi-match-coverage.md) for recurrence thresholds, evidence requirements and limitations. Repeated observations do not establish persistent tactical style.
