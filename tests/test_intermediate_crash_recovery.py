@@ -103,6 +103,18 @@ class PersistentCrashRecoveryTests(unittest.TestCase):
                 self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
                 self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
 
+    def test_persistent_source_and_database_identity_mismatches_fail_closed(self):
+        for mode in ("source-mismatch", "manifest-mismatch", "database-identity-mismatch"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(
+                    prefix="tactiq-intermediate-guard-", dir=ordinary_temp_root()) as directory:
+                database = Path(directory) / "guard.sqlite3"
+                result = self.child(mode, database)
+                self.assertIn("rejected", result)
+                with closing(sqlite3.connect(database)) as connection:
+                    self.assertEqual(connection.execute("SELECT COUNT(*) FROM matches").fetchone()[0], 0)
+                    self.assertEqual(connection.execute("SELECT COUNT(*) FROM ingestion_runs").fetchone()[0], 0)
+                    self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
 
 if __name__ == "__main__":
     unittest.main()
