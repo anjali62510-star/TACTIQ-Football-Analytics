@@ -1,6 +1,7 @@
 import json
 import os
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,18 @@ from backend.tactiq_ingest.source import REVISION
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKER = ROOT / "tests" / "intermediate_crash_worker.py"
+
+
+def ordinary_temp_root():
+    if os.name != "nt":
+        return None
+    candidate = Path.home() / "AppData" / "Local" / "Temp"
+    if not candidate.is_dir():
+        raise RuntimeError("A normal local Windows temp directory is required for the guarded disk test")
+    info = candidate.lstat()
+    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+        raise RuntimeError("The disk recovery test temp directory cannot be linked or a reparse point")
+    return candidate
 
 
 class PersistentCrashRecoveryTests(unittest.TestCase):
@@ -45,7 +58,8 @@ class PersistentCrashRecoveryTests(unittest.TestCase):
 
     def test_persistent_worker_crash_rolls_back_inflight_match_and_resumes(self):
         match_ids = [doc["match"]["match_id"] for doc in self.docs]
-        with tempfile.TemporaryDirectory(prefix="tactiq-intermediate-crash-") as directory:
+        with tempfile.TemporaryDirectory(prefix="tactiq-intermediate-crash-",
+                                         dir=ordinary_temp_root()) as directory:
             database = Path(directory) / "crash-recovery.sqlite3"
             self.assertFalse(database.exists())
 
