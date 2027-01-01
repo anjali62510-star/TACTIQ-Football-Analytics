@@ -120,14 +120,63 @@ unique IDs from the verified pinned catalog. `wsl_scope.py` checks exact set
 membership, competition 37, season 281 and revision
 `4b73468fc5b0f1950f9f66fada70ad3a4f9327cb`. Missing, unknown, duplicate or
 truncated selections fail. The original 12-match manifest remains supported.
-Loading the full manifest for local validation does not authorize fetching,
-preflight, normalization or database loading. These operations remain blocked
-until a separately reviewed implementation and target are approved.
+Loading the full manifest for local validation does not authorize ingestion.
+The separate source-only validator below can acquire source files after approval.
+Normalization and database loading remain blocked.
 
 In-memory SQLite loading remains available for isolated tests and CLI dry runs
 of enabled selections. Use disposable databases for tests. Direct SQL and
 administrative Alembic commands are outside the ingestion guard. Review their
 targets separately before running them.
+
+## Full-season source validation
+
+The source-only validator uses the frozen 132-match selection at the pinned
+StatsBomb revision. It does not normalize, import, open databases or enable
+full-season ingestion. The Milestone 1 target allowlist remains empty.
+
+Run the local preflight from the repository root in PowerShell.
+
+```powershell
+$env:PYTHONDONTWRITEBYTECODE = "1"
+.\.venv\Scripts\python.exe -B -m backend.tactiq_ingest.source_cache --preflight
+```
+
+After separate source-download authorization, run without `--preflight`.
+The fixed output root is
+`C:\Users\Anjali\Projects\TACTIQ-pilots\wsl-2023-24-4b73468\source\full-season-validation`.
+No destination override is accepted. The validator checks the pinned catalog,
+24 pilot fingerprints and available space before acquisition. The space gate
+reserves 1 GiB plus a conservative bound for 264 files at 32 MiB each and
+256 MiB of overhead. The pilot-mean estimate is informational.
+
+The 12 pilot pairs are copied only after their hashes, metadata and pinned
+fingerprint references match. A pinned HTTP HEAD confirms availability for
+those files. Missing files use pinned HTTP GET requests. Each response must
+be HTTP 200 from the exact URL. Redirects are rejected. Up to eight workers
+handle separate matches under one process-held writer lock. Transient requests
+are retried at most three times. Files are staged and synced before validation.
+
+The validator checks JSON, identifiers, indices, timestamps, coordinates,
+lineups, team/player membership and event links. Cross-match duplicate IDs
+and duplicate file content block batch acceptance. A validated match bundle
+is published without replacing an existing bundle. The per-match ledger
+records progress and failures. The JSON and Markdown summaries live in
+`reports/` under the external cache. Hashes establish byte identity and
+internal consistency. Independent upstream event completeness remains unknown.
+
+Run the same command again to resume. Completed bundles are revalidated and
+not downloaded again. Valid staged files are reused. Partial files are moved
+to quarantine. Conflicting published files are preserved and block validation.
+Inspect failures and quarantine before any manual recovery. The command below
+revalidates published bundles without network access. It updates ledger and
+report files in the external cache.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m backend.tactiq_ingest.source_cache --verify-only
+```
+
+No source validation result authorizes a database import or public release.
 
 ## Source count reconciliation
 
