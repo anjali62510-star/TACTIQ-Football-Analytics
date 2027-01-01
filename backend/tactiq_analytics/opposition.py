@@ -24,6 +24,10 @@ def contributors(player_rows):
     result = []
     for pid, rows in player_rows.items():
         summary = summarize(rows)
+        coverage = summary["source_coverage"]
+        if (summary["participation"]["unknown_appearances"] or not coverage["selected_matches"]
+                or coverage["reconciled_matches"] != coverage["selected_matches"]):
+            continue
         m = summary["metrics"]
         def at_least(key, threshold):
             value = m[key]["total"]

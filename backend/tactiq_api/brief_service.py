@@ -123,7 +123,7 @@ def assemble(session, match_id, sections=None):
         paragraphs["players"].append("No qualifying player contributions are available.")
     warnings = list(dict.fromkeys(team["warnings"] + players["warnings"] + shots["warnings"]
                                   + passes["warnings"] + result["warnings"]))
-    paragraphs["methodology"] += warnings
+    paragraphs["methodology"] += warnings + ["Rule input coverage does not verify upstream event completeness."]
     tables = {"statistics":[stats], "attacking":[attacking], "passing":[passing, network_table],
               "defensive":[defense], "players":[player_table] if contributions else []}
     selected = set(SECTION_IDS if sections is None else sections)

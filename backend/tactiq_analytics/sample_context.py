@@ -1,6 +1,7 @@
 """Descriptive exposure and comparison context over selected match rows."""
 from collections import Counter
 import math
+from backend.tactiq_ingest.coverage import coverage_summary
 
 
 def appearance(row):
@@ -48,7 +49,8 @@ def sample_context(rows, mode):
             "opponents": [{"id": k, "name": names.get(k), "matches": n} for k,n in sorted(opponents.items())],
             "dates": dates, "undated": len(selected) - len(dates),
             "source_reconciliation": dict(Counter(r.get("source_coverage", "unverified") for r in selected)),
-            "event_coverage": "unverified",  # No authoritative expected counts in current ingestion records.
+            "coverage": coverage_summary(selected),
+            "event_coverage": "unverified",  # No authoritative upstream expected counts.
             "missing_provenance": sum(r.get("source_available", r.get("source_revision", True) is not None) is False for r in selected)}
 
 
@@ -66,6 +68,11 @@ def compare_context(left, right, left_exposure=None, right_exposure=None):
         flag("date_windows", "The recorded match dates differ.")
     if a["undated"] or b["undated"]:
         flag("missing_dates", "Some match dates are unavailable.")
+    if a["context_matches"] or b["context_matches"]:
+        flag("unknown_coverage", "Upstream completeness is unknown; comparisons describe observed events only.")
+    if any(s.get("coverage", {}).get("incomplete_matches", 0) or
+           s.get("coverage", {}).get("unavailable_matches", 0) for s in (a, b)):
+        flag("incomplete_coverage", "Some matches have incomplete or unavailable event data.")
     if a["missing_provenance"] or b["missing_provenance"]:
         flag("missing_provenance", "Some selected matches lack recorded source provenance.")
     if a["unknown_appearances"] or b["unknown_appearances"]:
@@ -91,7 +98,7 @@ def compare_context(left, right, left_exposure=None, right_exposure=None):
         elif left_exposure["estimated_seconds"] != right_exposure["estimated_seconds"]:
             flag("unequal_exposure", "Estimated playing-time exposure differs.")
     status = ("incomplete" if any(w["code"].startswith("missing_") or w["code"] in
-              ("unknown_appearances", "empty_sample") for w in warnings) else
+              ("unknown_appearances", "empty_sample", "incomplete_coverage") for w in warnings) else
               "context_differences" if warnings else "descriptive")
     return {"status": status, "shared_opponent_ids": shared, "warnings": warnings,
             "opponent_adjusted": False}

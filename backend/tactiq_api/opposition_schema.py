@@ -16,6 +16,7 @@ class Contributor(BaseModel):
 
 
 class MatchObservation(TacticalInsight):
+    source_coverage: str = "unverified"
     source_revision: str | None
     snapshot_fingerprint: str | None
 

@@ -26,8 +26,10 @@ def validate_coverage(coverage, match_id, events, provenance):
 def coverage_status(source, events):
     """A parsed-file reconciliation cannot prove the provider recorded every event."""
     coverage = (source or {}).get("coverage")
+    if source is None:
+        return "unavailable"
     if coverage is None:
-        return "unverified"
+        return "unverified" if events else "unavailable"
     if (not isinstance(coverage, dict) or coverage.get("version") != "source-counts-1"
             or any(type(coverage.get(k)) is not int or coverage[k] < 0 for k in
                    ("parsed_events", "normalized_events", "unique_event_ids"))
@@ -42,5 +44,34 @@ def coverage_status(source, events):
 
 
 def events_usable(source):
-    """Legacy coverage remains unverified; known inconsistent inputs are unusable."""
-    return source is not None and source.get("event_coverage_status") != "inconsistent"
+    """Allow observed legacy records for description; reject unknown or invalid states."""
+    return isinstance(source, dict) and source.get("event_coverage_status", "unverified") in (
+        "source_reconciled", "unverified")
+
+
+def source_status(source):
+    if source is None:
+        return "unavailable"
+    status = source.get("event_coverage_status", "unverified")
+    return status if status in ("source_reconciled", "unverified", "inconsistent", "unavailable") else "inconsistent"
+
+
+def coverage_summary(rows):
+    """Match-level provenance status, separate from metric-level eligible counts."""
+    from collections import Counter
+    counts = Counter(r.get("source_coverage", "unverified") for r in rows)
+    observed = [r["observed_events"] for r in rows if r.get("observed_events") is not None]
+    return {"selected_matches": len(rows),
+            "usable_matches": counts["source_reconciled"] + counts["unverified"],
+            "reconciled_matches": counts["source_reconciled"],
+            "unknown_matches": counts["unverified"],
+            "incomplete_matches": counts["inconsistent"],
+            "unavailable_matches": counts["unavailable"],
+            "observed_events": sum(observed) if observed else None,
+            "event_count_known_matches": len(observed),
+            "upstream_completeness": "unknown"}
+
+
+def recurrence_usable(row):
+    """Recurrence needs reconciled parsed input, even when upstream remains unknown."""
+    return row.get("source_coverage") == "source_reconciled"

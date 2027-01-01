@@ -1,5 +1,5 @@
 """Read-only opposition preparation over existing scouting and insight services."""
-from backend.tactiq_ingest.coverage import events_usable
+from backend.tactiq_ingest.coverage import events_usable, source_status
 from .snapshot_scope import snapshot_request
 from sqlalchemy import select
 from backend.tactiq_analytics.opposition import preparation_metrics, contributors
@@ -40,6 +40,7 @@ def analyze(session, team_id, *, competition_id=None, season_id=None, side=None,
                     continue
                 seen.add(insight["category"])
                 observations.append(dict(insight, team_name=scouting["team_name"], player_name=None,
+                    source_coverage=source_status(source),
                     source_revision=source.get("source_revision") if source else None,
                     snapshot_fingerprint=source.get("snapshot_fingerprint") if source else None))
     return {"team_id":team_id, "team_name":scouting["team_name"], "available_matches":len(available),

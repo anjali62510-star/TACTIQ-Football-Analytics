@@ -100,8 +100,15 @@ def leaderboard_page(rows, kind, *, sort=None, order="desc", q=None, min_appeara
     if min_appearances:
         rows = [r for r in rows if r["appearances"] is not None and r["appearances"] >= min_appearances]
     rows = sorted(rows,key=lambda r: r["id"])
-    known = [r for r in rows if r["metrics"].get(sort) is not None]
-    unknown = [r for r in rows if r["metrics"].get(sort) is None]
+    def rankable(row):
+        coverage = row.get("source_coverage", {})
+        return (coverage.get("selected_matches", 0) > 0 and
+                coverage.get("reconciled_matches") == coverage["selected_matches"] and
+                row["metrics"].get(sort) is not None)
+    known = [r for r in rows if rankable(r)]
+    unknown = [r for r in rows if not rankable(r)]
+    for row in rows:
+        row["ranking_eligible"] = rankable(row)
     known.sort(key=lambda r:r["metrics"][sort],reverse=order=="desc")
     rows = known + unknown
     return dict(items=rows[offset:offset+limit],total=len(rows),limit=limit,offset=offset,sort=sort,order=order)
@@ -111,7 +118,8 @@ def overview(session, competition_id, season_id=None):
     records = facts(session, competition_id, season_id)
     comp = session.get(Competition, competition_id)
     seasons = sorted({f["season_id"] for f in records})
-    warnings = ["Imported match sample only. Tournament completeness is unknown."]
+    warnings = ["Imported match sample only. Tournament and upstream event completeness are unknown.",
+                "Leaderboards rank reconciled parsed sources only; other rows are unranked."]
     if len(seasons)>1:
         warnings.append("Multiple seasons are pooled. Select a season for a narrower sample.")
     if any(f["source_revision"] is None for f in records):

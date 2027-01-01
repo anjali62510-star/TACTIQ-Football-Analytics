@@ -1,5 +1,5 @@
 """Read-only player scouting orchestration over imported match snapshots."""
-from backend.tactiq_ingest.coverage import events_usable
+from backend.tactiq_ingest.coverage import events_usable, source_status, coverage_summary
 from .snapshot_scope import snapshot_request, calculated
 from collections import defaultdict
 from sqlalchemy import select
@@ -72,7 +72,8 @@ def match_rows(session, match_ids, *, team_id=None):
                     "side": "home" if tid == match["home_team_id"] else "away",
                     "substituted_on": player["substituted_on"],
                     "substituted_off": player["substituted_off"], "playing_seconds": player["playing_seconds"],
-                    "metrics": metrics, "source_coverage": (source or {}).get("event_coverage_status", "unverified"), "source_revision": source.get("source_revision") if source else None,
+                    "metrics": metrics, "source_coverage": source_status(source),
+                    "observed_events": len(doc["events"]) if complete else None, "source_revision": source.get("source_revision") if source else None,
                     "snapshot_fingerprint": source.get("snapshot_fingerprint") if source else None,
                     "warnings": player_data["warnings"]})
     for rows in result.values():
@@ -100,7 +101,8 @@ def selected_rows(session, player_id, *, team_id=None, competition_id=None, seas
 @snapshot_request
 def report(session, player_id, **scope):
     player, rows = selected_rows(session, player_id, **scope)
-    warnings = ["Playing time is estimated from event clocks. Findings describe the selected sample only."]
+    warnings = ["Playing time is estimated from event clocks. Findings describe the selected sample only.",
+                "Upstream event completeness is unknown. Recurrence requires reconciled source records."]
     if len({(r["competition_id"], r["season_id"]) for r in rows}) > 1:
         warnings.append("Multiple competition or season scopes are pooled. Interpret comparisons with care.")
     return {"player_id": player_id, "name": player.name, **summarize(rows),
@@ -143,10 +145,13 @@ def directory(session, *, limit, offset, q=None, team_id=None, competition_id=No
         if min_estimated_minutes is not None and (part["playing_seconds"] is None or
                 part["playing_seconds"] < min_estimated_minutes * 60):
             continue
+        cov = summary["source_coverage"]
         items.append({"player_id": pid, "name": name, "positions": positions,
+            "ranking_eligible": bool(cov["selected_matches"] and cov["reconciled_matches"] == cov["selected_matches"]
+                                     and not part["unknown_appearances"]),
             "teams": [{"team_id": tid, "name": next(r["team_name"] for r in rows if r["team_id"] == tid)}
                       for tid in sorted({r["team_id"] for r in rows})],
-            "participation": part, "metrics": {k:v for k,v in summary["metrics"].items()
+            "participation": part, "source_coverage": coverage_summary([r for r in rows if appearance(r) is True]), "metrics": {k:v for k,v in summary["metrics"].items()
                 if k in ("goals", "assists", "shots", "xg", "goal_contribution", "passes_attempted", "tackles")}})
     def key(item):
         if sort == "name":
@@ -155,6 +160,8 @@ def directory(session, *, limit, offset, q=None, team_id=None, competition_id=No
             return item["participation"]["appearances"]
         if sort == "playing_seconds":
             return item["participation"]["playing_seconds"]
+        if not item["ranking_eligible"]:
+            return None
         return item["metrics"][sort]["total"]
     items.sort(key=lambda r: r["player_id"])
     known = [r for r in items if key(r) is not None]

@@ -48,6 +48,7 @@ class SpatialSummary(BaseModel):
     selected_matches: int
 
 class MatchAnalysis(ScopeMatch):
+    observed_events: int | None = None
     source_coverage: str = "unverified"
     source_revision: str | None
     snapshot_fingerprint: str | None

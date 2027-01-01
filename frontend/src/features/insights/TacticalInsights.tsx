@@ -65,7 +65,7 @@ export function InsightCard({ insight: i }: { insight: Insight }) {
       {i.coverage && <p>Coverage · {Object.entries(i.coverage).map(([k,v]) => label(k) + ": " + v).join(" · ")}</p>}
       {i.methodology && <p>Methodology · {i.methodology}</p>}
       {i.limitations.map(l => <p className="insight-limit" key={l}>{l}</p>)}
-      <p>Coverage {i.coverage_complete ? 'complete for this rule' : 'incomplete'}</p>
+      <p>Rule inputs {i.coverage_complete ? 'available' : 'incomplete'} · upstream event completeness unknown.</p>
     </details>
     <AIExplanation key={i.insight_id} matchId={i.match_id} insightId={i.insight_id} />
     <div className="insight-limit">Event-based observation · {i.sample_size} {i.sample_unit}</div>

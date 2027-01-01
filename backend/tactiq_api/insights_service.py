@@ -17,6 +17,7 @@ def match_insights(session, match_id, limit, offset, category=None, team_id=None
             r["team_id"] == team_id and r["player_id"] == player_id for r in snapshot["lineups"]):
         raise ResourceNotFound("Player not found for this team in this match.")
     result = generate(snapshot, events_complete=events_usable(source))
+    result["warnings"].append("Rule input coverage does not verify upstream event completeness.")
     names = {p["player_id"]: p.get("name") for p in snapshot["players"]}
     team_names = {t["team_id"]: t.get("name") for t in snapshot["teams"]}
     items = [dict(i, team_name=team_names.get(i["team_id"]), player_name=names.get(i["player_id"]))

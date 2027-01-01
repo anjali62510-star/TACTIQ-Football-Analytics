@@ -1,4 +1,10 @@
+export interface SourceCoverage {
+  selected_matches:number; usable_matches:number; reconciled_matches:number; unknown_matches:number
+  incomplete_matches:number; unavailable_matches:number; observed_events:number|null; event_count_known_matches:number
+  upstream_completeness:'unknown'
+}
 export interface SampleContext {
+  coverage?:SourceCoverage|null
   selected_matches:number; context_matches:number; unknown_appearances:number; home:number; away:number
   unknown_venue:number; unknown_opponents:number; opponents:{id:number;name:string|null;matches:number}[]
   dates:string[]; undated:number; missing_provenance:number; event_coverage:'unverified'; source_reconciliation?:Record<string,number>

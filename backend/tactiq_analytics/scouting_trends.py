@@ -1,6 +1,7 @@
 """Conservative recurring-pattern rules over match-level evidence."""
 from dataclasses import dataclass
 from math import ceil, isfinite
+from backend.tactiq_ingest.coverage import recurrence_usable
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,7 @@ def detect(team_id, rows, thresholds=None):
     if len({r["match_id"] for r in rows}) != len(rows):
         raise ValueError("Duplicate match evidence")
     findings = []
+    usable = [r for r in rows if recurrence_usable(r)]
     def add(rule, title, eligible, matching, metric, values, note):
         if (not rows or len(eligible) / len(rows) < t.min_coverage
                 or len(eligible) < t.min_matches
@@ -43,12 +45,12 @@ def detect(team_id, rows, thresholds=None):
                 "event_ids": (r["spatial"][metric.split(":", 1)[0]]["bins"].get(
                     metric.split(":", 1)[1], {}).get("event_ids", []) if ":" in metric else [])}
                 for r,v in zip(eligible,values)], "methodology":note})
-    shots = [r for r in rows if r["metrics"].get("shots") is not None]
+    shots = [r for r in usable if r["metrics"].get("shots") is not None]
     for rule,title,predicate in (("high_shots","Repeated higher shot volume",lambda v:v >= t.high_shots),
                                   ("low_shots","Repeated lower shot volume",lambda v:v <= t.low_shots)):
         add(rule,title,shots,[r for r in shots if predicate(r["metrics"]["shots"])],"shots",
             [r["metrics"]["shots"] for r in shots], "Thresholds are screening choices, with no league adjustment.")
-    periods = [r for r in rows if r["spatial"]["period_shots"] is not None]
+    periods = [r for r in usable if r["spatial"]["period_shots"] is not None]
     for first, second, key in (("1","2","first_half_shots"),("2","1","second_half_shots")):
         matching = [r for r in periods if r["spatial"]["period_shots"][first] > r["spatial"]["period_shots"][second]]
         add(key, "More shots in the " + ("first" if first == "1" else "second") + " half",
@@ -56,7 +58,7 @@ def detect(team_id, rows, thresholds=None):
             r["spatial"]["period_shots"][second] for r in periods], "Periods 1 and 2 only, including stoppage time.")
     for field, minimum in (("channels",t.min_mapped_passes),("progression",t.min_progressive)):
         eligible, winners = [], {}
-        for r in rows:
+        for r in usable:
             s = r["spatial"][field]
             if not s["complete"] or not s["total"] or s["mapped"] < minimum or s["mapped"]/s["total"] < t.min_coordinate_share:
                 continue
@@ -71,7 +73,7 @@ def detect(team_id, rows, thresholds=None):
             add(field + ":" + zone, "Repeated leading " + ("passing channel" if field == "channels" else "progression zone") + " · " + zone,
                 eligible,matching,field + ":" + zone,[r["spatial"][field]["bins"][zone]["count"] for r in eligible],
                 "Unique leading mapped bin per match. Coordinate coverage and minimum counts are required.")
-    xg = [r for r in rows if r["metrics"].get("xg") is not None]
+    xg = [r for r in usable if r["metrics"].get("xg") is not None]
     if rows and len(xg) / len(rows) >= t.min_coverage and len(xg) >= t.min_matches:
         values = [r["metrics"]["xg"] for r in xg]
         if max(values)-min(values) >= t.xg_range:
@@ -82,7 +84,7 @@ def detect(team_id, rows, thresholds=None):
                     "snapshot_fingerprint":r["snapshot_fingerprint"],"metric":"xg","value":r["metrics"]["xg"],
                     "matches_rule":True, "event_ids":[]} for r in xg],
                 "methodology":"Maximum minus minimum supplied match xG. This describes variation, not a recurring style."})
-    defense = [r for r in rows if all(r["metrics"].get(k) is not None for k in ("tackles","interceptions"))]
+    defense = [r for r in usable if all(r["metrics"].get(k) is not None for k in ("tackles","interceptions"))]
     values = [r["metrics"]["tackles"] + r["metrics"]["interceptions"] for r in defense]
     add("defensive_volume","Repeated higher defensive action count",defense,
         [r for r,v in zip(defense,values) if v >= t.defensive_actions],"tackles_plus_interceptions",values,
@@ -100,7 +102,8 @@ def validate_evidence(findings, rows):
             raise ValueError("Duplicate evidence reference")
         for e in evidence:
             row = by_id.get(e["match_id"])
-            if row is None or any(e.get(k) != row.get(k) for k in ("source_revision", "snapshot_fingerprint")):
+            if (row is None or not recurrence_usable(row) or
+                    any(e.get(k) != row.get(k) for k in ("source_revision", "snapshot_fingerprint"))):
                 raise ValueError("Evidence source mismatch")
             metric = e["metric"]
             allowed_ids = []

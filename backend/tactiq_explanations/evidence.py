@@ -77,6 +77,7 @@ def build_packet(snapshot, source, insight):
         rows.append({"index": index, **{k: row.get(k) for k in
                      ("metric", "value", "unit", "dataset", "entity_id", "period", "zone", "formula")},
                      "event_ids": list(row.get("event_ids", ()))[:12]})
+    from backend.tactiq_ingest.coverage import source_status
     packet = {"packet_version": PACKET_VERSION, "match_id": match["match_id"],
               "match_context": {k: match.get(k) for k in
                                 ("competition_id", "season_id", "home_team_id", "away_team_id", "date")},
@@ -88,7 +89,9 @@ def build_packet(snapshot, source, insight):
               "coverage": insight.get("coverage"), "methodology": insight.get("methodology"),
               "limitations": insight["limitations"],
               "verification": verification, "claim_scope": "single_match",
-              "source": {k: source.get(k) for k in ("source_revision", "snapshot_fingerprint", "canonical_version")}}
+              "source": {k: source.get(k) for k in ("source_revision", "snapshot_fingerprint", "canonical_version")},
+              "source_coverage": source_status(source), "observed_events": len(snapshot["events"]),
+              "upstream_completeness": "unknown"}
     encoded = json.dumps(packet, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     if len(encoded) > MAX_PACKET_BYTES:
         return None
@@ -136,6 +139,7 @@ def render(packet, selection, provider, model):
     limitations = list(packet["limitations"])
     if not packet["coverage_complete"]:
         limitations.append("Some required classifications or coordinates are incomplete.")
+    limitations.append("Upstream event completeness is unknown; source reconciliation does not establish it.")
     limitations.append("Single-match event data cannot establish intent or causation.")
     return Explanation(insight_id=packet["insight_id"], summary=packet["observation"],
         evidence_explanation=". ".join(parts) + ".",

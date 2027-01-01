@@ -85,9 +85,12 @@ export function TeamProfile({ id }: { id: number }) {
               .map(([label,value])=><div key={label}><dt>{label}</dt><dd>{teamValue(value)}</dd></div>)}
           </dl>
           <p className="team-note">Results use the stored match score. Shootout winners are not inferred.</p>
+          {stats.data.source_coverage && <p className="coverage-warning">{stats.data.source_coverage.reconciled_matches} / {stats.data.source_coverage.selected_matches} parsed sources reconciled. Upstream completeness unknown; missing metrics remain unavailable.</p>}
         </Panel>
         <div className="team-metric-grid">{groups.map(g => <Panel key={g.title}><SectionHeader title={g.title} />
-          <dl className="team-metric-list">{g.fields.map(([k,label,d,s]) => <div key={k}><dt>{label}</dt><dd>{teamValue(stats.data.metrics[k],d,s)}</dd></div>)}</dl>
+          <dl className="team-metric-list">{g.fields.map(([k,label,d,s]) => <div key={k}><dt>{label}</dt><dd>{teamValue(stats.data.metrics[k],d,s)}
+            {stats.data.metric_eligible_matches?.[k] != null && stats.data.metric_eligible_matches[k] < stats.data.matches &&
+              <small> · {stats.data.metric_eligible_matches[k]} / {stats.data.matches} eligible</small>}</dd></div>)}</dl>
           {g.title === 'Attacking' && <p className="team-note">xG coverage {teamValue(stats.data.metrics.shots_with_xg)} / {teamValue(stats.data.metrics.shots)} shots.
             Incomplete xG makes the total unavailable. Shot conversion excludes own goals.</p>}
           {g.title === 'Passing' && <p className="team-note">Progression is shown only when all eligible passes can be classified. Completion uses classified passes.</p>}

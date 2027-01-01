@@ -1,6 +1,7 @@
 """Competition summaries from existing match-level analytics."""
 from collections import defaultdict
 from math import fsum
+from backend.tactiq_ingest.coverage import events_usable, source_status, coverage_summary
 from backend.tactiq_analytics import cross_match, player_scouting
 from backend.tactiq_analytics.team import calculate_team_metrics
 from backend.tactiq_analytics.player import calculate_player_metrics
@@ -17,7 +18,7 @@ def strict_sum(values):
 
 
 def match_facts(doc, source):
-    complete = source is not None
+    complete = events_usable(source)
     mid = doc["match"]["match_id"]
     teams = calculate_team_metrics(doc, events_complete=complete)
     players = calculate_player_metrics(doc, events_complete=complete)
@@ -64,6 +65,7 @@ def match_facts(doc, source):
         "away_team_id":match["away_team_id"],"home_name":next(t["name"] for t in team_rows if t["side"]=="home"),
         "away_name":next(t["name"] for t in team_rows if t["side"]=="away"),"home_outcome":outcome,
         "metrics":metrics,"halves":halves,"teams":team_rows,"players":player_rows,
+        "source_coverage":source_status(source), "observed_events":len(doc["events"]) if complete else None,
         "source_revision":source.get("source_revision") if source else None,
         "snapshot_fingerprint":source.get("snapshot_fingerprint") if source else None,
         "warnings":list(dict.fromkeys(teams["warnings"] + players["warnings"] + shots["warnings"] + passes["warnings"]))}
@@ -84,7 +86,7 @@ def overview(facts):
         rows = [t for t in teams if t["side"] == side]
         agg = cross_match.aggregate(rows)
         venues[side] = {"matches":len(rows), "metrics":agg["metrics"], "derived":agg["derived"]}
-    return {"version":VERSION,"matches":n,"teams":len({t["team_id"] for t in teams}),
+    return {"version":VERSION,"matches":n,"coverage":coverage_summary(facts),"teams":len({t["team_id"] for t in teams}),
         "listed_players":len({p["player_id"] for f in facts for p in f["players"]}),
         "metrics":metrics,"pass_completion_pct":100*c/(c+i) if c is not None and i is not None and c+i else None,
         "venues":venues,"outcomes":{k:sum(f["home_outcome"] == k for f in facts) for k in ("win","draw","loss")}
@@ -95,7 +97,8 @@ def leaderboards(facts, kind):
     groups = defaultdict(list)
     for f in facts:
         for row in f["teams" if kind == "team" else "players"]:
-            groups[row["team_id"] if kind == "team" else row["player_id"]].append(row)
+            groups[row["team_id"] if kind == "team" else row["player_id"]].append(
+                dict(row, source_coverage=f["source_coverage"], observed_events=f["observed_events"]))
     result = []
     for id_, rows in groups.items():
         if kind == "team":
@@ -105,20 +108,23 @@ def leaderboards(facts, kind):
             metrics["pass_completion_pct"] = a["derived"]["pass_completion_pct"]
             result.append({"id":id_,"name":rows[0]["name"],"appearances":len(rows),
                            "listed_matches":len(rows),"metrics":metrics,
-                           "coverage":{k:v["eligible_matches"] for k,v in a["metrics"].items()}})
+                           "coverage":{k:v["eligible_matches"] for k,v in a["metrics"].items()},
+                           "source_coverage":coverage_summary(rows)})
         else:
             a = player_scouting.summarize(rows)
             metrics = {k:v["total"] for k,v in a["metrics"].items()}
             metrics.update(a["derived"])
             result.append({"id":id_,"name":rows[0]["player_name"],"appearances":a["participation"]["appearances"],
                 "listed_matches":len(rows),"metrics":metrics,
-                "coverage":{k:v["eligible_matches"] for k,v in a["metrics"].items()}})
+                "coverage":{k:v["eligible_matches"] for k,v in a["metrics"].items()},
+                "source_coverage":coverage_summary(rows)})
     return result
 
 
 def trends(facts):
     matches = [{k:f[k] for k in ("match_id","date","home_team_id","away_team_id","home_name","away_name",
-                                  "home_outcome","metrics","halves","source_revision","snapshot_fingerprint")}
+                                  "home_outcome","metrics","halves","source_revision","snapshot_fingerprint",
+                                  "source_coverage","observed_events")}
                for f in facts]
     n = len(facts)
     def evidence(metric, values):
@@ -152,4 +158,4 @@ def trends(facts):
             "eligible_matches":sum(v is not None for v in values),"selected_matches":n,
             "formula":"Sum of classified period passes / selected matches; incomplete classifications are unavailable",
             "evidence":evidence("progressive_passes",values)})
-    return {"matches":matches,"measures":result}
+    return {"matches":matches,"measures":result,"coverage":coverage_summary(facts)}

@@ -33,7 +33,8 @@ export interface TeamMetrics {
   conversion_pct: number | null
   goals_minus_xg: number | null
 }
-export interface TeamRecord { matches: number; home_matches: number; away_matches: number
+export interface TeamRecord {
+  source_coverage?:import('../comparison/types').SourceCoverage|null; metric_eligible_matches?:Record<string,number>; matches: number; home_matches: number; away_matches: number
   wins: number | null; draws: number | null; losses: number | null; metrics: TeamMetrics }
 export interface TeamTrend { match_id: number; date: string | null; side: string; outcome: string | null
   goals_scored: number | null; goals_conceded: number | null; xg: number | null }

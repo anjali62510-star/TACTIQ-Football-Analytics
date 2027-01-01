@@ -79,7 +79,7 @@ def reliability(db, request, run_id):
             values = [e[field] for e in recorded if e[field] is not None]
             return sum(values) if values else None
         available = [e["available"] for e in recorded if e["available"] is not None]
-        modules.append({"module": name, "source_matches": sum(a["declared_complete"] and bool(a["events"]) for a in audits),
+        modules.append({"module": name, "source_matches": sum(a.get("source_coverage") in ("source_reconciled", "unverified") and bool(a["events"]) for a in audits),
             "sample_size": len(audits), "available_observations": sum_field("observations") or 0,
             "missing_required_fields": sum_field("missing"), "unavailable_classifications": sum_field("unknown"),
             "calculation_available": all(available) if available and len(available) == len(audits) else None,

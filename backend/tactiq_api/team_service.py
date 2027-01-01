@@ -1,5 +1,5 @@
 """Team profiles over stored matches and existing deterministic analytics."""
-from backend.tactiq_ingest.coverage import events_usable
+from backend.tactiq_ingest.coverage import events_usable, source_status, coverage_summary
 from .snapshot_scope import snapshot_request, calculated
 import math
 
@@ -101,7 +101,9 @@ def performance(session, team_id, match, *, snapshot_source=None, competition_na
     opponent = match["away_team_id"] if home else match["home_team_id"]
     names = {r["team_id"]: r.get("name") for r in doc["teams"]}
     comp = session.get(Competition, match["competition_id"]) if competition_names is None else None
-    return {"match_id": match["match_id"], "date": match["date"], "competition_id": match["competition_id"],
+    return {"match_id": match["match_id"], "source_coverage": source_status(source),
+            "observed_events": len(doc["events"]) if events_usable(source) else None,
+            "date": match["date"], "competition_id": match["competition_id"],
             "competition_name": competition_names.get(match["competition_id"]) if competition_names is not None else comp.name if comp else None, "season_id": match["season_id"],
             "side": "home" if home else "away", "opponent_id": opponent, "opponent_name": names.get(opponent),
             "outcome": result(match, team_id), "home_score": match["home_score"], "away_score": match["away_score"],
@@ -125,10 +127,13 @@ def finish(m):
 
 def combine(rows):
     def total(values, floating=False):
-        return None if any(v is None for v in values) else (math.fsum(values) if floating else sum(values))
+        return None if not values or any(v is None for v in values) else (math.fsum(values) if floating else sum(values))
     metrics = {k: total([r["metrics"].get(k) for r in rows], k in FLOATS) for k in (*COUNTS, *FLOATS)}
     outcomes = [r["outcome"] for r in rows]
-    return {"matches": len(rows), "home_matches": sum(r["side"] == "home" for r in rows),
+    fields = (*COUNTS, *FLOATS, "shot_accuracy_pct", "pass_completion_pct", "conversion_pct",
+              "goals_minus_xg", "goal_difference")
+    eligible = {k: sum(r["metrics"].get(k) is not None for r in rows) for k in fields}
+    return {"matches": len(rows), "source_coverage": coverage_summary(rows), "metric_eligible_matches": eligible, "home_matches": sum(r["side"] == "home" for r in rows),
             "away_matches": sum(r["side"] == "away" for r in rows),
             **{({"win": "wins", "draw": "draws", "loss": "losses"}[k]): None if None in outcomes else outcomes.count(k) for k in ("win", "draw", "loss")},
             "metrics": finish(metrics)}

@@ -2,7 +2,7 @@
 from datetime import date
 from pydantic import BaseModel
 from typing import Literal
-from .context_schema import Exposure, SampleContext
+from .context_schema import Exposure, SampleContext, SourceCoverage
 
 Number = int | float
 
@@ -31,6 +31,8 @@ class TeamRef(BaseModel):
 
 
 class DirectoryPlayer(BaseModel):
+    source_coverage: SourceCoverage | None = None
+    ranking_eligible: bool = False
     player_id: int
     name: str | None
     positions: list[str]
@@ -47,6 +49,8 @@ class DirectoryPage(BaseModel):
 
 
 class MatchPerformance(BaseModel):
+    source_coverage: str = "unverified"
+    observed_events: int | None = None
     appearance_status: Literal["confirmed", "listed", "unknown"] | None = None
     side: Literal["home", "away"] | None = None
     match_id: int
@@ -89,6 +93,7 @@ class Finding(BaseModel):
 
 
 class PlayerReport(BaseModel):
+    source_coverage: SourceCoverage | None = None
     exposure: Exposure | None = None
     sample_context: SampleContext | None = None
     player_id: int

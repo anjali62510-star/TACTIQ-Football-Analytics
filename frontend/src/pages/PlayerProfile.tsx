@@ -58,10 +58,14 @@ export function PlayerProfile({ id }: { id: number }) {
             ].map(([label,value,note])=><div key={label}><dt>{label}</dt><dd>{value}</dd><small>{note}</small></div>)}
           </dl>
           <p className="player-note">Playing time uses recorded period boundaries, substitutions and dismissals. Missing boundaries or ambiguous records make estimates unavailable. It includes recorded added time.</p>
+          {stats.data.source_coverage && <p className="coverage-warning">{stats.data.source_coverage.reconciled_matches} / {stats.data.source_coverage.selected_matches} listed sources reconciled. Upstream completeness unknown.</p>}
         </Panel>
         <div className="player-metric-grid">{groups.map(group => <Panel key={group.title}>
           <SectionHeader title={group.title} /><dl className="player-metric-list">{group.fields.map(([key,label,digits,suffix]) =>
             <div key={key}><dt>{label}</dt><dd>{playerValue(stats.data.metrics[key], digits, suffix)}
+              {stats.data.metric_eligible_matches?.[key] != null && stats.data.exposure &&
+                stats.data.metric_eligible_matches[key] < stats.data.exposure.confirmed_appearances &&
+                <small> · {stats.data.metric_eligible_matches[key]} / {stats.data.exposure.confirmed_appearances} eligible</small>}
               {stats.data.exposure && key in stats.data.exposure.per_90 && <small> · {playerValue(stats.data.exposure.per_90[key],2)} / 90 est.</small>}</dd></div>)}</dl>
         </Panel>)}</div>
         <Panel><SectionHeader eyebrow="Visual analysis" title="Performance breakdown"

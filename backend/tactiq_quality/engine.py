@@ -12,6 +12,7 @@ from backend.tactiq_api.analytics_service import load_snapshots
 from backend.tactiq_analytics.pass_rules import classify_pass
 from backend.tactiq_analytics.shot_rules import classify_shot
 from backend.tactiq_analytics.quality import verify_match
+from backend.tactiq_ingest.coverage import events_usable, source_status
 
 VERSION = "quality-1"
 LIMITATIONS = [
@@ -94,7 +95,7 @@ def module_coverage(snapshot, source, reconciliation, missing_xg, unknown_shots,
     from backend.tactiq_analytics.cross_match import aggregate
     from backend.tactiq_analytics.player_scouting import summarize, appearance
 
-    complete = source is not None and bool(snapshot["events"])
+    complete = events_usable(source)
     events = snapshot["events"]
     players = {r["player_id"] for r in snapshot["lineups"]}
     team_missing = sum(e["team_id"] is None for e in events if e["event_type_name"] in ("Pass", "Shot"))
@@ -237,7 +238,7 @@ def validate(db, match_id=None):
                       p["event_id"], "Inspect the outcome and classification rules.")
         reconciliation = {}
         try:
-            result = verify_match(snapshot, events_complete=source is not None)
+            result = verify_match(snapshot, events_complete=events_usable(source))
             for group, check in result["checks"].items():
                 reconciliation[group] = check["status"]
                 for failure in check["failures"]:
@@ -254,7 +255,8 @@ def validate(db, match_id=None):
             "missing_location": sum(e["location"] is None for e in events),
             "missing_player": sum(e["player_id"] is None for e in events),
             "source_revision": source.get("source_revision") if source else None,
-            "declared_complete": source is not None, "reconciliation": reconciliation, "modules": module_audit})
+            "declared_complete": False, "source_coverage": source_status(source),
+            "reconciliation": reconciliation, "modules": module_audit})
     rows = sorted(issues.values(), key=lambda x: (x["severity"], x["id"]))
     for row in rows:
         row["source_ids"].sort()

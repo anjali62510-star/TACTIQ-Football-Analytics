@@ -1,5 +1,5 @@
 """Read-only selection and orchestration for cross-match scouting."""
-from backend.tactiq_ingest.coverage import events_usable
+from backend.tactiq_ingest.coverage import events_usable, source_status
 from .snapshot_scope import snapshot_request
 from backend.tactiq_analytics.selection import validate_selection, configured_limit
 from backend.tactiq_analytics.cross_match import aggregate, VERSION
@@ -76,7 +76,7 @@ def analyze(session, team_id, *, competition_id=None, season_id=None, side=None,
             passing = pass_summary(passes["records"], passes["coverage_complete"])
             metrics = dict(performance["metrics"], through_balls=passing["through_balls"], crosses=passing["crosses"])
             rows.append(dict(row, metrics=metrics, spatial=spatial_summary(team_id, shots, passes),
-                source_coverage=(source or {}).get("event_coverage_status", "unverified"),
+                source_coverage=source_status(source), observed_events=len(doc["events"]) if events_usable(source) else None,
                 source_revision=source.get("source_revision") if source else None,
                 snapshot_fingerprint=source.get("snapshot_fingerprint") if source else None,
                 warnings=list(dict.fromkeys(performance["warnings"] + shots["warnings"] + passes["warnings"]))))
@@ -90,6 +90,8 @@ def analyze(session, team_id, *, competition_id=None, season_id=None, side=None,
         warnings.append("Insufficient matches for recurring findings.")
     if len(scopes) > 1:
         warnings.append("Multiple competition or season scopes are pooled. Interpret comparisons with care.")
+    if any(r["source_coverage"] != "source_reconciled" for r in rows):
+        warnings.append("Unreconciled matches are excluded from recurrence; upstream completeness is unknown.")
     if any(r["source_revision"] is None for r in rows):
         warnings.append("Some matches lack source provenance.")
     return dict(team_id=team_id, team_name=identity["name"], version=VERSION,

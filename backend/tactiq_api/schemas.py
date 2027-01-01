@@ -3,7 +3,7 @@ from datetime import date
 from typing import Any, Generic, TypeVar, Literal
 
 from pydantic import BaseModel
-from .context_schema import Exposure, SampleContext, ComparisonQuality
+from .context_schema import Exposure, SampleContext, ComparisonQuality, SourceCoverage
 
 T = TypeVar("T")
 
@@ -177,6 +177,8 @@ class PlayerParticipation(BaseModel):
 
 
 class PlayerAggregate(BaseModel):
+    source_coverage: SourceCoverage | None = None
+    metric_eligible_matches: dict[str, int] = {}
     exposure: Exposure | None = None
     player_id: int
     metric_version: str
@@ -186,6 +188,8 @@ class PlayerAggregate(BaseModel):
 
 
 class PlayerPerformance(BaseModel):
+    source_coverage: str = "unverified"
+    observed_events: int | None = None
     appearance_status: Literal["confirmed", "listed", "unknown"] | None = None
     side: Literal["home", "away"] | None = None
     match_id: int
@@ -248,6 +252,8 @@ class TeamProfileMetrics(BaseModel):
     goals_minus_xg: float | None
 
 class TeamRecord(BaseModel):
+    source_coverage: SourceCoverage | None = None
+    metric_eligible_matches: dict[str, int] = {}
     matches: int
     home_matches: int
     away_matches: int
@@ -276,6 +282,8 @@ class TeamAggregate(TeamRecord):
 
 
 class TeamPerformance(BaseModel):
+    source_coverage: str = "unverified"
+    observed_events: int | None = None
     match_id: int
     date: date | None
     competition_id: int

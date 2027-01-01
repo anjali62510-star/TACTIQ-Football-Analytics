@@ -51,7 +51,7 @@ function Analysis({ report, scope }: { report:OppositionReport; scope:Scope }) {
           <Badge tone="cyan">{i.category} · single match</Badge><h3>{i.title}</h3><p>{i.explanation}</p>
           <a href={'#match/'+i.match_id}>Match {i.match_id}</a>
           <ul>{i.evidence.map((e,n) => <li key={n}>{metricLabel(e.metric).replace(/:\s*/g, ': ')} · {metricText(e.value,2)} {e.unit}</li>)}</ul>
-          <p className="scout-note">Sample {i.sample_size} {i.sample_unit} · {i.coverage_complete ? 'Complete rule coverage' : 'Incomplete coverage'}</p>
+          <p className="scout-note">Sample {i.sample_size} {i.sample_unit} · {i.coverage_complete ? 'Rule inputs available' : 'Incomplete rule inputs'}</p>
           <AIExplanation matchId={i.match_id} insightId={i.insight_id} />
         </article>)}
       </details>
@@ -83,7 +83,7 @@ function Analysis({ report, scope }: { report:OppositionReport; scope:Scope }) {
       <Fingerprints report={s} /></section>
     <section className="scout-section"><h2>Match trends</h2><MatchTrend report={s} /></section>
     <Panel><SectionHeader title="Key contributors" description="Recorded contribution thresholds, listed alphabetically." />
-      {!report.contributors.length && <StateMessage kind="empty" title="No qualifying contributors">No complete metric meets the selection rules.</StateMessage>}
+      {!report.contributors.length && <StateMessage kind="empty" title="No qualifying contributors">No player meets the thresholds with reconciled source records. Legacy sources remain unverified.</StateMessage>}
       <div className="opposition-player-grid">{report.contributors.map(p => <article className="player-card" key={p.player_id}>
         <strong>{p.name || 'Player '+p.player_id}</strong><span>{p.participation.confirmed_appearances} confirmed appearances</span>
         <p>{p.reasons.join(' · ')}</p>

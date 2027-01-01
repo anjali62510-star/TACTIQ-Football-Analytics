@@ -45,6 +45,7 @@ function Directory() {
     <DataFreshness status={result.status} fetchedAt={result.fetchedAt} onRefresh={result.refresh} />
     <Panel className="ps-filters">
       <SectionHeader eyebrow="Discovery" title="Player directory" />
+      <p className="coverage-warning">Metric sorting ranks reconciled sources only. Unranked players follow; upstream completeness is unknown.</p>
       <form onSubmit={e => { e.preventDefault(); apply(draft) }}>
         <div className="ps-grid">
           <SearchInput label="Search player" value={draft.q} onChange={q => change({q})} placeholder="Player name" />

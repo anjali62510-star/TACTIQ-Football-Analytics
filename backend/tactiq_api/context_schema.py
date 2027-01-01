@@ -3,6 +3,18 @@ from pydantic import BaseModel
 from typing import Literal
 
 
+class SourceCoverage(BaseModel):
+    selected_matches: int
+    usable_matches: int
+    reconciled_matches: int
+    unknown_matches: int
+    incomplete_matches: int
+    unavailable_matches: int
+    observed_events: int | None
+    event_count_known_matches: int
+    upstream_completeness: Literal["unknown"]
+
+
 class Exposure(BaseModel):
     selected_matches: int
     confirmed_appearances: int
@@ -20,6 +32,7 @@ class Opponent(BaseModel):
 
 
 class SampleContext(BaseModel):
+    coverage: SourceCoverage | None = None
     selected_matches: int
     context_matches: int
     unknown_appearances: int

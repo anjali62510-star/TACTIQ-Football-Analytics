@@ -2,6 +2,7 @@
 from datetime import date
 from typing import Literal
 from pydantic import BaseModel
+from .context_schema import SourceCoverage
 
 Number = int | float
 
@@ -43,6 +44,7 @@ class VenueSummary(BaseModel):
 
 
 class CompetitionOverview(BaseModel):
+    coverage: SourceCoverage | None = None
     competition_id: int
     competition_name: str | None
     season_id: int | None
@@ -59,6 +61,8 @@ class CompetitionOverview(BaseModel):
 
 
 class LeaderboardItem(BaseModel):
+    source_coverage: SourceCoverage | None = None
+    ranking_eligible: bool = False
     id: int
     name: str | None
     appearances: int | None
@@ -101,6 +105,8 @@ class MatchPage(BaseModel):
 
 
 class TrendMatch(BaseModel):
+    source_coverage: str = "unverified"
+    observed_events: int | None = None
     match_id: int
     date: date | None
     home_team_id: int
@@ -129,6 +135,7 @@ class TrendMeasure(BaseModel):
 
 
 class TrendReport(BaseModel):
+    coverage: SourceCoverage | None = None
     competition_id: int
     season_id: int | None
     version: str

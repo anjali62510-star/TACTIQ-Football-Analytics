@@ -1,5 +1,5 @@
 """Player directory and profiles over stored lineups and existing match analytics."""
-from backend.tactiq_ingest.coverage import events_usable
+from backend.tactiq_ingest.coverage import events_usable, source_status, coverage_summary
 from .snapshot_scope import snapshot_request, calculated
 from collections import defaultdict
 import math
@@ -92,7 +92,9 @@ def performance(session, player_id, match, *, snapshot_source=None, competition_
     tid = row["team_id"]
     opponent = match["away_team_id"] if tid == match["home_team_id"] else match["home_team_id"]
     competition = session.get(Competition, match["competition_id"]) if competition_names is None else None
-    return {"match_id": match["match_id"], "date": match["date"], "competition_id": match["competition_id"],
+    return {"match_id": match["match_id"], "source_coverage": source_status(source),
+            "observed_events": len(snapshot["events"]) if events_usable(source) else None,
+            "date": match["date"], "competition_id": match["competition_id"],
             "competition_name": competition_names.get(match["competition_id"]) if competition_names is not None else competition.name if competition else None, "season_id": match["season_id"],
             "team_id": tid, "team_name": teams.get(tid), "opponent_id": opponent, "opponent_name": teams.get(opponent),
             "started": row["started"], "appearance_status": row["appearance_status"],
@@ -135,7 +137,10 @@ def combine(player_id, rows):
                      "substituted_on": total([r["substituted_on"] for r in rows]),
                      "substituted_off": total([r["substituted_off"] for r in rows]),
                      "playing_seconds": total([r["playing_seconds"] for r in rows])}
-    return {"player_id": player_id, "metric_version": METRIC_VERSION, "participation": participation,
+    eligible = {k: sum(r["metrics"].get(k) is not None for r in played)
+                for k in (*TOTAL_FIELDS, "pass_completion_pct", "shot_accuracy_pct")}
+    return {"player_id": player_id, "metric_version": METRIC_VERSION, "source_coverage": coverage_summary(rows),
+            "metric_eligible_matches": eligible, "participation": participation,
             "exposure": exposure(rows, metrics), "metrics": metrics, "warnings": list(dict.fromkeys(w for r in rows for w in r["warnings"]))}
 
 def teams(session, limit, offset):

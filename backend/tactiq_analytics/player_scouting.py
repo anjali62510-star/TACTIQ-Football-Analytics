@@ -11,6 +11,7 @@ FIELDS = ("goals", "assists", "shots", "shots_on_target", "xg", "non_penalty_xg"
 
 
 from .sample_context import appearance, exposure
+from backend.tactiq_ingest.coverage import recurrence_usable, coverage_summary
 
 
 def summarize(rows):
@@ -48,12 +49,13 @@ def summarize(rows):
                          ("passes_attempted", "Recorded passing involvement"),
                          ("tackles", "Recorded tackles")):
         eligible = [(r["match_id"], r["metrics"].get(field)) for r in played
-                    if r["metrics"].get(field) is not None]
-        if len(eligible) >= 2 and all(v > 0 for _, v in eligible):
+                    if recurrence_usable(r) and r["metrics"].get(field) is not None]
+        if (not unknown and len(eligible) >= 2 and len(eligible) / len(played) >= .8
+                and all(v > 0 for _, v in eligible)):
             findings.append({"metric": field, "title": label + " in each eligible appearance",
                              "eligible_matches": len(eligible), "selected_appearances": len(played),
-                             "rule": "At least two eligible appearances, each with a value above zero.",
+                             "rule": "At least two reconciled appearances and 80% of confirmed appearances, each above zero.",
                              "evidence": [{"match_id": mid, "value": v} for mid, v in eligible]})
     totals = {k: v["total"] for k, v in metrics.items()}
-    return {"version": VERSION, "participation": participation, "metrics": metrics, "derived": derived,
+    return {"version": VERSION, "source_coverage": coverage_summary(rows), "participation": participation, "metrics": metrics, "derived": derived,
             "exposure": exposure(rows, totals), "consistency": consistency, "findings": findings}

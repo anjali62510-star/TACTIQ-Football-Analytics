@@ -9,7 +9,10 @@ export function SampleDetails({ context:c, exposure:e }: { context?:SampleContex
     {e && <p>{e.confirmed_appearances} confirmed appearances · {e.time_complete && e.estimated_seconds != null
       ? (e.estimated_seconds/60).toFixed(1)+' estimated min' : 'Estimated time incomplete'}
       {' · '}{e.timed_appearances} timed</p>}
-    <p>Upstream event coverage unverified · independent expected counts unavailable.</p>
+    {c.coverage && <p>{c.coverage.reconciled_matches} / {c.coverage.selected_matches} parsed sources reconciled
+      {' · '}{c.coverage.unknown_matches} legacy unverified · {c.coverage.incomplete_matches} inconsistent
+      {' · '}{c.coverage.unavailable_matches} unavailable</p>}
+    <p>Upstream event coverage unknown · independent expected counts unavailable.</p>
     {c.source_reconciliation && <p>Parsed-source reconciliation · {Object.entries(c.source_reconciliation)
       .map(([status,n]) => status.replaceAll('_',' ')+' '+n).join(' · ') || 'No matches'}</p>}
     <details><summary>Opponents faced · {c.opponents.length}</summary>

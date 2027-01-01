@@ -30,7 +30,7 @@ export function briefView(report: Brief, selected: ReadonlySet<SectionId>, expla
           e.entity_id == null ? '' : 'ID ' + e.entity_id, e.period == null ? '' : 'Period ' + e.period,
           e.zone || '', e.formula ? 'Formula: ' + e.formula : '',
           e.event_ids.length ? 'Events: ' + e.event_ids.join(', ') : ''].filter(Boolean).join(' · ')),
-        ...i.limitations.map(l => 'Limitation: ' + l), i.coverage_complete ? 'Coverage complete for rule.' : 'Coverage incomplete.'
+        ...i.limitations.map(l => 'Limitation: ' + l), i.coverage_complete ? 'Rule inputs available; upstream completeness unknown.' : 'Rule inputs incomplete.'
       ] }
     })
   })) }

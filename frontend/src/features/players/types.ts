@@ -31,6 +31,7 @@ export interface PlayerMetrics {
   shot_accuracy_pct: number | null
 }
 export interface PlayerAggregate {
+  source_coverage?:import('../comparison/types').SourceCoverage|null; metric_eligible_matches?:Record<string,number>;
   exposure?: import('../comparison/types').Exposure|null
   player_id: number; metric_version: string; warnings: string[]; metrics: PlayerMetrics
   participation: { listed_matches: number; appearances: number | null; starts: number | null

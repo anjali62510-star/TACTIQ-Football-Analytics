@@ -84,6 +84,9 @@ def structure_checks(snapshot, expected_event_count=None):
 
 def verify_insight(snapshot, source, insight):
     """Regenerate rules from records, then compare the complete supplied result."""
+    from backend.tactiq_ingest.coverage import events_usable
+    if not events_usable(source):
+        return None
     try:
         provenance = source_checks(snapshot, source)
         structure = structure_checks(snapshot)

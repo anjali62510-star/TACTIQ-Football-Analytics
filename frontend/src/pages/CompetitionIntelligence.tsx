@@ -59,6 +59,9 @@ function OverviewPanel({ data }: { data:Overview }) {
       description={data.matches+' matches · '+data.teams+' teams · '+data.listed_players+' listed players'} />
       <div className="competition-cards">{keys.map(k=><StatCard key={k} label={label(k)} value={value(data.metrics[k]?.total,2)}
         note={value(data.metrics[k]?.per_match,2)+' per match · '+data.metrics[k]?.eligible_matches+'/'+data.matches+' eligible'} />)}</div>
+      {data.coverage && <p className="coverage-warning">{data.coverage.reconciled_matches} / {data.coverage.selected_matches} parsed sources reconciled
+        {' · '}{data.coverage.unknown_matches} legacy unverified · {data.coverage.incomplete_matches} inconsistent
+        {' · '}{data.coverage.unavailable_matches} unavailable. Upstream completeness unknown.</p>}
       {data.warnings.map(w=><p className="coverage-warning" key={w}>{w}</p>)}
       <p>Classified pass completion · {value(data.pass_completion_pct,1)}{data.pass_completion_pct != null ? '%' : ''}</p>
     </Panel>
@@ -102,6 +105,7 @@ function Boards({ scope }: { scope:Scope }) {
           <input id="competition-min" type="number" min="0" value={minimum} onChange={e=>setMinimum(e.target.value)} /></div>
       </div><div className="competition-actions"><button type="submit" className="button button--primary">Apply filters</button></div>
     </form>
+    <p className="coverage-warning">Only reconciled parsed sources are ranked. Unranked rows follow; upstream completeness remains unknown.</p>
     <Feedback resource={result} />
     {result.status === 'success' && <>
       {!result.data.items.length ? <StateMessage kind="empty" title="No leaderboard entries">Adjust the filters.</StateMessage> :
@@ -111,7 +115,7 @@ function Boards({ scope }: { scope:Scope }) {
             <button type="button" className="competition-sort" onClick={()=>{
               setSort(k);setOrder(sort===k && order==='desc'?'asc':'desc');setOffset(0)
             }}>{label(k)} {sort===k ? (order==='asc'?'↑':'↓') : ''}</button></th>)}</tr></thead>
-        <tbody>{result.data.items.map(r=><tr key={r.id}><td><a href={'#'+kind+'/'+r.id}>{r.name || kind+' '+r.id}</a></td>
+        <tbody>{result.data.items.map(r=><tr key={r.id}><td><a href={'#'+kind+'/'+r.id}>{r.name || kind+' '+r.id}</a>{r.ranking_eligible === false && <small> · Unranked</small>}</td>
           <td>{value(r.appearances,0)}</td>{columns.map(k=><td key={k}>{value(r.metrics[k],2)}</td>)}</tr>)}</tbody>
       </table></div>}
       <Pagination offset={offset} total={result.data.total} change={setOffset} />
@@ -129,6 +133,7 @@ function TrendPanel({ scope }: { scope:Scope }) {
     description="Historical differences describe the selected sample. They do not establish causation." />
     <SelectField label="Trend measure" value={selected.metric} onChange={setMetric}
       options={result.data.measures.map(m=>({value:m.metric,label:label(m.metric)}))} />
+    {result.data.coverage && <p className="coverage-warning">{result.data.coverage.reconciled_matches} / {result.data.coverage.selected_matches} parsed sources reconciled. Upstream completeness unknown.</p>}
     <p>Observed value · {value(selected.value,2)} · {selected.formula} · {selected.eligible_matches} / {selected.selected_matches} eligible matches</p>
     <div className="competition-trends">{selected.evidence.map(e=><div className="competition-trend-row" key={e.match_id}>
       <a href={scopedHash('match/'+e.match_id,scope)}>Match {e.match_id}</a>

@@ -38,6 +38,7 @@ class Audit(BaseModel):
     missing_player: int
     source_revision: str | None
     declared_complete: bool
+    source_coverage: str = "unverified"
     reconciliation: dict[str, str]
     modules: dict[str, dict[str, int | bool | None]]
 
