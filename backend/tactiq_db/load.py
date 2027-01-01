@@ -12,10 +12,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.tactiq_ingest.source import MATCHES
 from backend.tactiq_ingest.manifest import external_storage, load_manifest, validate_document
+from backend.tactiq_ingest.wsl_scope import require_ingestion_enabled
 from .isolation import external_database_url
 from .loader import LoadError, load_match
 from .models import Base
-from .session import database_url, make_engine, session_factory
+from .session import make_engine, session_factory
 
 
 def dry_run_engine():
@@ -40,15 +41,22 @@ def main() -> int:
     args = parser.parse_args()
     try:
         manifest = load_manifest(args.manifest) if args.manifest else None
+        if manifest:
+            require_ingestion_enabled(manifest)
         args.storage = external_storage(args.storage) if manifest else (args.storage or Path("data"))
         if args.dry_run:
             engine = dry_run_engine()
         else:
-            url = make_url(external_database_url() if manifest else database_url())
+            if manifest is None:
+                raise ValueError("Persistent imports require the dedicated approved runner")
+            url = make_url(external_database_url())
             if url.get_backend_name() != "sqlite" or not url.database or not Path(url.database).is_file():
                 raise RuntimeError("Apply migrations to the intended SQLite file first")
             engine = make_engine(url)
-    except (RuntimeError, ValueError, SQLAlchemyError, ImportError):
+    except ValueError as exc:
+        print(f"Import blocked: {exc}", file=sys.stderr)
+        return 1
+    except (RuntimeError, SQLAlchemyError, ImportError):
         print("Database unavailable. Apply migrations to the intended SQLite file first.",
               file=sys.stderr)
         return 1

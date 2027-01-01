@@ -1,38 +1,133 @@
-"""Explicit database target checks for manifest-based imports."""
+"""Fail-closed path policy for ingestion writes. No full-season target is approved."""
 from __future__ import annotations
 
 import os
+import stat
+from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy.engine import make_url
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PILOT_DATABASE = (Path.home() / "Projects" / "TACTIQ-pilots" /
+                  "wsl-2023-24-4b73468" / "pilot.sqlite3")
+FULL_SEASON_TARGETS: tuple[Path, ...] = ()
+
+
+def _reject_links(path: Path) -> None:
+    # Check lexical ancestors before resolve, including Windows junctions.
+    for part in (*reversed(path.parents), path):
+        try:
+            info = part.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+            raise ValueError("Linked or reparse-point target paths are forbidden")
+        if part == path and info.st_nlink > 1:
+            raise ValueError("Hard-linked database targets are forbidden")
+
+
+def validate_target_path(path, *, repo, allowed_targets=(), protected_paths=()):
+    """Resolve paths and require an exact trusted allowlist entry before any open."""
+    if path is None:
+        raise ValueError("An explicit database path is required")
+    path = Path(path)
+    if not path.is_absolute():
+        raise ValueError("Database path must be absolute")
+    if path.drive.startswith("\\\\"):
+        raise ValueError("Network and device database paths are forbidden")
+    _reject_links(path)
+    target = path.resolve()
+    repo = Path(repo).resolve()
+    if target == repo or repo in target.parents:
+        raise ValueError("Database target must be outside the repository")
+    for protected in protected_paths:
+        protected = Path(protected).resolve()
+        if target == protected or (target.exists() and protected.exists() and target.samefile(protected)):
+            raise ValueError("Protected database target")
+    for allowed in allowed_targets:
+        if not Path(allowed).is_absolute():
+            raise ValueError("Allowlist entries must be absolute")
+        _reject_links(Path(allowed))
+    if target not in {Path(p).resolve() for p in allowed_targets}:
+        raise ValueError("Database target is not explicitly allowlisted")
+    return target
+
+
+def _protected(repo, include_pilot=True):
+    paths = [Path(repo) / "data" / "tactiq.sqlite3", Path(repo) / "tactiq-dev.db"]
+    if include_pilot:
+        paths.append(PILOT_DATABASE)
+    return paths
+
+
+def _url_path(value):
+    if not value:
+        raise ValueError("Explicit DATABASE_URL required")
+    try:
+        url = make_url(value)
+    except Exception as exc:
+        raise ValueError("Invalid database URL") from exc
+    if url.drivername != "sqlite" or not url.database or url.query or url.username or url.host:
+        raise ValueError("A plain SQLite file URL is required")
+    return Path(url.database)
+
 
 def external_database_url() -> str:
-    """Require an absolute SQLite file outside the repository and an explicit URL."""
-    value = os.environ.get("DATABASE_URL")
-    if not value:
-        raise ValueError("Manifest imports require an explicit DATABASE_URL")
-    url = make_url(value)
-    if url.get_backend_name() != "sqlite" or not url.database or url.query:
-        raise ValueError("Manifest imports require a plain SQLite file URL")
-    path = Path(url.database)
-    if not path.is_absolute():
-        raise ValueError("Manifest database path must be absolute")
-    target = path.resolve()
-    repo = Path(__file__).resolve().parents[2]
-    if target == repo or repo in target.parents:
-        raise ValueError("Manifest database must be outside the repository")
+    """Full-season configuration is disabled until an exact target is approved."""
+    target = validate_target_path(_url_path(os.environ.get("DATABASE_URL")), repo=REPO_ROOT,
+                                  allowed_targets=FULL_SEASON_TARGETS,
+                                  protected_paths=_protected(REPO_ROOT))
     return "sqlite:///" + target.as_posix()
 
 
 def assert_pilot_target(expected: Path, repo: Path) -> Path:
-    """Verify the configured URL equals the approved external pilot file."""
-    target = Path(make_url(external_database_url()).database).resolve()
-    expected = expected.resolve()
-    repo = repo.resolve()
-    if target != expected or target == repo or repo in target.parents:
-        raise ValueError("DATABASE_URL does not point to the approved external pilot")
-    for existing in (repo / "data" / "tactiq.sqlite3", repo / "tactiq-dev.db"):
-        if target == existing.resolve() or (target.exists() and target.samefile(existing)):
-            raise ValueError("Pilot target aliases an existing database")
-    return target
+    if Path(expected).resolve() != PILOT_DATABASE.resolve():
+        raise ValueError("Only the fixed approved pilot database is permitted")
+    return validate_target_path(_url_path(os.environ.get("DATABASE_URL")), repo=repo,
+                                allowed_targets=(PILOT_DATABASE,),
+                                protected_paths=_protected(repo, include_pilot=False))
+
+
+@dataclass(frozen=True)
+class PilotImportPermit:
+    target: Path
+    match_ids: tuple[int, ...]
+
+
+def pilot_import_permit(manifest) -> PilotImportPermit:
+    from backend.tactiq_ingest.wsl_scope import validate_selection
+    kind = validate_selection(manifest.competition_id, manifest.season_id,
+                              manifest.source_revision, manifest.match_ids)
+    if kind != "pilot":
+        raise ValueError("Only the approved pilot may use this permit")
+    target = assert_pilot_target(PILOT_DATABASE, REPO_ROOT)
+    return PilotImportPermit(target, tuple(manifest.match_ids))
+
+
+def verify_import_target(engine, doc, permit=None):
+    """Guard persistent loader calls before opening a session."""
+    from backend.tactiq_ingest.source import REVISION
+    from backend.tactiq_ingest.wsl_scope import PILOT_IDS
+    if engine is None or engine.dialect.name != "sqlite":
+        raise ValueError("SQLite engine required")
+    url = engine.url
+    if url.drivername != "sqlite" or url.query:
+        raise ValueError("Plain SQLite engine required")
+    if url.database in (None, ":memory:"):
+        if permit is not None:
+            raise ValueError("Pilot permit cannot target an in-memory database")
+        return
+    if not isinstance(permit, PilotImportPermit):
+        raise ValueError("Persistent imports require the dedicated pilot runner")
+    target = validate_target_path(url.database, repo=REPO_ROOT, allowed_targets=(PILOT_DATABASE,),
+                                  protected_paths=_protected(REPO_ROOT, include_pilot=False))
+    if target != permit.target or not target.is_file():
+        raise ValueError("Pilot engine does not match the approved database")
+    match = doc.get("match") or {}
+    sources = doc.get("provenance") or {}
+    if (set(permit.match_ids) != set(PILOT_IDS) or match.get("match_id") not in permit.match_ids
+            or (match.get("competition_id"), match.get("season_id")) != (37, 281)
+            or not sources or any(not isinstance(s, dict) or s.get("revision") != REVISION
+                                  for s in sources.values())):
+        raise ValueError("Canonical record is outside the approved pilot scope")

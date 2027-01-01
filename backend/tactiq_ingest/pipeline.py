@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .normalize import VERSION, normalize_event, normalize_lineups
-from .source import match_scope, match_sources
+from .source import assert_match_enabled, match_scope, match_sources
 from .validation import Diagnostics, integer, validate_events, validate_lineups
 
 
@@ -51,6 +51,7 @@ def atomic_write(path: Path, payload: Any) -> None:
 
 def process_documents(root: Path, match_id: int, competition: int, season: int,
                       documents: dict, provenance: dict) -> dict:
+    assert_match_enabled(match_id, competition, season)
     teams, diagnostics = validate_match(documents, match_id, competition, season)
     events = documents.get("events")
     event_checks = validate_events(events, teams)

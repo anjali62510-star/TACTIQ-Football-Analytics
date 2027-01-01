@@ -10,7 +10,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from backend.tactiq_db.isolation import assert_pilot_target
+from backend.tactiq_db.isolation import assert_pilot_target, pilot_import_permit
 from backend.tactiq_db.loader import canonical_rows, load_match, verify_match, verify_run, verify_shared
 from backend.tactiq_db.models import Base
 from backend.tactiq_db.session import make_engine, session_factory
@@ -197,6 +197,7 @@ def main():
         assert_pilot_target(db, ROOT)
         engine = make_engine(os.environ["DATABASE_URL"])
         factory = session_factory(engine)
+        permit = pilot_import_permit(manifest)
         docs = []
         for mid in manifest.match_ids:
             doc = json.loads((source / "processed" / str(mid) / "canonical-v2.json").read_text(encoding="utf-8"))
@@ -205,13 +206,13 @@ def main():
         report["first_import"] = []
         for doc in docs:
             try:
-                report["first_import"].append(load_match(factory, doc))
+                report["first_import"].append(load_match(factory, doc, permit=permit))
             except Exception as exc:
                 report["first_import"].append({"match_id": doc["match"]["match_id"], "status": "failed",
                                                "error": str(exc)})
                 raise RuntimeError(f"Match {doc['match']['match_id']} failed; prior matches preserved") from exc
         report["reconciliation"] = reconcile(factory, source, manifest)
-        repeat = [load_match(factory, doc) for doc in docs]
+        repeat = [load_match(factory, doc, permit=permit) for doc in docs]
         if any(r["status"] != "existing" or any(c["inserted"] for c in r["counts"].values()) for r in repeat):
             raise ValueError("Repeat import inserted records")
         report["repeat_import"] = repeat

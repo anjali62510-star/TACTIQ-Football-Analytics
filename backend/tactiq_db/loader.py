@@ -181,7 +181,12 @@ def verify_run(run, doc: dict, revision: str, digest: str) -> None:
         raise LoadError("Conflicting source provenance or version")
 
 
-def load_match(factory, doc: dict, dry_run: bool = False) -> dict:
+def load_match(factory, doc: dict, dry_run: bool = False, *, permit=None) -> dict:
+    from .isolation import verify_import_target
+    try:
+        verify_import_target(factory.kw.get("bind"), doc, permit)
+    except (ValueError, AttributeError) as exc:
+        raise LoadError(str(exc)) from exc
     rows, revision, digest = canonical_rows(doc)
     mid = doc["match"]["match_id"]
     counts = {name: {"source": len(rows[name]), "inserted": 0, "existing": 0} for name in ORDER}

@@ -85,10 +85,21 @@ def read_source(root: Path, relative: str) -> tuple[object, dict]:
 
 def match_scope(match_id: int, manifest=None) -> tuple[int, int]:
     if manifest is not None:
+        from .wsl_scope import require_ingestion_enabled
+        require_ingestion_enabled(manifest)
         return manifest.scope(match_id)
     if match_id not in MATCHES:
         raise SourceError(f"Unsupported match ID: {match_id}")
     return MATCHES[match_id]
+
+
+def assert_match_enabled(match_id: int, competition: int, season: int) -> None:
+    from .wsl_scope import PILOT_IDS
+    expected = MATCHES.get(match_id)
+    if match_id in PILOT_IDS:
+        expected = (37, 281)
+    if expected != (competition, season):
+        raise ValueError("Match is outside the enabled ingestion scope")
 
 
 def match_sources(root: Path, match_id: int, manifest=None) -> tuple[dict, dict]:

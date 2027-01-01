@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .source import REVISION, read_source
+from .wsl_scope import require_ingestion_enabled, validate_selection
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class DatasetManifest:
     match_ids: tuple[int, ...]
 
     def scope(self, match_id: int) -> tuple[int, int]:
+        validate_selection(self.competition_id, self.season_id, self.source_revision, self.match_ids)
         if match_id not in self.match_ids:
             raise ValueError(f"Match {match_id} is not in the manifest")
         return self.competition_id, self.season_id
@@ -63,12 +65,14 @@ def load_manifest(path: Path) -> DatasetManifest:
         raise ValueError("Manifest requires explicit positive integer match IDs")
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate match IDs in manifest")
+    validate_selection(data["competition_id"], data["season_id"], data["source_revision"], ids)
     return DatasetManifest(data["name"], data["competition_id"], data["season_id"],
                            data["source_revision"], tuple(ids))
 
 
 def preflight(root: Path, manifest: DatasetManifest) -> dict:
     """Verify selection against pinned catalogs before fetching any match files."""
+    require_ingestion_enabled(manifest)
     catalogs, cp = read_source(root, "competitions.json")
     matches, mp = read_source(root, f"matches/{manifest.competition_id}/{manifest.season_id}.json")
     if cp.get("revision") != manifest.source_revision or mp.get("revision") != manifest.source_revision:
