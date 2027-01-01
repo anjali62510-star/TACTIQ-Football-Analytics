@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "name": "wsl-2023-24-intermediate-36",
+  "competition_id": 37,
+  "season_id": 281,
+  "source_revision": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+  "catalog_sha256": "f0f3a5509f0ca9a1b5315b3a78d86d1c4c6909be5d16f2999c2d2295d6f3a22e",
+  "selection_method": "home-team ascending, SHA256 seeded candidate order, depth-first search for 3 home and 3 away per team with unique unordered pairs",
+  "matches": [
+    {
+      "match_id": 3912594,
+      "events_sha256": "0cd435630d495dc3a29a687f7493152b28d7c6d1292966f6dcd343b095754013",
+      "lineups_sha256": "77c6fc8f2983a35b8ed8b1e82f20ce7b02b083db4a4b49830e013b11af5f139a"
+    },
+    {
+      "match_id": 3912597,
+      "events_sha256": "1622e8fbb1b7fec3f4b717026aaebc1a092c4b6da96a7d2c9dbeb59ff6f239c6",
+      "lineups_sha256": "ed7be0d49028e321c62bf7a707369bffa40fe9b89c61b90d84f7188933a133dc"
+    },
+    {
+      "match_id": 3913079,
+      "events_sha256": "abcc9e385394393c6737d3b5fb4c07e6ea6fe9aec36c7ec488fe8278d810c298",
+      "lineups_sha256": "6c2519b836577e55ef8b8ba329287c1f3fa8911654054e30f655d09a7d823871"
+    },
+    {
+      "match_id": 3913081,
+      "events_sha256": "80ff92050f1d4de81594c0c545bd4bc5a2855621e33f73747faa7b2b049b76ce",
+      "lineups_sha256": "1bc2d63bb3fa1acb725a599fe42a04745bfcb8eabbfa5710775ae3912a43c617"
+    },
+    {
+      "match_id": 3913083,
+      "events_sha256": "ce03b069c05f7c3a92212eb6707fe95fb1e8b337421395be401c90f82b9540a4",
+      "lineups_sha256": "d810a666b52ef454ebea918952bb2f47aa9e766ed8eb18fa69d7c26f41ee74a7"
+    },
+    {
+      "match_id": 3913087,
+      "events_sha256": "8f7fda24aab1ecbb6b9e712b90fdfd16d358a9d760af5f0c77391bac1e41170f",
+      "lineups_sha256": "625e9fbdc81b1bb0cbd4be785a48b43b356f8bef9fe6b40623a5a4cb501178dc"
+    },
+    {
+      "match_id": 3913089,
+      "events_sha256": "74a978634705756a536f07f11645115eb98ad4b2638dd63d0a4f5092ab816c0a",
+      "lineups_sha256": "ec06d51fe9fb0b6c4781be5f559c2f57c97bdf4d47d89768431a67957f3f345b"
+    },
+    {
+      "match_id": 3913092,
+      "events_sha256": "9302c24d4b06a0948b5a5c10739b8f0b38c944891c33dfd04a33b6b25293ddca",
+      "lineups_sha256": "7389f02cf44fb598b21b0c7183abdecea65fb7f7547fce46f44581e787054cf2"
+    },
+    {
+      "match_id": 3913095,
+      "events_sha256": "6f7bf02b7b86e93ac0c441baa86a5baefd5ac4d1fb4c8f7e01265467734fb61f",
+      "lineups_sha256": "f7bf181f4d6b3e7c5dc77c74a9e9cc7aa4ab26eb837056bb5cb4955b259062fd"
+    },
+    {
+      "match_id": 3913100,
+      "events_sha256": "bfb7a9f5e580e541263d706735d53fd10a440e5d908f6d5feb0ce08d07827452",
+      "lineups_sha256": "95d33200f038c49269f17521727c7ae481af5204e8748f5ffbe7302f54c8806e"
+    },
+    {
+      "match_id": 3913106,
+      "events_sha256": "41d3aafa664cceb5249f4007112cd89ac8789611188e518674f254658dcdb3ed",
+      "lineups_sha256": "65dfc38b7ac4da6a8e6f0b166ded969f75960cc220e8770e48a6130751654923"
+    },
+    {
+      "match_id": 3913108,
+      "events_sha256": "05d3aadf5226640c0104288f6e219446dacaac6aff0f4ef133b8bb0dca297866",
+      "lineups_sha256": "c98f908a1ffb72fdfd8ae457ec9c9be7c647df2df4f1fc38cc569e05779da03b"
+    },
+    {
+      "match_id": 3913117,
+      "events_sha256": "66110c79fa84f63a7ff7c68db573f34ba13577f8647ddde24bd33f584739ae1f",
+      "lineups_sha256": "60a0055972330d453fba5beaaf3de2e88547d9789450e0fd39902a6e7213eef1"
+    },
+    {
+      "match_id": 3913120,
+      "events_sha256": "36ac7382dc72f92e35fdcf50333f602f5cf5f2b987a5a1928f7afb19d211087b",
+      "lineups_sha256": "0aca3b2a24ee7aeb85fe33824f08fb0b204009219ca42f5e5ad8e8fdbeb45310"
+    },
+    {
+      "match_id": 3913122,
+      "events_sha256": "e4fecace29958a81e30ef80947900574af2816186d9e9a9910c4f6cfdae85603",
+      "lineups_sha256": "0133ae63cebd18a04179193b461922478842078afa7b5b39c3d8850603eacc3a"
+    },
+    {
+      "match_id": 3913125,
+      "events_sha256": "787e4ca0f6b9f622d901484bcd287f78bed763f9ee2cb1ce59c4a7f5fdab6b1a",
+      "lineups_sha256": "f23102e0f69fe06e6304c082b4c08163aabdb2d01777b68bcfc0955e74bf9deb"
+    },
+    {
+      "match_id": 3913128,
+      "events_sha256": "f373d621dffb1e4c84524213cdbead17ec5f6615fe5f63589f589fa22cb1a30e",
+      "lineups_sha256": "e4f59d18e69b4e39f35afe161b58efbf906c81fd08d4f5ed3cf880d2050c3481"
+    },
+    {
+      "match_id": 3913130,
+      "events_sha256": "908cb447c38fbcc8c1a0475c40e66a115a5c71430954ba0ab79e67281fde922c",
+      "lineups_sha256": "09f9d8a4fe4c12fe66eb8720ae7314da9a2b1f73a9d58cd94e63011f1266013d"
+    },
+    {
+      "match_id": 3913133,
+      "events_sha256": "8b7da04f53325fd116b427717daf7a74509342d498f9a9ef5e553977f47d9ecd",
+      "lineups_sha256": "6d3c5274c7f8c5d1b55c13a23527fcf68a045b3c2cc05d30b867c055c851ff3e"
+    },
+    {
+      "match_id": 3913136,
+      "events_sha256": "57fb0c6251d6562aab07c728d9499c141940071ee9b47b1abeac149812ff2697",
+      "lineups_sha256": "9607139f9d410c70170569c918b5bc9385c805bc13bdc2746ad6f54cfe1f1102"
+    },
+    {
+      "match_id": 3913138,
+      "events_sha256": "15b409b665ec88975a85ea07b28deb868e16e3e162ad2bf0e2801574c42439bf",
+      "lineups_sha256": "e33e96ba18540ea98d37b9687db5aff65b90a54d928a8d53801736c10a02d5b6"
+    },
+    {
+      "match_id": 3913139,
+      "events_sha256": "195f0d8e9eee66406a895160b1302d31ad10f2c04e624fc7d8361181d6210f90",
+      "lineups_sha256": "d9feca357365a4117b87395f44e588a5f0f94bf792bd601d2baceb724efc0a37"
+    },
+    {
+      "match_id": 3913143,
+      "events_sha256": "115ceedde45ebb6826ead440f1e67cb1e05de2547cbca2e2912998e27a4c87ce",
+      "lineups_sha256": "87331af281b7005e5c7611b3daa1236c1c07e077d133968a905009b8d82dae3f"
+    },
+    {
+      "match_id": 3913144,
+      "events_sha256": "2ec32b4293d338ccccd56333f4147910d9f6a2c06e5fa65ebf2872809cc18ce4",
+      "lineups_sha256": "59efb1972505b90c8dda56ecc7af75988bfb79bbef7ad98199d81b61bf5fae64"
+    },
+    {
+      "match_id": 3913148,
+      "events_sha256": "987166a7d187dcee05a93956fa7bcdbde01a64585e5d7998133c0bf3926ec87a",
+      "lineups_sha256": "0ffa48949a6a3d0c26824771b437e35f11d46e81f6ab898765c1e1236fa043ff"
+    },
+    {
+      "match_id": 3913155,
+      "events_sha256": "b70a19318a94485a8792760e4a3e426a373d87c8f7f9aa158266e4c74b9402b8",
+      "lineups_sha256": "62973b16874b09dad773c38ba776737d7902f2a3ce3d163cfd2bf5aca1824588"
+    },
+    {
+      "match_id": 3913164,
+      "events_sha256": "83c5eb3f2e7dc9c7e8d7e4c15df09f1b1e92369a49bb94ef0fd0c0c2a51bd9c3",
+      "lineups_sha256": "f508dcc398fc5cd1daa2bc0c5acb5d34e3ecd18b111e1d9496dfc4aa8772f6c9"
+    },
+    {
+      "match_id": 3913167,
+      "events_sha256": "f1a691e5b609fea9899303939b178ecac0af2e1b32234605eb050c3868ccdf26",
+      "lineups_sha256": "1689619ee2d94360d4a615e709be646f22c954dbd81ed2279756b7badc76972b"
+    },
+    {
+      "match_id": 3913171,
+      "events_sha256": "ca58169c701ec46f81555a12545ec1a226fc5bb3a17906d31b865aac7d8977aa",
+      "lineups_sha256": "64670ae0cd8f0415c9484eaabce6814cd1342aa07acea0dcacb1f12e2e43c36a"
+    },
+    {
+      "match_id": 3913180,
+      "events_sha256": "539724cb09b257b77b96af27aa72d504790cf31bbd4d38bf40472a4ea0bd6419",
+      "lineups_sha256": "8dd57f05b2c642f5e9c2ed7a78d87286cfe9157fc630d0be607d91818c2141b1"
+    },
+    {
+      "match_id": 3913182,
+      "events_sha256": "ae5820ec8bd6c388fbc51a8446fbd4ab1530987c966b189c71f7a004229bbc5c",
+      "lineups_sha256": "2b3028f5c1d3e3a70351928db9793eee44e3613de349f79d21b148ee4eea4e45"
+    },
+    {
+      "match_id": 3913184,
+      "events_sha256": "c808f5c9694c3a3bee37fe96f02b3a9b14e28bdb000c3e7bc8f6bf8336a8f4fa",
+      "lineups_sha256": "5d81500732e35b38d1ea2f511d60f7c2c6a226fceb1aa850697feba19978a961"
+    },
+    {
+      "match_id": 3913185,
+      "events_sha256": "104de7b1dfb7949dbafed0b8dd8839311f1e2da4e66bfa85d9b9e7219782f31f",
+      "lineups_sha256": "22617a370ede5d4009f06a50cfc99a1952b545c31930baa3564ff3d475da1bb0"
+    },
+    {
+      "match_id": 3913186,
+      "events_sha256": "ce9596535f4a22379219cb775059264ecfc78dd8345d7f2f91430a99485c14cd",
+      "lineups_sha256": "0095c1e35069961ba49584c1333ef509944b4a215cfd6e2060814c317f792eb8"
+    },
+    {
+      "match_id": 3913187,
+      "events_sha256": "645b38e5cbfbaeb9ba99be43121acfb1afc5c58d6a72543434f5f2c0470400ce",
+      "lineups_sha256": "8c99fcf85d4d17da6a8d6c741692ff3ec2e123bf47848294a63fad227f264c70"
+    },
+    {
+      "match_id": 3913188,
+      "events_sha256": "ed0ddaca7b134ba2f95b45e5fb1a1fcc217e5f9571dc3241e805fb63cc9fe681",
+      "lineups_sha256": "920d7ffe0186a68f11ea59738e0f29935b10715107ec277415baec9960adff49"
+    }
+  ]
+}

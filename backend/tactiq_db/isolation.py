@@ -12,6 +12,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PILOT_DATABASE = (Path.home() / "Projects" / "TACTIQ-pilots" /
                   "wsl-2023-24-4b73468" / "pilot.sqlite3")
 FULL_SEASON_TARGETS: tuple[Path, ...] = ()
+INTERMEDIATE_DATABASE = Path("C:/Users/Anjali/Projects/TACTIQ-pilots/wsl-2023-24-4b73468/databases/intermediate-36.sqlite3")
+INTERMEDIATE_TARGETS = (INTERMEDIATE_DATABASE,)
 
 
 def _reject_links(path: Path) -> None:
@@ -55,7 +57,7 @@ def validate_target_path(path, *, repo, allowed_targets=(), protected_paths=()):
 
 
 def _protected(repo, include_pilot=True):
-    paths = [Path(repo) / "data" / "tactiq.sqlite3", Path(repo) / "tactiq-dev.db"]
+    paths = [Path(repo) / "data" / "tactiq.sqlite3", Path(repo) / "tactiq-dev.db", INTERMEDIATE_DATABASE]
     if include_pilot:
         paths.append(PILOT_DATABASE)
     return paths
@@ -89,6 +91,24 @@ def assert_pilot_target(expected: Path, repo: Path) -> Path:
                                 protected_paths=_protected(repo, include_pilot=False))
 
 
+def assert_intermediate_target(path=INTERMEDIATE_DATABASE):
+    return validate_target_path(path, repo=REPO_ROOT, allowed_targets=INTERMEDIATE_TARGETS,
+                                protected_paths=(REPO_ROOT / "data/tactiq.sqlite3",
+                                                 REPO_ROOT / "tactiq-dev.db", PILOT_DATABASE))
+
+
+@dataclass(frozen=True)
+class IntermediateImportPermit:
+    target: Path
+    manifest_sha256: str
+
+
+def intermediate_import_permit():
+    from backend.tactiq_ingest.intermediate_scope import load_selection, MANIFEST_SHA256
+    load_selection()
+    return IntermediateImportPermit(assert_intermediate_target(), MANIFEST_SHA256)
+
+
 @dataclass(frozen=True)
 class PilotImportPermit:
     target: Path
@@ -118,8 +138,23 @@ def verify_import_target(engine, doc, permit=None):
         if permit is not None:
             raise ValueError("Pilot permit cannot target an in-memory database")
         return
+    if isinstance(permit, IntermediateImportPermit):
+        from backend.tactiq_ingest.intermediate_scope import load_selection, MANIFEST_SHA256
+        target = assert_intermediate_target(url.database)
+        if target != permit.target or permit.manifest_sha256 != MANIFEST_SHA256 or not target.is_file():
+            raise ValueError("Intermediate target or manifest mismatch")
+        manifest = load_selection()
+        match = doc.get("match") or {}
+        entry = next((r for r in manifest["matches"] if r["match_id"] == match.get("match_id")), None)
+        sources = doc.get("provenance") or {}
+        if (entry is None or (match.get("competition_id"), match.get("season_id")) != (37, 281)
+                or set(sources) != {"competitions", "matches", "events", "lineups"}
+                or any(not isinstance(s, dict) or s.get("revision") != REVISION for s in sources.values())
+                or any(sources[k].get("sha256") != entry[k + "_sha256"] for k in ("events", "lineups"))):
+            raise ValueError("Canonical record is outside the approved intermediate scope")
+        return
     if not isinstance(permit, PilotImportPermit):
-        raise ValueError("Persistent imports require the dedicated pilot runner")
+        raise ValueError("Persistent imports require a dedicated authorized runner")
     target = validate_target_path(url.database, repo=REPO_ROOT, allowed_targets=(PILOT_DATABASE,),
                                   protected_paths=_protected(REPO_ROOT, include_pilot=False))
     if target != permit.target or not target.is_file():

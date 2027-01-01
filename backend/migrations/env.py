@@ -15,6 +15,12 @@ def run_offline() -> None:
 
 
 def run_online() -> None:
+    supplied = context.config.attributes.get("connection")
+    if supplied is not None:
+        context.configure(connection=supplied, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+        return
     engine = make_engine()
     try:
         with engine.connect() as connection:
