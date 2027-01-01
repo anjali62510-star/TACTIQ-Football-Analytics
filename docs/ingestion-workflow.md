@@ -38,7 +38,7 @@ Validation checks match and team references, event IDs and duplicates, coordinat
 
 ## Limitations
 
-The default workflow supports the three original matches. Additional explicitly selected matches require a validated manifest. It does not ingest 360 frames, calculate analytics, derive playing minutes or persist to PostgreSQL. Event locations cannot establish continuous tracking. See [dataset exploration](specs/statsbomb-exploration.md) and [event contract](specs/event-contract.md).
+The default workflow supports the three original matches. The dedicated WSL pilot supports its 12 approved matches. The full-season selection is frozen for validation only and cannot be ingested. It does not ingest 360 frames, calculate analytics, derive playing minutes or persist to PostgreSQL. Event locations cannot establish continuous tracking. See [dataset exploration](specs/statsbomb-exploration.md) and [event contract](specs/event-contract.md).
 
 StatsBomb attribution and logo requirements apply to published analyses. Review the [source license](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) and [repository terms](https://github.com/hudl/open-data) before distribution.
 
@@ -53,10 +53,10 @@ competition-season match list before fetching match files. Existing World Cup
 commands continue to use the original three-match selection.
 
 Manifest workflows require an absolute storage path outside the repository.
-Persistent manifest loading also requires an explicit absolute external
-`DATABASE_URL`. The dedicated runner fixes both targets to the approved pilot
-directory and checks the existing databases and source caches before and after
-the run.
+The dedicated pilot runner fixes its database and source storage to the approved
+pilot directory and checks existing databases and source caches before and after
+the run. It sets `DATABASE_URL` in its own process. Generic persistent loading
+is blocked. Use the dedicated runner for the approved pilot only.
 
 Run the approved pilot from the repository root in PowerShell.
 
@@ -99,6 +99,35 @@ StatsBomb and use its logo for published analyses as required by the
 [repository terms](https://github.com/hudl/open-data/blob/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb/README.md).
 Commercial exploitation and third-party redistribution require separate review
 and appropriate permission.
+
+## Isolation and manifest guards
+
+`backend/tactiq_db/isolation.py` resolves absolute paths and requires an exact
+allowlist entry before persistent ingestion. Relative paths, repository targets,
+protected databases, linked paths, hard-linked files and Windows reparse points
+are rejected. The production and development databases are always protected.
+The existing pilot database is permitted only through the dedicated fixed-path
+pilot runner with its 12-match permit. The generic loader cannot bypass this
+check, including in dry-run mode against a persistent engine.
+
+The full-season target allowlist is empty. No environment variable or CLI option
+approves a new target. The guard checks paths before opening files. It does not
+provide an operating-system security boundary against concurrent filesystem
+replacement. A future runner needs a reviewed writer lock and filesystem controls.
+
+The frozen `ingestion/manifests/wsl-2023-24-full-season.json` lists the 132
+unique IDs from the verified pinned catalog. `wsl_scope.py` checks exact set
+membership, competition 37, season 281 and revision
+`4b73468fc5b0f1950f9f66fada70ad3a4f9327cb`. Missing, unknown, duplicate or
+truncated selections fail. The original 12-match manifest remains supported.
+Loading the full manifest for local validation does not authorize fetching,
+preflight, normalization or database loading. These operations remain blocked
+until a separately reviewed implementation and target are approved.
+
+In-memory SQLite loading remains available for isolated tests and CLI dry runs
+of enabled selections. Use disposable databases for tests. Direct SQL and
+administrative Alembic commands are outside the ingestion guard. Review their
+targets separately before running them.
 
 ## Source count reconciliation
 
