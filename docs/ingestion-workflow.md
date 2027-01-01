@@ -181,3 +181,59 @@ No source validation result authorizes a database import or public release.
 ## Source count reconciliation
 
 New snapshots record parsed, normalized and unique event counts with the pinned event checksum. Canonical loading reconciles counts before committing. Existing snapshots remain unchanged. Parsed-source reconciliation cannot establish independent upstream completeness. See [multi-match coverage](methodology/multi-match-coverage.md).
+
+## WSL 2023/24 intermediate 36-match validation
+
+The intermediate validation uses the separate deterministic manifest
+`ingestion/manifests/wsl-2023-24-intermediate-36.json`. It selects 36 distinct
+fixtures from the frozen 132-match catalog, with all 12 teams appearing three
+times at home and three times away. The selection manifest pins the official
+revision, catalog fingerprint, and event and lineup fingerprints for every
+selected match. The full-season manifest is unchanged.
+
+Before creating the database, the runner verifies the pinned catalog and all
+264 event/lineup source files already present in the validated external cache.
+It does not download source files. It then normalizes only the selected 36
+matches and checks source-to-canonical counts before writing.
+
+The only database path authorized for this runner is
+`C:\Users\Anjali\Projects\TACTIQ-pilots\wsl-2023-24-4b73468\databases\intermediate-36.sqlite3`.
+It rejects repository paths, production/development databases, the original
+12-match pilot, linked or reparse-point paths, a pre-existing target on a new
+run, and any persistent loader call outside its manifest-scoped permit. The
+permit accepts only the 36 IDs and their pinned source fingerprints. The
+runner takes a single-writer lock and records manifest identity in the
+database. Do not point the general CLI or Alembic directly at this database.
+
+Run from the repository root in PowerShell:
+
+```powershell
+$env:PYTHONDONTWRITEBYTECODE = "1"
+.\.venv\Scripts\python.exe -B -m scripts.run_wsl_intermediate
+```
+
+Every match uses its own SQL transaction. Its `ingestion_runs` row is the
+durable completion ledger and commits with the match records. If the process
+stops after earlier match commits, continue with:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.run_wsl_intermediate --resume
+```
+
+Resume first checks the database identity, source revision, and that database
+match IDs agree with completion-ledger IDs and remain within the selection.
+Existing matches are fully compared with reconstructed canonical rows; a
+matching import is reported as existing, while conflicting fingerprints or
+partial records stop the run. `--resume --verify-only` performs identity and
+scope checks without importing. There is no option to authorize a different
+path, arbitrary fixture IDs, or all 132 matches.
+
+The end-to-end runner checks source counts for events, lineups, position
+intervals, passes, shots, substitutions and event links, then checks SQLite
+integrity, foreign keys, and exact completion-ledger coverage. A run is not
+batch atomic: matches already committed remain if a later match fails. This
+runner is for local validation only; the data remains historical StatsBomb
+event data, not continuous tracking or a claim of upstream completeness. Keep
+the database and raw/canonical data outside Git. See the external
+`intermediate-validation-36-match.md` report for the completed validation
+results and limitations.
