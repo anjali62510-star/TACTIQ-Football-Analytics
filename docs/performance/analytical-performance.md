@@ -97,3 +97,82 @@ No global cache was introduced. Existing request-local caching and write invalid
 - Upstream event completeness remains unknown. No 132-match import, storage growth, concurrency, recovery, or analytics behavior was tested.
 
 **Readiness: PARTIAL.** Keep the optimization because its targeted profile and exact-equivalence evidence are positive, but do not claim a consistent end-to-end speedup or full-season scalability. Further profiling should isolate machine-load variability and profile competition metric construction before additional changes. Do not begin a 132-match import or enable a full-season permit as part of this milestone.
+
+## Milestone 7B — Performance stability investigation
+
+**Verdict: PARTIAL.** The slow path is measurably CPU-bound and concurrency multiplies the cost of recomputing the same 36-match competition overview. The large spread between separate runs is real, but host-level attribution remains incomplete: Windows performance counters were unavailable, process enumeration failed, and the benchmark does not control OS cache state. No further application optimization was justified by this investigation. The SQLite EventLink optimization from Milestone 7 remains unchanged.
+
+### Scope and safety
+
+All measurements used the existing 36-match WSL 2023/24 database at `C:\Users\Anjali\Projects\TACTIQ-pilots\wsl-2023-24-4b73468\databases\intermediate-36.sqlite3`. Every measured SQLite connection used `mode=ro` and `PRAGMA query_only=ON`. Its SHA-256 remained `4746765da5000c95e00681ecd193065f6e87c7b1726d8338a21ed8fef8c1a8ef` (115,064,832 bytes). Read-only integrity check returned `ok`, with zero foreign-key violations, 36 match rows, and 36 ingestion ledger rows.
+
+The frozen source preflight rechecked competition 37, season 281, revision `4b73468fc5b0f1950f9f66fada70ad3a4f9327cb`: all 132 manifest matches and 264/264 event and lineup fingerprints validated; the selected scope remained 36 matches. No source bytes were downloaded or changed. Protected database hashes still match their baselines:
+
+| Database | SHA-256 |
+|---|---|
+| Production `data/tactiq.sqlite3` | `8a0ad2f067e0865bb3b379f6e6877024b4ccbd878f2e45ed574b1ab4ea7342d6` |
+| Development `tactiq-dev.db` | `480ed502be46cdb6e40b6194fe329f71af718d918594b775658a1399fc936ea5` |
+| Original 12-match pilot `pilot.sqlite3` | `b517aa2af04f7d34d2b5da51865ded8968d51b8da1ae43fb83907e65347040bf` |
+| Intermediate 36-match pilot | `4746765da5000c95e00681ecd193065f6e87c7b1726d8338a21ed8fef8c1a8ef` |
+
+No 132-match database, authorization, or import was created.
+
+### Environment and benchmark conditions
+
+Environment: Windows 11 build `10.0.26300`, Python 3.12.10, SQLite 3.49.1, 36-match SQLite file. The standard harness `scripts/benchmark_operational.py` opens the database through a read-only URI, uses SQLAlchemy `NullPool`, creates a new session for each snapshot reconstruction, and leaves the Windows filesystem cache uncontrolled. Its “first” request is not a guaranteed cold request. The harness reports p95 using nearest rank; with seven observations p95 is the maximum observation.
+
+A complete seven-repeat run of the standard harness took 279.16 seconds. Its seven warm snapshot reconstructions were 4,817.68, 4,524.17, 4,679.94, 4,491.52, 4,354.75, 4,470.05, and 4,382.79 ms (median 4,491.52 ms; range 4,354.75–4,817.68 ms; p95 4,817.68 ms, n=7). The harness's four-worker light match-list check made eight requests: p50 28.03 ms, p95 31.41 ms (n=8). The benchmark process peak working set was 572,506,112 bytes. During the full run, native Windows APIs sampled system CPU busy time at 14.7% aggregate and memory load at 63–68%, with at least 5,115.9 MiB available RAM. These whole-run samples do not show sustained system-wide CPU or memory exhaustion.
+
+A second full standard-harness attempt ran for more than ten minutes and was stopped before completion. It produced no complete result set and is excluded from latency comparisons. This is evidence of poor benchmark turnaround under that run, not an endpoint measurement.
+
+### Focused operation measurements
+
+A separate seven-sample sequential pass used the exact 36-match database and created a fresh SQLAlchemy session per operation. The snapshot, `facts()`, overview, and trends values below are wall time. p95 is nearest-rank and therefore equals the maximum with n=7.
+
+| Operation | n | Median | Min | Max / p95 | Response bytes |
+|---|---:|---:|---:|---:|---:|
+| `load_snapshots` (all 36) | 7 | 21,008.22 ms | 13,089.22 ms | 24,202.37 ms | n/a |
+| `competition_service.facts()` | 7 | 27,539.54 ms | 26,807.42 ms | 28,999.48 ms | n/a |
+| Competition overview, per-request TestClient | 7 | 27,944.32 ms | 6,622.52 ms | 28,361.67 ms | 6,917 |
+| Competition trends, per-request TestClient | 7 | 28,010.16 ms | 24,709.93 ms | 28,798.64 ms | 58,661 |
+
+The per-request TestClient route numbers include creating and entering a new TestClient inside every timed sample, unlike the standard harness, which reuses one client. They must not be compared as pure endpoint latency. Their discrepancy exposed a benchmark-harness condition that had not been held constant.
+
+A comparable focused API measurement then reused one TestClient for both sequential and concurrent cases. Seven sequential overview requests took 42.53 seconds total, consumed 42.02 seconds of Python-process CPU, and made 522,635,733 logical process-read bytes with zero writes. Latency was median 6,006.80 ms, min 5,823.14 ms, max/p95 6,450.37 ms (n=7); each response was 6,917 bytes.
+
+Seven requests through the same shared TestClient with four worker threads all returned HTTP 200. The batch took 108.34 seconds, consumed 150.31 seconds of process CPU, and made 522,635,733 logical process-read bytes with zero writes. Per-request latency was median 70,940.95 ms, min 35,273.04 ms, max/p95 74,078.86 ms (n=7). The first four requests took 70.33–74.08 seconds; the second wave of three took 35.27–37.28 seconds. The same seven response bodies were 6,917 bytes each. This is an in-process TestClient concurrency measurement, not an external-server load test.
+
+The concurrent batch took 2.55 times the sequential batch wall time and 3.58 times its process CPU for the same request count and logical read volume. Per-request p50 was 11.81 times the sequential p50. This is direct evidence that overlapping competition requests contend while independently repeating expensive analytics work. It does not isolate GIL effects or physical storage wait. A prior four-request experiment that created a separate TestClient in every worker measured 70–72 seconds per response, but the shared-client seven-sample result above is the comparison to retain.
+
+A direct call to `competition_service.facts()` (outside TestClient) took 29,347.99 ms and consumed 28,875 ms of process CPU (CPU/wall ratio 0.984). Windows `GetProcessIoCounters` reported 74,655,252 logical read bytes and zero write bytes. This independently demonstrates a CPU-bound sequential `facts()` run. Process read bytes are logical I/O requests; they do not prove physical disk reads.
+
+### Profiling and root causes
+
+The Milestone 7 cProfile comparison applies to this same code and dataset. After the retained SQLite EventLink change, profiled snapshot loading took 25.805 seconds versus 29.620 seconds before; function calls fell from 13,925,672 to 11,289,452, SQLAlchemy UUID result conversions from 578,948 to 173,456, and SQL result-iteration cumulative time from 23.887 to 18.224 seconds. JSON deserializations remained 357,378. The focused loader uses 11 batched statements per 36-match reconstruction. `competition_service.facts()` processes the 36 IDs in eight batches of five and accounted for 91 statements including its scope query in the existing profile. No per-match N+1 loader query was identified.
+
+Evidence supports these causes:
+
+1. Snapshot row materialization, JSON decoding, and per-match metric construction are substantial CPU work. A slow direct facts run used nearly one CPU second per wall second.
+2. Competition overview and trends rebuild the selected match facts on every request. Under four-way overlap, seven identical overview requests did the same database reads but used substantially more process CPU and wall time than sequential requests.
+3. Measurements depend strongly on execution condition. A full harness run had snapshot p50 4.49 seconds, while a later focused pass measured 21.01 seconds. Re-entering TestClient per sample added a separate harness cost; reusing the client reduced sequential route p50 to 6.01 seconds. The second full harness attempt also failed to complete in a reasonable interval.
+4. `NullPool` means each request or reconstruction obtains a new SQLite connection and its SQLite page cache is not reused across those connections. The Windows filesystem cache was not reset or directly observed, so cache warmth cannot explain or rule out the run-to-run spread. SQLAlchemy session creation is included in measured request timings, but its component cost was not isolated; the multi-second CPU and data work dominate the observed slow cases.
+5. System-wide CPU counters via `GetSystemTimes` worked for one full run, but PowerShell performance counters returned Windows error `c0000bb8`. `tasklist` failed with an account error. There is no reliable background-process inventory or device-level disk-activity sample in this environment. Therefore no particular external process, physical disk bottleneck, or memory-pressure event is claimed as the cause.
+
+### Optimization and equivalence
+
+No new source, API, analytics, or cache code was changed in Milestone 7B. The existing SQLite-only EventLink optimization is retained: it reduces typed UUID conversion while restoring the exact SQLAlchemy UUID string form; other dialects keep the typed path. No global or unbounded cache was added. There was no code change requiring a new before/after API equivalence run. Milestone 7's recorded complete JSON equality across all ten API routes remains the applicable equivalence evidence. Metric formulas, `events_usable`, coverage, appearances, exposure, provenance, null handling, and invalidation behavior remain unchanged.
+
+No further optimization is justified from these data alone. A process-wide competition-facts cache could become stale without a proven invalidation key; changing concurrency limits would alter serving behavior without a representative external-server load test. Re-profile isolated parsing and metric stages and instrument a real ASGI server before selecting either approach.
+
+### Tests and final status
+
+- Frontend unit tests: 41 passed.
+- Direct no-emit TypeScript checks for application and Vite config: passed.
+- Production frontend build: passed.
+- Complete Playwright suite: 9 passed.
+- Complete backend and focused analytics pytest suites: **not run**. Pytest was unavailable in both the project `.venv` and system Python. Dependencies were not installed.
+- Read-only source preflight: 132 catalog entries and 264/264 fingerprints verified; selected scope 36.
+- Read-only database integrity: production, development, pilot, and intermediate DB hashes match their baselines; intermediate integrity `ok`, zero FK violations, 36 matches and ledger rows.
+- No new application optimization or test file was made; only this documentation was updated. No full-season import, push, database write, source write, or full-season authorization occurred.
+
+**Readiness remains PARTIAL.** The investigation confirms CPU-heavy fact construction and severe latency amplification under in-process concurrent competition requests. It does not establish the host-level cause of the full-run variability or production-server behavior. Backend regression execution remains blocked until an already-approved environment with pytest is available.
