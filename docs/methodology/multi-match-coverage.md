@@ -10,7 +10,7 @@ A 132-match competition window fits the default guard. Team and player scopes ar
 
 ## Recurrence
 
-Team scouting describes repeated observations. It cannot establish persistent tactical characteristics, coaching intent or causation from event data. A finding requires at least two distinct eligible matches, at least 60% matching among eligible matches and at least 80% eligible coverage of the selected window by default. Thresholds are screening choices, not statistical significance. Findings carry match IDs, source revision, snapshot fingerprint and the metric values used. Missing values are excluded from eligibility, and insufficient coverage suppresses findings. Descriptive confidence is never a high-confidence style claim.
+Team scouting describes repeated observations. It cannot establish persistent tactical characteristics, coaching intent or causation from event data. A finding requires at least two distinct reconciled eligible matches, at least 60% matching among eligible matches and at least 80% eligible coverage of the selected window by default. Thresholds are screening choices, not statistical significance. Findings carry match IDs, source revision, snapshot fingerprint and the metric values used. Missing values are excluded from eligibility, and insufficient coverage suppresses findings. Descriptive confidence is never a high-confidence style claim.
 
 | Signal | Match rule |
 | --- | --- |
@@ -27,7 +27,22 @@ Ties do not establish a leading spatial bin. The 120 × 80 event grid is divided
 
 Retrieval metadata records a pinned source and checksum. Parsing and normalization are separate stages. New snapshots record parsed, normalized and unique event counts bound to the match and event checksum. Canonical loading checks these counts and rejects discrepancies. Existing snapshots and databases are not retroactively rewritten. Legacy records remain unverified.
 
-Source reconciliation means the normalized records agree with the parsed file. A truncated but valid upstream file may still reconcile. No independent expected event count is available from the pinned match catalog, so upstream event coverage remains unverified. Matching fingerprints establish identity, not completeness. Missing values remain missing. A conflicting or partial load must be rejected and recovered into isolated storage using the documented ingestion workflow.
+Source reconciliation means the normalized records agree with the parsed file. A truncated but valid upstream file may still reconcile. No independent expected event count is available from the pinned match catalog, so upstream event coverage remains unknown. Matching fingerprints establish identity, not completeness.
+
+| Match source status | Analytical treatment |
+| --- | --- |
+| `source_reconciled` | Parsed counts reconcile with normalized records. Eligible for descriptive metrics and recurrence subject to metric-specific checks. Upstream completeness remains unknown. |
+| `unverified` | Legacy records with observed events and no reconciliation block. Descriptive metrics are available with disclosure. Excluded from recurrence and metric rankings. |
+| `inconsistent` | Parsed and normalized counts or metadata disagree. Event-derived metrics are unavailable. |
+| `unavailable` | Source or event collection is unavailable. Event-derived metrics are unavailable. |
+
+A reconciled empty file does not establish a complete match. Analytics require a usable event collection. Zero shots or actions within a usable collection are valid observations when classifications permit them. Missing values remain null. A conflicting or partial load must be rejected and recovered into isolated storage using the documented ingestion workflow.
+
+Match-level source status and metric eligibility are separate. Aggregate responses report selected, reconciled, legacy, inconsistent and unavailable match counts. Observed event counts cover only matches with a known usable source count. A null count means no count was available. Metric eligibility also depends on required fields and classifications. Score-derived metrics can remain available independently of event coverage.
+
+Team recurrence uses reconciled matches with the required metric values. The default minimum is two eligible matches and 80% of the selected window, with at least 60% of eligible matches matching the rule. Player recurrence requires two reconciled confirmed appearances and 80% of confirmed appearances, with a positive value in each eligible appearance. Unknown appearances suppress player recurrence. Opposition contributor thresholds require reconciled source records and confirmed participation. These rules describe the selected sample and cannot establish persistent style.
+
+Metric rankings place unreconciled or incomplete rows after eligible rows and mark them unranked. Comparisons retain descriptive values with explicit coverage warnings. Per-90 rates require complete estimated time for confirmed appearances and a valid total. Missing observations never count as negative observations. AI packets retain single-match provenance and rule scope, and confidence remains Limited. Deterministic findings remain available without an AI provider.
 
 ## Request-local reuse
 

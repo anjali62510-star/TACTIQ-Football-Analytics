@@ -9,7 +9,7 @@ All routes use the /api/v1 prefix and read imported records.
 | GET /opposition/{team_id}/brief | Structured preparation brief for print and PDF |
 | POST /matches/{match_id}/insights/{insight_id}/explanation | Existing validated optional AI explanation |
 
-The opposition routes accept competition_id, season_id, side (home or away), and repeated match_id parameters. Omitting match_id selects all matches in scope. Explicit IDs must be distinct and belong to the opponent and scope. The maximum scope is 100 matches. Invalid filters and selections return 422. The catalog accepts limit and offset.
+The opposition routes accept competition_id, season_id, side (home or away), and repeated match_id parameters. Omitting match_id selects all matches in scope. Explicit IDs must be distinct and belong to the opponent and scope. The analytical scope limit defaults to 200 matches and is configurable up to 500. Contributors require reconciled source records. Match observations include source coverage. Invalid filters and selections return 422. The catalog accepts limit and offset.
 
 The analysis response includes available_matches, the typed scouting report, venue summaries, conversion, defensive distributions, contributors, source-match observations and limitations. Scouting findings include match IDs, metric values, coverage, source revisions and fingerprints. Null indicates unavailable data. The brief uses the existing section and table conventions.
 

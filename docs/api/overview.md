@@ -6,6 +6,12 @@ The FastAPI application lives in `backend/tactiq_api/`. The application register
 
 Analytics services reconstruct one match's canonical-shaped records from the database and call the existing Days 8–12 analytics functions. Calculations remain in the analytics package. Source metadata identifies the stored ingestion revision when available. Metrics can contain nulls or incomplete coverage indicators. Timeline entries come from recorded events, including goals, substitutions and cards.
 
+## Coverage conventions
+
+Aggregate responses include source coverage where applicable. `selected_matches`, `reconciled_matches`, `unknown_matches`, `incomplete_matches` and `unavailable_matches` describe match-level source status. `observed_events` is nullable and `event_count_known_matches` identifies its scope. `upstream_completeness` remains `unknown`, including for reconciled parsed files.
+
+Team and player aggregates also expose `metric_eligible_matches`. Comparison sample contexts include coverage and warnings. Scouting metrics report their own eligible match counts. A null metric or rate indicates unavailable inputs or a missing denominator. Rule-level `coverage_complete` describes the rule inputs only. See [coverage methodology](../methodology/multi-match-coverage.md) for ranking, recurrence and AI limits.
+
 ## Local setup
 
 From the repository root in PowerShell, using the project's Python environment
