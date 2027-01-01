@@ -76,6 +76,7 @@ class IngestionTests(unittest.TestCase):
             with self.assertRaises(SourceError):
                 read_source(Path(d), "events/7.json")
 
+    @patch.dict("backend.tactiq_ingest.source.MATCHES", {7: (43, 106)})
     def test_repeat_and_changed_input(self):
         with tempfile.TemporaryDirectory() as d:
             args = (Path(d), 7, 43, 106, documents(), {"events": {"sha256": "a"}})
@@ -104,6 +105,7 @@ class IngestionTests(unittest.TestCase):
         e["team"] = {"id": []}
         self.assertTrue(validate_events([e], {1, 2}).errors)
 
+    @patch.dict("backend.tactiq_ingest.source.MATCHES", {7: (43, 106)})
     def test_missing_match_reference(self):
         data = documents()
         data["matches"] = []

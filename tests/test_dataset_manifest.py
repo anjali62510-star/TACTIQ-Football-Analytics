@@ -11,11 +11,12 @@ from unittest.mock import patch
 from backend.tactiq_ingest.manifest import DatasetManifest, load_manifest, preflight, validate_document
 from backend.tactiq_ingest.source import BASE_URL, REVISION, SourceError, match_scope, read_source
 from backend.tactiq_db.isolation import assert_pilot_target, external_database_url
+from backend.tactiq_ingest.wsl_scope import PILOT_IDS
 
 
 def manifest_data():
     return {"schema_version": 1, "name": "test", "competition_id": 37, "season_id": 281,
-            "source_revision": REVISION, "match_ids": [7, 8]}
+            "source_revision": REVISION, "match_ids": list(PILOT_IDS)}
 
 
 class ManifestTests(unittest.TestCase):
@@ -24,8 +25,8 @@ class ManifestTests(unittest.TestCase):
             path = Path(d) / "manifest.json"
             path.write_text(json.dumps(manifest_data()), encoding="utf-8")
             manifest = load_manifest(path)
-            self.assertEqual(manifest.match_ids, (7, 8))
-            self.assertEqual(match_scope(7, manifest), (37, 281))
+            self.assertEqual(manifest.match_ids, PILOT_IDS)
+            self.assertEqual(match_scope(PILOT_IDS[0], manifest), (37, 281))
             self.assertEqual(match_scope(8658), (43, 3))
             with self.assertRaises(ValueError):
                 match_scope(9, manifest)
@@ -37,9 +38,9 @@ class ManifestTests(unittest.TestCase):
                     load_manifest(path)
 
     def test_preflight_rejects_wrong_scope(self):
-        manifest = DatasetManifest("test", 37, 281, REVISION, (7,))
+        manifest = DatasetManifest("test", 37, 281, REVISION, PILOT_IDS)
         catalog = [{"competition_id": 37, "season_id": 281}]
-        matches = [{"match_id": 7, "competition": {"competition_id": 43},
+        matches = [{"match_id": PILOT_IDS[0], "competition": {"competition_id": 43},
                     "season": {"season_id": 281}, "home_team": {"home_team_id": 1},
                     "away_team": {"away_team_id": 2}}]
         with patch("backend.tactiq_ingest.manifest.read_source",
@@ -48,13 +49,13 @@ class ManifestTests(unittest.TestCase):
                 preflight(Path("."), manifest)
 
     def test_document_revision_and_scope(self):
-        manifest = DatasetManifest("test", 37, 281, REVISION, (7,))
-        doc = {"match": {"match_id": 7, "competition_id": 37, "season_id": 281},
+        manifest = DatasetManifest("test", 37, 281, REVISION, PILOT_IDS)
+        doc = {"match": {"match_id": PILOT_IDS[0], "competition_id": 37, "season_id": 281},
                "provenance": {"events": {"revision": REVISION}}}
-        validate_document(doc, manifest, 7)
+        validate_document(doc, manifest, PILOT_IDS[0])
         doc["provenance"]["events"]["revision"] = "a" * 40
         with self.assertRaises(ValueError):
-            validate_document(doc, manifest, 7)
+            validate_document(doc, manifest, PILOT_IDS[0])
 
 
 class CacheRecoveryTests(unittest.TestCase):
@@ -104,7 +105,8 @@ class IsolationTests(unittest.TestCase):
                     external_database_url()
         with tempfile.TemporaryDirectory() as d:
             target = Path(d) / "pilot.sqlite3"
-            with patch.dict(os.environ, {"DATABASE_URL": "sqlite:///" + target.as_posix()}):
+            with patch("backend.tactiq_db.isolation.PILOT_DATABASE", target), \
+                 patch.dict(os.environ, {"DATABASE_URL": "sqlite:///" + target.as_posix()}):
                 self.assertEqual(assert_pilot_target(target, repo), target.resolve())
                 with self.assertRaises(ValueError):
                     assert_pilot_target(target.with_name("other.sqlite3"), repo)

@@ -24,6 +24,7 @@ class PilotTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 external_storage(path)
         with tempfile.TemporaryDirectory() as d, patch("scripts.run_wsl_pilot.PILOT", Path(d) / "pilot"), \
+                patch("backend.tactiq_db.isolation.PILOT_DATABASE", Path(d) / "pilot" / "pilot.sqlite3"), \
                 patch.dict(os.environ):
             db, source, reports = check_paths()
             self.assertEqual(db.parent, Path(d).resolve() / "pilot")

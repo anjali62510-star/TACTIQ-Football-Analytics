@@ -25,7 +25,9 @@ class QualityTests(unittest.TestCase):
         self.db_engine = make_engine("sqlite:///" + self.source.as_posix())
         Base.metadata.create_all(self.db_engine)
         self.factory = session_factory(self.db_engine)
-        load_match(self.factory, fixture())
+        # Synthetic database confined to this test's temporary directory.
+        with patch("backend.tactiq_db.isolation.verify_import_target"):
+            load_match(self.factory, fixture())
         self.app = create_app(self.factory)
         self.app.state.quality_database = self.quality
         self.client = TestClient(self.app, raise_server_exceptions=False)
