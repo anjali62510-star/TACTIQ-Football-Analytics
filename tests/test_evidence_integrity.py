@@ -78,6 +78,14 @@ class EvidenceIntegrityTests(unittest.TestCase):
         self.assertIsNone(structure_checks(changed))
         self.assertTrue(source_checks(self.doc, self.source)["provenance_present"])
 
+    def test_packet_preserves_scope_and_rejects_inconsistent_source(self):
+        packet = build_packet(self.doc, self.source, self.insight)
+        self.assertEqual(packet["source_coverage"], "unverified")
+        self.assertEqual(packet["upstream_completeness"], "unknown")
+        self.assertEqual(packet["observed_events"], len(self.doc["events"]))
+        self.assertEqual(packet["claim_scope"], "single_match")
+        self.assertIsNone(build_packet(self.doc, dict(self.source, event_coverage_status="inconsistent"), self.insight))
+
     def test_single_match_confidence_is_limited(self):
         packet = build_packet(self.doc, self.source, self.insight)
         packet["sample_size"] = 300

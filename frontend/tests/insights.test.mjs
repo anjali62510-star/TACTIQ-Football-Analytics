@@ -37,6 +37,6 @@ test('spatial evidence shows zone shares and incomplete coverage', () => {
       entity_id:1, period:null, zone:'left to left', event_ids:[], formula:null }],
     distribution:[{ entity_id:1, zone:'left to left', count:4, completed:3, share:.4, denominator:10 }] }
   const html = renderToStaticMarkup(createElement(InsightCard, { insight }))
-  for (const text of ['Spatial distribution','left to left','40.0%','3 completed','Coverage incomplete',
+  for (const text of ['Spatial distribution','left to left','40.0%','3 completed','Rule inputs incomplete','upstream event completeness unknown',
     'Open source events','Methodology','<meter']) assert.ok(html.includes(text), text)
 })

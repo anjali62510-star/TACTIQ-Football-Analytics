@@ -84,8 +84,9 @@ class PlayerScoutingTests(unittest.TestCase):
             self.assertEqual(len(page["items"]), 3)
             self.assertTrue(all([t["team_id"] for t in p["teams"]] == [779] for p in page["items"]))
             self.assertTrue(all(p["participation"]["confirmed_appearances"] >= 2 for p in page["items"]))
-            values = [p["metrics"]["goals"]["total"] for p in page["items"]]
-            self.assertEqual(values, sorted(values, reverse=True))
+            # Legacy snapshots have no parsed-source reconciliation metadata.
+            self.assertTrue(all(not p["ranking_eligible"] for p in page["items"]))
+            self.assertTrue(all(p["source_coverage"]["unknown_matches"] for p in page["items"]))
             with self.assertRaises(ScoutingFilterError):
                 directory(session, limit=1, offset=0, sort="quality")
             with self.assertRaises(ScoutingFilterError):

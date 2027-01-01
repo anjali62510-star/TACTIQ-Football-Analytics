@@ -76,7 +76,8 @@ class ContextTests(unittest.TestCase):
         rows = [self.row(1,"home"), self.row(2,"away")]
         a = sample_context(rows, "team")
         q = compare_context(a, a)
-        self.assertEqual(q["status"], "descriptive")
+        self.assertEqual(q["status"], "context_differences")
+        self.assertIn("unknown_coverage", {w["code"] for w in q["warnings"]})
         self.assertEqual(q["shared_opponent_ids"], [1,2])
         self.assertFalse(q["opponent_adjusted"])
 

@@ -43,7 +43,8 @@ class SelectionTests(unittest.TestCase):
 
 class RecurrenceTests(unittest.TestCase):
     def row(self, mid, shots):
-        return {"match_id": mid, "source_revision": "rev", "snapshot_fingerprint": str(mid),
+        return {"match_id": mid, "source_coverage": "source_reconciled",
+                "source_revision": "rev", "snapshot_fingerprint": str(mid),
                 "metrics": {"shots": shots, "xg": None, "tackles": None, "interceptions": None},
                 "spatial": {"period_shots": None, "channels": {"complete": False},
                             "progression": {"complete": False}}}

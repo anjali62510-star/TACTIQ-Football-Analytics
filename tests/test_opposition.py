@@ -48,7 +48,8 @@ class OppositionTests(unittest.TestCase):
         self.assertAlmostEqual(r["scouting"]["metrics"]["xg"]["total"], 4.622669198)
         self.assertEqual(sum(v for v in r["preparation"]["defensive_distribution"].values() if v is not None),
                          sum(r["scouting"]["metrics"][k]["total"] for k in r["preparation"]["defensive_distribution"]))
-        self.assertTrue(r["contributors"])
+        # Legacy snapshots lack parsed-source reconciliation.
+        self.assertEqual(r["contributors"], [])
         for p in r["contributors"]:
             self.assertTrue(set(p["match_ids"]) <= set(IDS[:2]))
             self.assertTrue(p["reasons"])
