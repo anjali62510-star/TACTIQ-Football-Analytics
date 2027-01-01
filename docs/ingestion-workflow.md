@@ -237,3 +237,24 @@ event data, not continuous tracking or a claim of upstream completeness. Keep
 the database and raw/canonical data outside Git. See the external
 `intermediate-validation-36-match.md` report for the completed validation
 results and limitations.
+
+### Persistent crash-recovery regression
+
+The backend regression
+`tests/test_intermediate_crash_recovery.py` exercises the persistent canonical
+loader and Alembic schema setup with a disposable database inside a
+test-managed temporary directory. A child process commits three of four
+manifest-selected match transactions, then exits with `os._exit` during the
+fourth match before its transaction commits. A fresh process reloads the same
+pinned source fingerprints, verifies the first three ledger entries, imports
+the fourth, and repeats all four to check idempotency and relation counts.
+SQLite integrity and foreign-key checks must pass, after which the temporary
+directory is cleaned up. The temporary exact-path allowlist exists only in
+that short-lived test child; production path guards and the approved
+36-match database are unchanged.
+
+Run this recovery test from the repository root:
+
+```powershell
+python -B -m unittest discover -s tests -p "test_intermediate_crash_recovery.py" -v
+```
