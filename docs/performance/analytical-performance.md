@@ -170,7 +170,8 @@ No further optimization is justified from these data alone. A process-wide compe
 - Direct no-emit TypeScript checks for application and Vite config: passed.
 - Production frontend build: passed.
 - Complete Playwright suite: 9 passed.
-- Complete backend and focused analytics pytest suites: **not run**. Pytest was unavailable in both the project `.venv` and system Python. Dependencies were not installed.
+- Backend pytest suites: **NOT RUN**. The project `.venv` runs Python 3.12.10 and has FastAPI, HTTPX, SQLAlchemy, Alembic, Pydantic, and Starlette available, but pytest is absent; `python -B -m pytest -q` exits with `No module named pytest`. Test collection did not start: 0 passed, 0 failed, 0 skipped; test execution time is not applicable.
+- System Python 3.12.10 has neither pytest nor the backend runtime dependencies. `py -0p` reports no registered Python installations, and no separate backend or repository test environment was found. No packages were installed and no environment was changed.
 - Read-only source preflight: 132 catalog entries and 264/264 fingerprints verified; selected scope 36.
 - Read-only database integrity: production, development, pilot, and intermediate DB hashes match their baselines; intermediate integrity `ok`, zero FK violations, 36 matches and ledger rows.
 - No new application optimization or test file was made; only this documentation was updated. No full-season import, push, database write, source write, or full-season authorization occurred.
