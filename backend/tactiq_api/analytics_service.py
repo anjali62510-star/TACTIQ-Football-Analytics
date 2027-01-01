@@ -1,5 +1,5 @@
 """Adapt one stored match to the canonical analytics contract."""
-from sqlalchemy import select
+from sqlalchemy import bindparam, select, text
 
 from backend.tactiq_analytics.passing import calculate_passing_analytics
 from backend.tactiq_analytics.passing_network_view import build_network_view
@@ -13,6 +13,19 @@ from backend.tactiq_db.models import (Match, Event, EventLink, IngestionRun, Lin
 from .read_service import ResourceNotFound
 from .snapshot_scope import current, MAX_SNAPSHOTS
 from backend.tactiq_ingest.coverage import coverage_status, events_usable
+
+
+def _sqlite_uuid_text(value):
+    """Restore SQLAlchemy's UUID string form for compact SQLite UUID storage."""
+    if value is None:
+        return None
+    value = str(value)
+    if len(value) == 32 and "-" not in value:
+        value = value.lower()
+        return f"{value[:8]}-{value[8:12]}-{value[12:16]}-{value[16:20]}-{value[20:]}"
+    if len(value) == 36 and value[8:9] == "-" and value[13:14] == "-":
+        return value.lower()
+    return value
 
 
 def _load_snapshots(session, match_ids):
@@ -53,10 +66,21 @@ def _load_snapshots(session, match_ids):
             table = model.__table__
             for mid in matches:
                 result[mid][0][name] = []
-            for row in session.execute(select(table).where(table.c.match_id.in_(batch))).mappings():
+            if model is EventLink and session.get_bind().dialect.name == "sqlite":
+                statement = text(
+                    "SELECT match_id, event_id, target_event_id, kind "
+                    "FROM event_links WHERE match_id IN :match_ids"
+                ).bindparams(bindparam("match_ids", expanding=True))
+                rows = session.execute(statement, {"match_ids": batch}).mappings()
+            else:
+                rows = session.execute(select(table).where(table.c.match_id.in_(batch))).mappings()
+            for row in rows:
                 row = dict(row)
                 if model is PositionInterval:
                     row["from"], row["to"] = row.pop("from_time"), row.pop("to_time")
+                elif model is EventLink and session.get_bind().dialect.name == "sqlite":
+                    row["event_id"] = _sqlite_uuid_text(row["event_id"])
+                    row["target_event_id"] = _sqlite_uuid_text(row["target_event_id"])
                 result[row["match_id"]][0][name].append(row)
         for mid in matches:
             snapshot = result[mid][0]
