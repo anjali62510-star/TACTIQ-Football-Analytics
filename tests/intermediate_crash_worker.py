@@ -1,0 +1,67 @@
+"""Subprocess helper for a temporary on-disk SQLite import crash test."""
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from sqlalchemy.orm import Session  # noqa: E402
+
+from backend.tactiq_db import isolation  # noqa: E402
+from backend.tactiq_db.isolation import IntermediateImportPermit  # noqa: E402
+from backend.tactiq_db.loader import load_match  # noqa: E402
+from backend.tactiq_db.session import make_engine, session_factory  # noqa: E402
+from backend.tactiq_ingest.intermediate import build_document, preflight  # noqa: E402
+from backend.tactiq_ingest.intermediate_scope import MANIFEST_SHA256, load_selection  # noqa: E402
+from scripts import run_wsl_intermediate as runner  # noqa: E402
+
+
+def main(mode, database):
+    target = Path(database).resolve()
+    # Test-process-only exact allowlist. Production configuration remains fixed
+    # to the single user-approved intermediate database path.
+    isolation.INTERMEDIATE_TARGETS = (target,)
+    runner.assert_intermediate_target = lambda path=target: isolation.assert_intermediate_target(path)
+    selection = load_selection()
+    context = preflight()
+    docs = [build_document(row["match_id"], context)[0]
+            for row in selection["matches"][:4]]
+    permit = IntermediateImportPermit(target, MANIFEST_SHA256)
+    engine = make_engine("sqlite:///" + target.as_posix())
+    try:
+        if mode == "crash":
+            runner._initialize(engine)
+            factory = session_factory(engine)
+            original_commit = Session.commit
+            commits = 0
+
+            def abrupt_before_fourth_commit(session):
+                nonlocal commits
+                commits += 1
+                if commits == 4:
+                    # The fourth match's inserts and completion ledger row are
+                    # pending in SQLite. Terminate without Python cleanup.
+                    os._exit(73)
+                return original_commit(session)
+
+            Session.commit = abrupt_before_fourth_commit
+            for doc in docs:
+                load_match(factory, doc, permit=permit)
+            raise AssertionError("Crash failpoint did not run")
+
+        factory = session_factory(engine)
+        results = [load_match(factory, doc, permit=permit) for doc in docs]
+        print(json.dumps({"mode": mode, "results": [
+            {"match_id": row["match_id"], "status": row["status"], "counts": row["counts"]}
+            for row in results]}, separators=(",", ":")))
+        return 0
+    finally:
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] not in {"crash", "resume", "repeat"}:
+        raise SystemExit("usage: intermediate_crash_worker.py crash|resume|repeat DATABASE")
+    raise SystemExit(main(sys.argv[1], sys.argv[2]))
