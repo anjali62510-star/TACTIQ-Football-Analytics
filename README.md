@@ -6,6 +6,8 @@
 
 TACTIQ is a local football analytics workspace built on real StatsBomb Open Data. Explore match events, compare teams and players, and trace tactical observations to their supporting evidence.
 
+Football event data is detailed but difficult to turn into consistent, reviewable decisions. TACTIQ organizes recorded match actions into documented metrics, comparisons and tactical observations whose source scope can be inspected. It is designed for students, football analysts, coaches and scouting staff who need reproducible evidence rather than opaque rankings.
+
 ## Explore
 
 - Executive Overview, Competition Intelligence and Match Explorer
@@ -14,15 +16,25 @@ TACTIQ is a local football analytics workspace built on real StatsBomb Open Data
 - Tactical insights, optional AI explanations, Intelligence Brief and opposition preparation
 - Data Quality, provenance, global search and methodology references
 
-The bundled development scope is three selected matches when local data has been prepared. Coverage is limited to imported records.
+The repository's default local database contains a three-match development sample when local data is prepared. Separate external WSL 2023/24 pilot databases have been validated at 12 and 36 matches; those files and their raw source cache are not bundled here. All 132 pinned WSL fixture source pairs have been fingerprint-validated, but they have **not** been imported into a 132-match database. `FULL_SEASON_TARGETS` is empty and full-season import remains unauthorized.
 
 ## Architecture
 
-StatsBomb JSON → validated canonical snapshots → SQLite → deterministic analytics → evidence-backed insights → FastAPI → React.
+StatsBomb JSON → pinned source validation → canonical v2 snapshots → local SQLite → deterministic analytics and coverage → evidence-backed insights → FastAPI → React.
 
-Python, SQLAlchemy and Alembic manage local persistence. React, TypeScript and Vite provide the Electric Sports-Tech interface. Optional OpenAI explanations select from permitted interpretations and are validated on the server. The deterministic findings remain available without AI.
+**Frontend:** React 19, TypeScript and Vite. **Backend:** Python 3.12, FastAPI, Pydantic and SQLAlchemy. **Local persistence:** SQLite with Alembic migrations. PostgreSQL is not the verified runtime database for this project; live PostgreSQL integration remains unverified.
 
-See [architecture](docs/architecture/overview.md), [metric methodology](docs/methodology/metrics.md) and [release readiness](docs/release-readiness.md).
+Optional OpenAI explanations receive a bounded evidence packet and may select only supported evidence references and a permitted interpretation. The server validates that selection and renders factual numbers from deterministic evidence. Deterministic findings remain available when AI is unavailable or disabled. Provider tests use a mocked boundary; live model behavior is not claimed.
+
+See [architecture](docs/architecture/overview.md), [API guide](docs/api/overview.md), [metric methodology](docs/methodology/metrics.md), [coverage methodology](docs/methodology/multi-match-coverage.md) and [release readiness](docs/release-readiness.md).
+
+## Screenshots
+
+The repository does not include a versioned screenshot gallery. Genuine local UI review captures are retained under the untracked `artifacts/` directory and are intentionally excluded from Git. Before publishing screenshots or deploying publicly, review the StatsBomb attribution and licensing guidance below; no public redistribution clearance is claimed.
+
+## Analytics approach
+
+Metrics are computed from recorded event data using documented definitions, denominators and source scope. The API distinguishes known zero values from unavailable values, reports coverage and provenance, and links tactical observations to supporting events. Comparisons and scouting describe the selected matches; they should not be read as universal player or team rankings. See the [methodology overview](docs/methodology/metrics.md), [shot methodology](docs/methodology/shot-analytics.md), [comparison reliability](docs/methodology/comparison-reliability.md) and [multi-match coverage rules](docs/methodology/multi-match-coverage.md).
 
 ## Windows setup
 
@@ -85,8 +97,12 @@ Browser tests require the local database and Microsoft Edge. Set `TACTIQ_BROWSER
 
 ## Data and limitations
 
-Source [StatsBomb Open Data](https://github.com/hudl/open-data). Published analyses should credit StatsBomb and use its logo as requested in the [source terms](https://github.com/hudl/open-data#terms--conditions). Review the [license](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) and [data guidance](data/README.md) before distribution. Commercial rights are not assumed.
+Source: [StatsBomb Open Data](https://github.com/hudl/open-data). This is historical match data, not a live feed. The default local demonstration database is a three-match sample; separate external WSL pilot databases cover 12 and 36 matches. The pinned 132-match source catalog has been validated, but a 132-match database has not been created and full-season import remains unauthorized. No full-season analytical or scalability result is claimed.
 
-Event locations describe recorded actions. They cannot establish continuous tracking, player speed, intent or causation. Missing values remain unavailable. Scouting results describe the selected sample. See [methodology](docs/methodology/metrics.md).
+Competition overview and trends returned HTTP 200 in approximately 29 seconds in two sequential observations per endpoint against the 36-match database. These are local in-process measurements, not production percentiles; they exceed the proposed 15-second target. Broader load, concurrency and 132-match performance remain unverified. See the [final readiness assessment](docs/performance/milestone-10-final-readiness-gate.md).
+
+Event locations describe recorded actions. They cannot establish continuous optical tracking, player speed, intent or causation. StatsBomb 360, where available, provides event-specific context rather than continuous tracking. Missing values remain unavailable. Scouting results describe the selected sample.
+
+Review the [StatsBomb source terms](https://github.com/hudl/open-data#terms--conditions), [license](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) and [data guidance](data/README.md) before publishing derived analysis or deploying publicly. Attribute StatsBomb and use its logo as requested by the source guidance. Commercial rights are not assumed, and written clarification for public redistribution/deployment remains outstanding.
 
 This is a local demonstration application. Public deployment requires additional authentication, operational controls and security review. No production deployment is claimed.
