@@ -30,7 +30,37 @@ See [architecture](docs/architecture/overview.md), [API guide](docs/api/overview
 
 ## Screenshots
 
-The repository does not include a versioned screenshot gallery. Genuine local UI review captures are retained under the untracked `artifacts/` directory and are intentionally excluded from Git. Before publishing screenshots or deploying publicly, review the StatsBomb attribution and licensing guidance below; no public redistribution clearance is claimed.
+These genuine browser captures show the **three-match local demonstration dataset**. They were taken from the running application at a 1440 × 1000 viewport; the shot map and passing network captures focus on their visualizations. Data is historical StatsBomb Open Data, and tournament/source completeness is not implied.
+
+### Executive dashboard
+
+![TACTIQ executive dashboard showing the three-match archive and evidence-backed overview](docs/screenshots/01-executive-dashboard.png)
+
+### Competition intelligence
+
+![Competition Intelligence for the imported FIFA World Cup sample, with coverage disclosure and venue comparison](docs/screenshots/02-competition-intelligence.png)
+
+### Match explorer
+
+![Match Explorer showing the three imported historical fixtures and archive filters](docs/screenshots/03-match-explorer.png)
+
+### Match center
+
+![Match Center for Argentina versus France, including match metrics, evidence-linked insights, timeline, shot map and passing network](docs/screenshots/04-match-center.png)
+
+### Shot map
+
+![Interactive shot map with recorded shot locations, outcomes and supplied xG for Argentina versus France](docs/screenshots/05-shot-map.png)
+
+### Passing network
+
+![Interactive passing network showing completed-pass links between Argentina and France players](docs/screenshots/06-passing-network.png)
+
+### Player profile
+
+![Alexis Mac Allister player profile with sample-scoped performance metrics and match history](docs/screenshots/07-player-profile.png)
+
+See the [architecture overview](docs/architecture/overview.md) and [metric methodology](docs/methodology/metrics.md) for data flow, formulas, scope and limitations.
 
 ## Analytics approach
 
@@ -94,6 +124,8 @@ node --test --test-concurrency=1 e2e/*.test.mjs
 ```
 
 Browser tests require the local database and Microsoft Edge. Set `TACTIQ_BROWSER_PATH` and `TACTIQ_PYTHON` if the defaults do not match your installation.
+
+**Current backend regression limitation:** the complete run reported 257 tests, 10 errors and 4 skipped tests. The visible errors involved hard-link and reparse-point permissions under sandbox-managed Windows temporary paths. Focused SQLite URI, API and database tests passed; the full backend suite is not a clean pass.
 
 ## Data and limitations
 
